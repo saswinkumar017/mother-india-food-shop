@@ -78,7 +78,7 @@ export default function LoginPage() {
       <Center axis="both" padding={6} className="mi-auth-surface">
         <Card padding={0} width="100%">
           <Grid columns={{ minWidth: 260, repeat: "fit" }} gap={0} align="stretch">
-            <Section variant="transparent" padding={6} height="100%">
+            <Section variant="transparent" padding={6} height="100%" className="mi-auth-form">
               <VStack gap={4} width="100%" hAlign="stretch">
                 <HStack gap={3} vAlign="center">
                   {/* Logo carries the counter identity; no icon font needed. */}
@@ -86,7 +86,7 @@ export default function LoginPage() {
                   <img src="/images/logo.png" alt="Mother India Food Shop" width={44} height={44} />
                   <VStack gap={0}>
                     <Text type="body" weight="bold">Mother India</Text>
-                    <Text type="supporting" color="secondary">Fresh from the counter</Text>
+                    <Text type="supporting">Fresh from the counter</Text>
                   </VStack>
                 </HStack>
 
@@ -94,7 +94,7 @@ export default function LoginPage() {
                   <Text type="display-1" as="h1">
                     {mode === "signin" ? "Welcome back." : "Join the counter."}
                   </Text>
-                  <Text type="body" color="secondary" className="mi-auth-tamil">
+                  <Text type="body" className="mi-auth-tamil">
                     {mode === "signin" ? "உங்கள் கணக்கிற்கு மீண்டும் வரவேற்கிறோம்" : "முன் ஆர்டர்களுக்கு ஒரு கணக்கு உருவாக்கவும்"}
                   </Text>
                 </VStack>
@@ -162,14 +162,14 @@ export default function LoginPage() {
 
                 {message && <p role="alert" className="mi-auth-error">{message}</p>}
                 {isFirebase && (
-                  <Text type="supporting" color="secondary">
+                  <Text type="supporting">
                     Signed in with Firebase as {email || "your account"}.
                   </Text>
                 )}
 
                 <Divider />
                 <VStack gap={2}>
-                  <Text type="supporting" color="secondary">Local demo access</Text>
+                  <Text type="supporting">Local demo access</Text>
                   <Grid columns={3} gap={2}>
                     {(["guest", "regular", "admin"] as const).map((option) => (
                       <Button
@@ -186,7 +186,7 @@ export default function LoginPage() {
                   </Grid>
                 </VStack>
 
-                <Text type="supporting" color="secondary">
+                <Text type="supporting">
                   Your privilege card, preorders and statements live here.{' '}
                   <Link href="/visit" type="supporting">Visit the shop</Link>
                 </Text>

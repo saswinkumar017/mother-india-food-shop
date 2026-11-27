@@ -8,6 +8,11 @@
     var(--cream);
 }
 
+.mi-auth-form {
+  background: linear-gradient(155deg, var(--maroon), #2a1113);
+  color: var(--cream);
+}
+
 .mi-auth-hero {
   background: linear-gradient(155deg, var(--maroon), var(--brand));
   color: var(--cream);
