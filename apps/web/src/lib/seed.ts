@@ -93,7 +93,7 @@ export const seedProducts: Product[] = [
     description: "Soft sweet bread for breakfast and tea.",
     descriptionTa: "காலை உணவு மற்றும் தேநீருக்கு மென்மையான இனிப்பு பிரெட்.",
     categoryId: "bakery", pricePaise: 4000, regularPricePaise: 3600,
-    imageUrl: image("sweet-bread.jpg"), isAvailable: true, sortOrder: 11, tags: ["bread", "bakery"], isFeatured: false,
+    imageUrl: image("bread-loaf.jpg"), isAvailable: true, sortOrder: 11, tags: ["bread", "bakery"], isFeatured: false,
   },
   {
     id: "jalebi", slug: "jalebi", name: "Fresh Jalebi", nameTa: "புது ஜிலேபி",

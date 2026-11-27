@@ -79,9 +79,13 @@ One app, role-based shell, shared `/api/v1` contract:
 - `.gitignore` excludes `secrets/`, `.env*`, build outputs, generated service workers, caches and release keystores.
 - `.github/workflows/release.yml` builds, signs and publishes the APK on a `v*` tag; `docs/release.md` and `docs/release-notes.md` document setup and publishing. `apps/mobile/scripts/create-release-keystore.ps1` generates an upload key and prints the base64 secret plus its Firebase SHA-1.
 
-### Image limitation
+### Product imagery
 
-AI image generation is unavailable in this environment (`Invalid credential` on every generated product photo), so no new photos could be produced. The app uses the 19 real counter photographs already supplied by the shop, with a consistent crop and warm gradient treatment, and maps close variants (breads, biscuits, cakes, sev, pakkoda, halwa, laddu) to the nearest relevant photo. Cakes and flavoured milks still fall back to the festival/counter images because the source set contains no cake or milk photograph. Supplying product photos is the remaining visual gap.
+The built-in image generator failed with `Invalid credential`, so product photos are being created one at a time in Gemini through Chrome (as requested). Each image uses the same prompt frame — a single portion on a dark maroon ceramic plate over warm cream linen, soft left-side studio daylight, shallow depth of field, no text/hands/packaging, square composition — and is resized to 1024×1024 JPEG after download.
+
+Completed so far: `bread-loaf.jpg`, `wheat-bread.jpg`, `coconut-bun.jpg`, `butter-biscuits.jpg`. These replace the generic bread/biscuit images for sweet bread, wheat bread, salt bread, coconut bun and five biscuit varieties in `menu-from-sheets.ts`, `seed.ts`, `bundledImages` and the exported mobile seed. The rebuilt debug APK was installed on the device and the bakery category was verified by screenshot: all four photos share the maroon-plate/cream-linen background.
+
+The 19 real counter photographs remain the base set, with a consistent crop and warm gradient treatment. Cakes, flavoured milks, biscuits, sev, puffs, pakkoda, jangiri and chandrakala still fall back to the nearest relevant counter photo until their Gemini images are generated.
 
 ## Remaining before production launch
 

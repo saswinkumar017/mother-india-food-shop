@@ -5,6 +5,10 @@ import "api_client.dart";
 /// Images shipped inside the APK. The menu must render on a phone with no
 /// connection, so the counter photography travels with the app.
 const bundledImages = {
+  "bread-loaf.jpg",
+  "wheat-bread.jpg",
+  "coconut-bun.jpg",
+  "butter-biscuits.jpg",
   "cookies.jpg",
   "halwa-badam.jpg",
   "halwa-carrot.jpg",
