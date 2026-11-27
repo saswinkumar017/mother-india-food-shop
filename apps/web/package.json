@@ -1,0 +1,52 @@
+{
+  "name": "web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@astryxdesign/core": "0.7.17-canary.g4493a3c",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@serwist/next": "^9.6.0",
+    "clsx": "^2.1.1",
+    "firebase": "^13.4.0",
+    "firebase-admin": "^14.5.1",
+    "framer-motion": "^14.14.0",
+    "lucide-react": "^1.61.0",
+    "next": "16.4.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "serwist": "9.6.0",
+    "tailwind-merge": "^3.7.0",
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "@tailwindcss/postcss": "^4.1.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^5.1.0",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.3",
+    "google-auth-library": "^10.9.1",
+    "jsdom": "^29.1.1",
+    "puppeteer-core": "^25.19.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5",
+    "vitest": "^5.0.5"
+  }
+}

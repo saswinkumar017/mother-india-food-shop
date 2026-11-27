@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <g fill="none" stroke="#8c1c2b" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(80 80)">
+      <ellipse rx="26" ry="10"/>
+      <ellipse rx="26" ry="10" transform="rotate(45)"/>
+      <ellipse rx="26" ry="10" transform="rotate(90)"/>
+      <ellipse rx="26" ry="10" transform="rotate(135)"/>
+      <circle r="14"/>
+      <circle r="4" fill="#8c1c2b" stroke="none"/>
+    </g>
+    <g transform="translate(0 0)">
+      <path d="M0 14a14 14 0 0 0 14 0"/>
+      <circle cx="7" cy="7" r="2" fill="#8c1c2b" stroke="none"/>
+    </g>
+    <g transform="translate(160 0) rotate(90)">
+      <path d="M0 14a14 14 0 0 0 14 0"/>
+      <circle cx="7" cy="7" r="2" fill="#8c1c2b" stroke="none"/>
+    </g>
+    <g transform="translate(160 160) rotate(180)">
+      <path d="M0 14a14 14 0 0 0 14 0"/>
+      <circle cx="7" cy="7" r="2" fill="#8c1c2b" stroke="none"/>
+    </g>
+    <g transform="translate(0 160) rotate(270)">
+      <path d="M0 14a14 14 0 0 0 14 0"/>
+      <circle cx="7" cy="7" r="2" fill="#8c1c2b" stroke="none"/>
+    </g>
+    <circle cx="80" cy="0" r="2" fill="#8c1c2b" stroke="none"/>
+    <circle cx="80" cy="160" r="2" fill="#8c1c2b" stroke="none"/>
+    <circle cx="0" cy="80" r="2" fill="#8c1c2b" stroke="none"/>
+    <circle cx="160" cy="80" r="2" fill="#8c1c2b" stroke="none"/>
+  </g>
+</svg>

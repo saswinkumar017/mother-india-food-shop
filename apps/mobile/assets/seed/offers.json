@@ -1,0 +1,21 @@
+{
+  "offers": [
+    {
+      "id": "festival-public",
+      "title": "Festival sweetness",
+      "titleTa": "பண்டிகை இனிப்பு",
+      "description": "10% off on all sweets during the festival window.",
+      "audience": "public",
+      "kind": "percent",
+      "percentBps": 1000,
+      "flatOffPaise": null,
+      "productIds": [],
+      "startsAt": "2020-01-01T00:00:00+05:30",
+      "endsAt": "2099-12-31T23:59:59+05:30",
+      "isActive": true,
+      "bannerImageUrl": "/images/hero-festive-sweets.jpg",
+      "sortOrder": 1
+    }
+  ],
+  "memberOfferCount": 2
+}

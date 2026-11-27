@@ -1,0 +1,11 @@
+packages:
+  - apps/*
+
+allowBuilds:
+  '@astryxdesign/core': set this to true or false
+  "@firebase/util": true
+  protobufjs: true
+
+onlyBuiltDependencies:
+  - "@firebase/util"
+  - protobufjs

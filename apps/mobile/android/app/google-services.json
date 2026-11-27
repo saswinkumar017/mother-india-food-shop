@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "267283807316",
+    "project_id": "mother-india-food-shop",
+    "storage_bucket": "mother-india-food-shop.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:267283807316:android:66dec82ce6e6ca09cd81c1",
+        "android_client_info": {
+          "package_name": "com.motherindia.foodshop.mother_india_mobile"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "267283807316-phuc7if3bmd74q6e1qbfleghp0o2tqdc.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.motherindia.foodshop.mother_india_mobile",
+            "certificate_hash": "59488f8820a9a19b723ad1993e7f95001171fd56"
+          }
+        },
+        {
+          "client_id": "267283807316-ibraq6ui5uelc79r7aju1ctu2mntgm10.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBJUY7KF-KDX-vpetmBw-W_zSfQKrSnvd4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "267283807316-ibraq6ui5uelc79r7aju1ctu2mntgm10.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

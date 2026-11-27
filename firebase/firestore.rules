@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Public snapshots. Member-only offers require the `regular` custom claim.
+    match /content/{doc} {
+      allow read: if doc != 'offers_regular'
+                    || (request.auth != null && request.auth.token.regular == true);
+      allow write: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /orders/{id} {
+      allow read: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow write: if false;
+    }
+
+    match /ledger/{id} {
+      allow read: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow write: if false;
+    }
+
+    // settings, auditLog, products, offers, campaigns and every other
+    // collection are written only by the Next.js API using the Admin SDK.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

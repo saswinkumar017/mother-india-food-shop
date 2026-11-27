@@ -1,0 +1,27 @@
+<svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mother India Food Shop">
+  <!-- Bowl body -->
+  <path d="M6 22 C6 22, 6 38, 22 38 C38 38, 38 22, 38 22 Z" fill="#430b12" />
+  <!-- Bowl rim -->
+  <ellipse cx="22" cy="22" rx="16" ry="3.5" fill="#430b12" opacity="0.6" />
+  <ellipse cx="22" cy="22" rx="16" ry="3.5" fill="none" stroke="#430b12" stroke-width="0.8" />
+  <!-- Sweets -->
+  <circle cx="14" cy="18" r="4.5" fill="#430b12" opacity="0.5" />
+  <circle cx="22" cy="14" r="5" fill="none" stroke="#430b12" stroke-width="1" />
+  <circle cx="22" cy="14" r="1.8" fill="#430b12" opacity="0.3" />
+  <circle cx="30" cy="18" r="4.5" fill="#430b12" opacity="0.5" />
+  <!-- Marigold flower -->
+  <g transform="translate(22 7)">
+    <circle r="4" fill="#430b12" opacity="0.4" />
+    <circle cx="-2.5" cy="-2" r="1.8" fill="#430b12" opacity="0.3" />
+    <circle cx="2.5" cy="-2" r="1.8" fill="#430b12" opacity="0.3" />
+    <circle cx="-2.5" cy="2" r="1.8" fill="#430b12" opacity="0.3" />
+    <circle cx="2.5" cy="2" r="1.8" fill="#430b12" opacity="0.3" />
+    <circle r="1.6" fill="#430b12" />
+    <circle r="0.7" fill="white" />
+  </g>
+  <!-- Kolam dots -->
+  <circle cx="9" cy="24.5" r="0.7" fill="#430b12" opacity="0.4" />
+  <circle cx="35" cy="24.5" r="0.7" fill="#430b12" opacity="0.4" />
+  <circle cx="6" cy="22" r="0.5" fill="#430b12" opacity="0.3" />
+  <circle cx="38" cy="22" r="0.5" fill="#430b12" opacity="0.3" />
+</svg>
