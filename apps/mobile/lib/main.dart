@@ -30,7 +30,9 @@ Future<void> main() async {
   }, onError: (Object error) {
     debugPrint("GSI stream error: $error");
   });
-  await googleSignIn.attemptLightweightAuthentication();
+  // Firebase Auth already restores the session from `authService.init()`.
+  // Google's lightweight authentication opens an account chooser on some
+  // Android builds, so it is not attempted at launch.
 
   runApp(const ProviderScope(child: MotherIndiaApp()));
 }

@@ -43,7 +43,8 @@ One app, role-based shell, shared `/api/v1` contract:
 - Unit: money formatting and rounding, pricing (member price, audience gating, no stacking), settlement (zero/full/partial/rounding), ledger derivation and running balance.
 - Lifecycle: approve → preorder → status lifecycle → charge → full settlement → zero, including idempotent replay; campaign publish/unpublish; snapshot rebuild on product change.
 - Rules: static assertions plus emulator-backed tests for guest reads, member-offer gating and denied writes.
-- Flutter: app renders, cart totals in paise, role headers sent to the API.
+- Flutter: app renders, signed-out landing opens auth, cart totals in paise, role headers sent to the API.
+- The Google lightweight-auth call was removed from app startup: on some Android builds it opened an account chooser over an already-restored Firebase session. Firebase session restore alone keeps the user signed in.
 - Full gate: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `flutter analyze`, `flutter test`.
 
 ## Deliberate demo adapters
@@ -91,7 +92,7 @@ The 19 real counter photographs remain the base set, with a consistent crop and 
 
 - Enable the **Google** sign-in provider in Firebase Console → Authentication → Sign-in method, and add the production domain to Authorized Domains. The client code is ready; this is a console setting only you can change.
 - Supply service-account credentials and real Firebase web config; verify ID tokens and switch the store adapter to Firestore.
-- Firestore region must be `asia-south1` before the first real write (D8).
+- Firestore `(default)` database was created in `asia-south1` and seeded with `node apps/web/scripts/sync-firestore.mjs`. Verified in Firestore: `content/menu` now carries the generated bread, biscuit and chocolate-cake image URLs, and `users/3zlfpzdEKlP5Va6rtaiHwcvm8w13` holds the seeded regular member.
 - Cloudinary credentials — the signed-upload route exists and returns 503 until they are supplied.
 - Host decision D5 (Vercel Pro vs Netlify free) and business-rule sign-off D1–D4.
 - FCM push (P2, post-launch), Sentry, App Check, backup restore drill.
