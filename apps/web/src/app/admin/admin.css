@@ -1,0 +1,11 @@
+/* The admin stage uses Astryx's spacing; these classes only paint the
+   family-counter palette already used across the bakery. */
+.mi-admin-stage {
+  min-height: 24rem;
+  color: var(--ink);
+}
+
+.mi-admin-stage[data-surface="dark"] {
+  background: linear-gradient(155deg, var(--maroon), var(--brand));
+  color: var(--cream);
+}

@@ -1,6 +1,18 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { VStack, HStack } from "@astryxdesign/core/Layout";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Center } from "@astryxdesign/core/Center";
+import { Card } from "@astryxdesign/core/Card";
+import { Section } from "@astryxdesign/core/Section";
+import { Text } from "@astryxdesign/core/Text";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Button } from "@astryxdesign/core/Button";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Theme } from "@astryxdesign/core/theme";
+import { themes, defaultThemeSlug } from "@/astryx-themes";
 import { useAdminData } from "@/components/admin/use-admin-data";
 import { formatINR } from "@/lib/money";
 import type { LedgerEntry } from "@/lib/types";
@@ -14,50 +26,79 @@ interface DashboardData {
 }
 
 export function Dashboard() {
+  const router = useRouter();
   const { data, state, reload } = useAdminData<DashboardData>("/admin/dashboard");
+
   return (
-    <div>
-      <div className="flex items-center justify-between">
-        <h2 className="font-display text-2xl">Today at the counter</h2>
-        <button type="button" onClick={reload} className="text-sm text-brand underline underline-offset-4">Refresh</button>
-      </div>
-      {state === "loading" && <div className="mt-6 h-48 animate-pulse rounded-[1.5rem] bg-sand" aria-label="Loading dashboard" />}
-      {state === "error" && <p className="mt-6 text-muted">Dashboard unavailable.</p>}
-      {state === "ready" && data && (
-        <>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {[
-              { label: "Orders today", value: String(data.todayOrders), hint: "placed so far" },
-              { label: "Today's revenue", value: formatINR(data.todayRevenuePaise), hint: "completed orders" },
-              { label: "Outstanding", value: formatINR(data.totalOutstandingPaise), hint: "across all regulars" },
-              { label: "Pending approvals", value: String(data.pendingApprovals), hint: "waiting at the counter" },
-            ].map((card) => (
-              <div key={card.label} className="rounded-[1.5rem] border border-line bg-card p-6 shadow-warm">
-                <p className="eyebrow text-muted">{card.label}</p>
-                <p className="font-display mt-3 text-3xl text-ink">{card.value}</p>
-                <p className="mt-2 text-xs text-muted">{card.hint}</p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-8 rounded-[1.5rem] border border-line bg-card p-6">
-            <h3 className="font-display text-xl">Recent settlements</h3>
-            {data.recentSettlements.length === 0 ? <p className="mt-4 text-sm text-muted">No settlements yet.</p> : (
-              <div className="mt-4 divide-y divide-line">
-                {data.recentSettlements.map((entry) => (
-                  <div key={entry.id} className="flex justify-between py-3 text-sm">
-                    <span className="text-muted">{new Date(entry.createdAt).toLocaleString("en-IN")}</span>
-                    <span className="font-mono text-brand">{formatINR(entry.paidPaise)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/admin/orders" className="button-primary">Work the order queue</Link>
-            <Link href="/admin/settlements" className="button-secondary">Record a settlement</Link>
-          </div>
-        </>
-      )}
-    </div>
+    <Theme theme={themes[defaultThemeSlug]}>
+      <VStack gap={5} width="100%" className="mi-admin-stage">
+        <HStack gap={3} vAlign="center">
+          <Heading level={2}>Today at the counter</Heading>
+          <Button label="Refresh" variant="secondary" size="sm" onClick={reload} />
+        </HStack>
+
+        {state === "loading" && (
+          <Center axis="both" padding={8}>
+            <Spinner />
+          </Center>
+        )}
+
+        {state === "error" && (
+          <Section padding={6}>
+            <VStack gap={3}>
+              <Text type="body">The dashboard could not be loaded.</Text>
+              <Button label="Try again" variant="primary" onClick={reload} />
+            </VStack>
+          </Section>
+        )}
+
+        {state === "ready" && data && (
+          <>
+            <Grid columns={{ minWidth: 220, repeat: "fit" }} gap={3}>
+              {[
+                { label: "Orders today", value: String(data.todayOrders), hint: "placed so far" },
+                { label: "Today's revenue", value: formatINR(data.todayRevenuePaise), hint: "completed orders" },
+                { label: "Outstanding", value: formatINR(data.totalOutstandingPaise), hint: "across all regulars" },
+                { label: "Pending approvals", value: String(data.pendingApprovals), hint: "waiting at the counter" },
+              ].map((card) => (
+                <Card key={card.label} padding={6} width="100%">
+                  <VStack gap={1}>
+                    <Text type="supporting" color="secondary">{card.label}</Text>
+                    <Text type="display-2" weight="bold">{card.value}</Text>
+                    <Text type="supporting" color="secondary">{card.hint}</Text>
+                  </VStack>
+                </Card>
+              ))}
+            </Grid>
+
+            <Section padding={0}>
+              <VStack gap={3} width="100%">
+                <Heading level={3}>Recent settlements</Heading>
+                {data.recentSettlements.length === 0 ? (
+                  <Text type="body" color="secondary">No settlements yet. Cleared cards appear here.</Text>
+                ) : (
+                  <VStack gap={0} width="100%">
+                    {data.recentSettlements.map((entry) => (
+                      <VStack key={entry.id} gap={0} width="100%">
+                        <HStack gap={3} vAlign="center">
+                          <Text type="body" color="secondary">{new Date(entry.createdAt).toLocaleString("en-IN")}</Text>
+                          <Text type="body" weight="bold">{formatINR(entry.paidPaise)}</Text>
+                        </HStack>
+                        <Divider />
+                      </VStack>
+                    ))}
+                  </VStack>
+                )}
+              </VStack>
+            </Section>
+
+            <HStack gap={3}>
+              <Button label="Work the order queue" variant="primary" onClick={() => router.push("/admin/orders")} />
+              <Button label="Record a settlement" variant="secondary" onClick={() => router.push("/admin/settlements")} />
+            </HStack>
+          </>
+        )}
+      </VStack>
+    </Theme>
   );
 }

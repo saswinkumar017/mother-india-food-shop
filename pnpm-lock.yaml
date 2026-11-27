@@ -13,6 +13,9 @@ importers:
       '@astryxdesign/core':
         specifier: 0.7.17-canary.g4493a3c
         version: 0.7.17-canary.g4493a3c(@stylexjs/stylex@0.19.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@astryxdesign/theme-neutral':
+        specifier: 0.7.17-canary.g4493a3c
+        version: 0.7.17-canary.g4493a3c(@astryxdesign/core@0.7.17-canary.g4493a3c(@stylexjs/stylex@0.19.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@types/react@19.3.3)(react@19.3.0)
       '@react-three/drei':
         specifier: ^10.7.9
         version: 10.7.9(@react-three/fiber@9.8.2(@types/react@19.3.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(three@0.187.0))(@types/react@19.3.3)(@types/three@0.187.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(three@0.187.0)
@@ -144,6 +147,12 @@ packages:
       '@stylexjs/stylex': ^0.19.0
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
+
+  '@astryxdesign/theme-neutral@0.7.17-canary.g4493a3c':
+    resolution: {integrity: sha512-bOk/ul4nIWH34ZKWeYiueQzZbN3DFR5ct/Dn3URxlkcQC4yDbfzUhg7TxP+JMgNAV3JE2bE7B5578BhZ9cvspQ==}
+    peerDependencies:
+      '@astryxdesign/core': 0.7.17-canary.g4493a3c
+      react: '>=19'
 
   '@babel/code-frame@7.29.7':
     resolution: {integrity: sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==}
@@ -3966,6 +3975,14 @@ snapshots:
       intl-messageformat: 11.2.15
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
+
+  '@astryxdesign/theme-neutral@0.7.17-canary.g4493a3c(@astryxdesign/core@0.7.17-canary.g4493a3c(@stylexjs/stylex@0.19.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@types/react@19.3.3)(react@19.3.0)':
+    dependencies:
+      '@astryxdesign/core': 0.7.17-canary.g4493a3c(@stylexjs/stylex@0.19.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      lucide-react: 1.80.0(@types/react@19.3.3)(react@19.3.0)
+      react: 19.3.0
+    transitivePeerDependencies:
+      - '@types/react'
 
   '@babel/code-frame@7.29.7':
     dependencies:

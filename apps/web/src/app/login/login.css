@@ -1,0 +1,33 @@
+/* Astryx surfaces keep their own spacing system; these classes only paint the
+   bakery's maroon/marigold stage and the one custom error line. */
+.mi-auth-surface {
+  min-height: 100%;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(230, 164, 28, 0.18), transparent 38%),
+    radial-gradient(circle at 88% 82%, rgba(165, 18, 31, 0.22), transparent 42%),
+    var(--cream);
+}
+
+.mi-auth-hero {
+  background: linear-gradient(155deg, var(--maroon), var(--brand));
+  color: var(--cream);
+}
+
+.mi-auth-hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mi-auth-error {
+  margin: 0;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
+  color: var(--brand);
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+}
+
+.mi-auth-tamil {
+  font-family: var(--font-tamil), sans-serif;
+}

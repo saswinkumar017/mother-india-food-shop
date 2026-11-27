@@ -56,6 +56,33 @@ One app, role-based shell, shared `/api/v1` contract:
 - `secrets/*` is git-ignored. Drop the Firebase service account JSON there; `src/lib/firebase/admin.ts` discovers `firebase-adminsdk*.json` automatically. See `secrets/README.md`.
 - Public Firebase web config is in `apps/web/.env.local` (also git-ignored) and is safe for the browser.
 
+## Mobile UI/UX overhaul (current)
+
+- Root-level auth gate: a signed-out visitor sees an animated shopfront landing page (rotating kolam, steam lines, marquee); the catalogue, card and admin tools are unreachable until Firebase Auth returns a session.
+- Auth page rebuilt with the brand split-header, mode switch, password visibility, forgot-password, accessible Google button and inline error states.
+- Customer shell: Home / Menu / Card / Orders / Profile, with pull-to-refresh, search and category chips, hero product transitions, bottom sheets, quantity steppers, swipe-to-dismiss basket lines with Undo, pickup-slot sheet, empty/loading/error states and Android back handling.
+- Distinct admin shell: maroon command bar, its own bottom navigation (Dashboard / Orders / Settlement / Catalogue / More) and a tools hub for Offers, Customers, Campaigns, Audit, Settings, customer view and sign-out. Dashboard was rebuilt with metrics and recent settlements.
+- Feature parity screens added to Android: Offers (public + member-only from the authenticated API), Visit (hours, address, call, map, WhatsApp), Profile (role, Tamil toggle, about, admin entry), account/card statement and orders.
+- Bundled catalogue seed (`assets/seed/*.json`) and product photography with a unified warm crop/scrim, so the menu renders offline and before Firestore provisioning.
+- Offline seed exporter: `node apps/web/scripts/export-mobile-seed.mjs`.
+
+## Web UI with Astryx (current)
+
+- `@astryxdesign/core` and `@astryxdesign/theme-neutral` installed; theme module generated at `apps/web/src/astryx-themes.ts`.
+- The sign-in page is built from Astryx's `login-split` template (VStack/HStack/Grid/Center/Card/Section/Text/TextInput/Button/Divider/Link) with the bakery's maroon, marigold and cream palette, validated Tamil copy, demo role switcher preserved and responsive columns.
+- The admin dashboard uses Astryx layout/metric/row components and the same theme, scoped to the `/login` and `/admin` layouts so the bespoke landing page keeps its own design.
+- Gate after this work: `pnpm lint`, `pnpm typecheck`, `pnpm test` (26 passed, 2 skipped), `pnpm build`, `flutter analyze`, `flutter test` (11 passed). The debug APK was installed on the connected device with `adb install -r` and the signed-in customer shell was verified by screenshot.
+
+## Release preparation
+
+- Repository initialised with `git init` and a single baseline commit.
+- `.gitignore` excludes `secrets/`, `.env*`, build outputs, generated service workers, caches and release keystores.
+- `.github/workflows/release.yml` builds, signs and publishes the APK on a `v*` tag; `docs/release.md` and `docs/release-notes.md` document setup and publishing. `apps/mobile/scripts/create-release-keystore.ps1` generates an upload key and prints the base64 secret plus its Firebase SHA-1.
+
+### Image limitation
+
+AI image generation is unavailable in this environment (`Invalid credential` on every generated product photo), so no new photos could be produced. The app uses the 19 real counter photographs already supplied by the shop, with a consistent crop and warm gradient treatment, and maps close variants (breads, biscuits, cakes, sev, pakkoda, halwa, laddu) to the nearest relevant photo. Cakes and flavoured milks still fall back to the festival/counter images because the source set contains no cake or milk photograph. Supplying product photos is the remaining visual gap.
+
 ## Remaining before production launch
 
 - Enable the **Google** sign-in provider in Firebase Console → Authentication → Sign-in method, and add the production domain to Authorized Domains. The client code is ready; this is a console setting only you can change.
