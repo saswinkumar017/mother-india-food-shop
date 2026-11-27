@@ -75,7 +75,7 @@ class _OrdersPageState extends State<OrdersPage> {
                   )
                 : ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
                     itemCount: orders.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (context, index) => _OrderCard(order: orders[index]),

@@ -83,9 +83,9 @@ One app, role-based shell, shared `/api/v1` contract:
 
 The built-in image generator failed with `Invalid credential`, so product photos are being created one at a time in Gemini through Chrome (as requested). Each image uses the same prompt frame — a single portion on a dark maroon ceramic plate over warm cream linen, soft left-side studio daylight, shallow depth of field, no text/hands/packaging, square composition — and is resized to 1024×1024 JPEG after download.
 
-Completed so far: `bread-loaf.jpg`, `wheat-bread.jpg`, `coconut-bun.jpg`, `butter-biscuits.jpg`. These replace the generic bread/biscuit images for sweet bread, wheat bread, salt bread, coconut bun and five biscuit varieties in `menu-from-sheets.ts`, `seed.ts`, `bundledImages` and the exported mobile seed. The rebuilt debug APK was installed on the device and the bakery category was verified by screenshot: all four photos share the maroon-plate/cream-linen background.
+Completed so far: `bread-loaf.jpg`, `wheat-bread.jpg`, `coconut-bun.jpg`, `butter-biscuits.jpg`, `chocolate-cake.jpg`. These replace the generic bread/biscuit/cake images for sweet bread, wheat bread, salt bread, coconut bun, five biscuit varieties and the two chocolate cakes in `menu-from-sheets.ts`, `seed.ts`, `bundledImages` and the exported mobile seed. The rebuilt debug APK was installed on the device and the bakery category was verified by screenshot: all four photos share the maroon-plate/cream-linen background.
 
-The 19 real counter photographs remain the base set, with a consistent crop and warm gradient treatment. Cakes, flavoured milks, biscuits, sev, puffs, pakkoda, jangiri and chandrakala still fall back to the nearest relevant counter photo until their Gemini images are generated.
+The 19 real counter photographs remain the base set, with a consistent crop and warm gradient treatment. Chocolate cakes now use the generated photo; the other cakes, flavoured milks, sev, puffs, pakkoda, jangiri and chandrakala still fall back to the nearest relevant counter photo until their Gemini images are generated.
 
 ## Remaining before production launch
 

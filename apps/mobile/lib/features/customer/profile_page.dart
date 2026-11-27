@@ -44,7 +44,8 @@ class ProfilePage extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: const Text("Profile")),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+            // Keep the sign-out action clear of the bottom navigation bar.
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
             children: [
               Row(
                 children: [
