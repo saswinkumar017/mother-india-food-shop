@@ -1,7 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { VStack, HStack } from "@astryxdesign/core/Layout";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Section } from "@astryxdesign/core/Section";
+import { Text } from "@astryxdesign/core/Text";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Button } from "@astryxdesign/core/Button";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Theme } from "@astryxdesign/core/theme";
+import { themes, defaultThemeSlug } from "@/astryx-themes";
 import { useSession } from "@/components/session-provider";
 import { formatINR } from "@/lib/money";
 import { statement } from "@/lib/ledger";
@@ -17,6 +27,7 @@ interface MeResponse {
 
 export function AccountView({ focus = "all" }: { focus?: "all" | "card" }) {
   const { api, role } = useSession();
+  const router = useRouter();
   const [data, setData] = useState<MeResponse | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
 
@@ -24,97 +35,158 @@ export function AccountView({ focus = "all" }: { focus?: "all" | "card" }) {
     if (role === "guest") return;
     let live = true;
     api("/me")
-      .then((response) => { if (!response.ok) throw new Error("me_failed"); return response.json() as Promise<MeResponse>; })
-      .then((value) => { if (live) { setData(value); setState("ready"); } })
-      .catch(() => { if (live) setState("error"); });
+      .then((response) => {
+        if (!response.ok) throw new Error("me_failed");
+        return response.json() as Promise<MeResponse>;
+      })
+      .then((value) => {
+        if (live) {
+          setData(value);
+          setState("ready");
+        }
+      })
+      .catch(() => {
+        if (live) setState("error");
+      });
     return () => { live = false; };
   }, [api, role]);
 
-  const visibleState = role === "guest" ? "ready" : state;
-
   if (role === "guest") {
     return (
-      <div className="rounded-[2rem] border border-line bg-card p-10 text-center">
-        <h2 className="font-display text-3xl">Sign in to see your card</h2>
-        <p className="mt-3 text-muted">Your balance and statement are private to you.</p>
-        <Link href="/login" className="button-primary mt-6">Sign in</Link>
-      </div>
+      <Theme theme={themes[defaultThemeSlug]}>
+        <Section padding={6}>
+          <VStack gap={3} hAlign="center">
+            <Heading level={2}>Sign in to see your card</Heading>
+            <Text type="body">Your balance and statement are private to you.</Text>
+            <Button label="Sign in" variant="primary" onClick={() => router.push("/login")} />
+          </VStack>
+        </Section>
+      </Theme>
     );
   }
-  if (visibleState === "loading") return <div className="h-96 animate-pulse rounded-[2rem] bg-sand" aria-label="Loading your account" />;
-  if (visibleState === "error" || !data) return <p role="alert" className="text-muted">We couldn&apos;t load your account right now. Try again.</p>;
+
+  if (state === "loading") {
+    return (
+      <Theme theme={themes[defaultThemeSlug]}>
+        <VStack gap={3} hAlign="center" padding={8}>
+          <Spinner />
+          <Text type="body">Reading your card…</Text>
+        </VStack>
+      </Theme>
+    );
+  }
+
+  if (state === "error" || !data) {
+    return (
+      <Theme theme={themes[defaultThemeSlug]}>
+        <VStack gap={3} hAlign="center" padding={6}>
+          <Heading level={2}>We couldn&apos;t load your account</Heading>
+          <Text type="body">Check your connection and try again.</Text>
+          <Button label="Try again" variant="primary" onClick={() => router.refresh()} />
+        </VStack>
+      </Theme>
+    );
+  }
 
   const lines = statement(data.ledger).slice().reverse();
   const recentOrders = data.orders.slice(0, 6);
 
   return (
-    <div className="space-y-10">
-      <section className="noise relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand to-maroon p-8 text-cream shadow-warm sm:p-10">
-        <div className="kolam pointer-events-none absolute inset-0 opacity-[0.09]" aria-hidden />
-        <div className="relative">
-          <div className="flex items-start justify-between">
-            <div><p className="eyebrow text-marigold">Mother India · Privilege card</p><p className="font-display mt-2 text-2xl">{data.customer?.name ?? data.session.name}</p></div>
-            <span className="rounded-full border border-marigold/70 px-4 py-1.5 text-[10px] uppercase tracking-[0.2em] text-marigold">Regular</span>
-          </div>
-          <p className="mt-10 text-xs uppercase tracking-[0.18em] text-cream/60">Outstanding balance</p>
-          <p className="font-display mt-1 text-6xl tracking-tight">{formatINR(data.balancePaise)}</p>
-          <div className="mt-8 grid gap-5 border-t border-cream/20 pt-6 text-sm sm:grid-cols-3">
-            <div><p className="text-cream/55">Settlement discount</p><p className="font-mono mt-1 text-marigold">10%</p></div>
-            <div><p className="text-cream/55">Oldest unpaid</p><p className="font-mono mt-1">{data.customer?.oldestUnpaidAt ? new Date(data.customer.oldestUnpaidAt).toLocaleDateString("en-IN") : "—"}</p></div>
-            <div><p className="text-cream/55">Card status</p><p className="font-mono mt-1">{data.customer?.isActive ? "Active" : "Pending"}</p></div>
-          </div>
-        </div>
-      </section>
+    <Theme theme={themes[defaultThemeSlug]}>
+      <VStack gap={8} width="100%">
+        <Section padding={6} className="mi-account-card" width="100%">
+          <VStack gap={2}>
+            <HStack gap={3} vAlign="center">
+              <VStack gap={0}>
+                <Text type="supporting">Mother India · Privilege card</Text>
+                <Heading level={2}>{data.customer?.name ?? data.session.name}</Heading>
+              </VStack>
+              <Text type="supporting">REGULAR</Text>
+            </HStack>
+            <Text type="supporting">Outstanding balance</Text>
+            <Heading level={1}>{formatINR(data.balancePaise)}</Heading>
+            <Grid columns={{ minWidth: 180, repeat: "fit" }} gap={3}>
+              <VStack gap={0}>
+                <Text type="supporting">Settlement discount</Text>
+                <Text type="body">10%</Text>
+              </VStack>
+              <VStack gap={0}>
+                <Text type="supporting">Oldest unpaid</Text>
+                <Text type="body">{data.customer?.oldestUnpaidAt ? new Date(data.customer.oldestUnpaidAt).toLocaleDateString("en-IN") : "—"}</Text>
+              </VStack>
+              <VStack gap={0}>
+                <Text type="supporting">Card status</Text>
+                <Text type="body">{data.customer?.isActive ? "Active" : "Pending"}</Text>
+              </VStack>
+            </Grid>
+          </VStack>
+        </Section>
 
-      {focus === "all" && (
-        <>
-          <section>
-            <h2 className="font-display text-3xl">Orders</h2>
-            {recentOrders.length === 0 ? (
-              <p className="mt-4 text-muted">No preorders yet. <Link href="/menu" className="text-brand underline">Start one</Link>.</p>
-            ) : (
-              <div className="mt-5 space-y-3">
-                {recentOrders.map((order) => (
-                  <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 rounded-[1.25rem] border border-line bg-card p-5">
-                    <div><p className="font-display text-lg">{order.items.map((item) => item.name).join(", ")}</p><p className="mt-1 text-xs text-muted">Collect {new Date(order.pickupAt).toLocaleString("en-IN")}</p></div>
-                    <div className="text-right"><p className="font-mono text-lg text-brand">{formatINR(order.totalPaise)}</p><p className="mt-1 text-xs uppercase tracking-wider text-muted">{order.status}</p></div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
+        {focus === "all" && (
+          <>
+            <Section padding={0}>
+              <VStack gap={3} width="100%">
+                <Heading level={2}>Orders</Heading>
+                {recentOrders.length === 0 ? (
+                  <VStack gap={2}>
+                    <Text type="body">No preorders yet. Start one from the counter.</Text>
+                    <Button label="Browse the menu" variant="secondary" onClick={() => router.push("/menu")} />
+                  </VStack>
+                ) : (
+                  recentOrders.map((order) => (
+                    <HStack key={order.id} gap={3} vAlign="center">
+                      <VStack gap={0}>
+                        <Text type="body">{order.items.map((item) => item.name).join(", ")}</Text>
+                        <Text type="supporting">Collect {new Date(order.pickupAt).toLocaleString("en-IN")}</Text>
+                      </VStack>
+                      <VStack gap={0}>
+                        <Text type="body">{formatINR(order.totalPaise)}</Text>
+                        <Text type="supporting">{order.status.toUpperCase()}</Text>
+                      </VStack>
+                    </HStack>
+                  ))
+                )}
+              </VStack>
+            </Section>
 
-          <section>
-            <h2 className="font-display text-3xl">Statement</h2>
-            {lines.length === 0 ? (
-              <p className="mt-4 text-muted">Your statement is empty. It will fill up as orders are completed.</p>
-            ) : (
-              <div className="mt-5 overflow-hidden rounded-[1.5rem] border border-line bg-card">
-                {lines.map((line) => (
-                  <div key={line.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-5 last:border-0">
-                    <div><p className="font-medium">{line.type === "charge" ? "Order charge" : line.type === "settlement" ? "Payment" : "Adjustment"}</p><p className="text-xs text-muted">{new Date(line.createdAt).toLocaleDateString("en-IN")} · {line.note}</p></div>
-                    <div className="text-right">
-                      <p className="font-mono text-sm text-ink">{line.chargePaise > 0 ? `+ ${formatINR(line.chargePaise)}` : line.paidPaise > 0 ? `− ${formatINR(line.paidPaise)}` : `− ${formatINR(line.discountPaise)}`}</p>
-                      <p className="font-mono mt-1 text-xs text-muted">Balance {formatINR(line.runningBalancePaise)}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        </>
-      )}
+            <Section padding={0}>
+              <VStack gap={3} width="100%">
+                <Heading level={2}>Statement</Heading>
+                {lines.length === 0 ? (
+                  <Text type="body">Your statement is empty. It fills up as orders are completed.</Text>
+                ) : (
+                  lines.map((line) => (
+                    <VStack key={line.id} gap={0} width="100%" className="mi-account-row">
+                      <HStack gap={3} vAlign="center">
+                        <VStack gap={0}>
+                          <Text type="body">{line.type === "charge" ? "Order charge" : line.type === "settlement" ? "Payment" : "Adjustment"}</Text>
+                          <Text type="supporting">{new Date(line.createdAt).toLocaleDateString("en-IN")} · {line.note}</Text>
+                        </VStack>
+                        <VStack gap={0}>
+                          <Text type="body">{line.chargePaise > 0 ? `+ ${formatINR(line.chargePaise)}` : `− ${formatINR(line.paidPaise + line.discountPaise)}`}</Text>
+                          <Text type="supporting">Balance {formatINR(line.runningBalancePaise)}</Text>
+                        </VStack>
+                      </HStack>
+                      <Divider />
+                    </VStack>
+                  ))
+                )}
+              </VStack>
+            </Section>
+          </>
+        )}
 
-      {focus === "card" && (
-        <section className="rounded-[1.5rem] border border-line bg-card p-6">
-          <h2 className="font-display text-2xl">How your card works</h2>
-          <ul className="mt-4 space-y-3 text-sm text-muted">
-            <li>• Completed preorders are added to your tab — we never edit an entry.</li>
-            <li>• You can pay part or the full balance. Only a full settlement earns 10% off.</li>
-            <li>• Every line stays in your statement with a running balance.</li>
-          </ul>
-        </section>
-      )}
-    </div>
+        {focus === "card" && (
+          <Section padding={5}>
+            <VStack gap={2}>
+              <Heading level={2}>How your card works</Heading>
+              <Text type="body">Completed preorders are added to your tab — we never edit an entry.</Text>
+              <Text type="body">You can pay part or the full balance. Only a full settlement earns 10% off.</Text>
+              <Text type="body">Every line stays in your statement with a running balance.</Text>
+            </VStack>
+          </Section>
+        )}
+      </VStack>
+    </Theme>
   );
 }

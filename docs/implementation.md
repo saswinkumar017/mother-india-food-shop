@@ -71,7 +71,7 @@ One app, role-based shell, shared `/api/v1` contract:
 
 - `@astryxdesign/core` and `@astryxdesign/theme-neutral` installed; theme module generated at `apps/web/src/astryx-themes.ts`.
 - The sign-in page is built from Astryx's `login-split` template (VStack/HStack/Grid/Center/Card/Section/Text/TextInput/Button/Divider/Link) with the bakery's maroon, marigold and cream palette, validated Tamil copy, demo role switcher preserved and responsive columns.
-- The admin dashboard uses Astryx layout/metric/row components and the same theme, scoped to the `/login` and `/admin` layouts so the bespoke landing page keeps its own design.
+- The admin dashboard uses Astryx layout/metric/row components and the same theme. The customer offers board and account/card view are also Astryx-built (VStack/HStack/Grid/Card/Section/Heading/Text/Button/Spinner), with rows for orders and statement lines. CSS and the theme are scoped to the `/login`, `/admin`, `/offers` and `/account` layouts so the bespoke landing page keeps its own design.
 - Gate after this work: `pnpm lint`, `pnpm typecheck`, `pnpm test` (26 passed, 2 skipped), `pnpm build`, `flutter analyze`, `flutter test` (11 passed). The debug APK was installed on the connected device with `adb install -r` and the signed-in customer shell was verified by screenshot.
 
 ## Release preparation
@@ -84,9 +84,9 @@ One app, role-based shell, shared `/api/v1` contract:
 
 The built-in image generator failed with `Invalid credential`, so product photos are being created one at a time in Gemini through Chrome (as requested). Each image uses the same prompt frame — a single portion on a dark maroon ceramic plate over warm cream linen, soft left-side studio daylight, shallow depth of field, no text/hands/packaging, square composition — and is resized to 1024×1024 JPEG after download.
 
-Completed so far: `bread-loaf.jpg`, `wheat-bread.jpg`, `coconut-bun.jpg`, `butter-biscuits.jpg`, `chocolate-cake.jpg`. These replace the generic bread/biscuit/cake images for sweet bread, wheat bread, salt bread, coconut bun, five biscuit varieties and the two chocolate cakes in `menu-from-sheets.ts`, `seed.ts`, `bundledImages` and the exported mobile seed. The rebuilt debug APK was installed on the device and the bakery category was verified by screenshot: all four photos share the maroon-plate/cream-linen background.
+Eighteen generated photos now cover every previously generic product group: breads (`bread-loaf`, `wheat-bread`), coconut/khoa/jam buns, butter biscuits, all cake varieties (`chocolate-cake`, `white-cake`, `red-velvet-cake`), rusk and bread crumbs, veg/egg puffs, pepper and omum sev, jangiri, chandrakala and all five flavoured milks (`rose-milk`, `pista-milk`, `vanilla-milk`, `chocolate-milk`, `badam-milk`). Every image uses the same prompt frame — single portion, dark maroon ceramic plate, warm cream linen, soft left-side studio daylight, square, no text/hands/packaging — and is resized to 1024×1024 JPEG.
 
-The 19 real counter photographs remain the base set, with a consistent crop and warm gradient treatment. Chocolate cakes now use the generated photo; the other cakes, flavoured milks, sev, puffs, pakkoda, jangiri and chandrakala still fall back to the nearest relevant counter photo until their Gemini images are generated.
+All mappings live in `menu-from-sheets.ts`, `bundledImages` and the exported mobile seed. The remaining 19 real counter photographs continue to serve mysore pak, laddu, halwa, murukku, mixture, pakoda, cookies and shop/hero imagery with the same warm crop/scrim treatment.
 
 ## Remaining before production launch
 

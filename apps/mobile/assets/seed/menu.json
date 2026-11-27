@@ -488,7 +488,7 @@
                          "categoryId":  "bakery",
                          "pricePaise":  6000,
                          "regularPricePaise":  5400,
-                         "imageUrl":  "/images/hero-festive-sweets.jpg",
+                         "imageUrl":  "/images/white-cake.jpg",
                          "isAvailable":  true,
                          "sortOrder":  112,
                          "tags":  [
@@ -506,7 +506,7 @@
                          "categoryId":  "bakery",
                          "pricePaise":  80000,
                          "regularPricePaise":  72000,
-                         "imageUrl":  "/images/hero-festive-sweets.jpg",
+                         "imageUrl":  "/images/white-cake.jpg",
                          "isAvailable":  true,
                          "sortOrder":  113,
                          "tags":  [
@@ -524,7 +524,7 @@
                          "categoryId":  "bakery",
                          "pricePaise":  7000,
                          "regularPricePaise":  6300,
-                         "imageUrl":  "/images/hero-festive-sweets.jpg",
+                         "imageUrl":  "/images/red-velvet-cake.jpg",
                          "isAvailable":  true,
                          "sortOrder":  114,
                          "tags":  [
@@ -542,7 +542,7 @@
                          "categoryId":  "bakery",
                          "pricePaise":  90000,
                          "regularPricePaise":  81000,
-                         "imageUrl":  "/images/hero-festive-sweets.jpg",
+                         "imageUrl":  "/images/red-velvet-cake.jpg",
                          "isAvailable":  true,
                          "sortOrder":  115,
                          "tags":  [
@@ -560,7 +560,7 @@
                          "categoryId":  "bakery",
                          "pricePaise":  50000,
                          "regularPricePaise":  45000,
-                         "imageUrl":  "/images/hero-festive-sweets.jpg",
+                         "imageUrl":  "/images/white-cake.jpg",
                          "isAvailable":  true,
                          "sortOrder":  116,
                          "tags":  [
@@ -578,7 +578,7 @@
                          "categoryId":  "bakery",
                          "pricePaise":  9000,
                          "regularPricePaise":  8100,
-                         "imageUrl":  "/images/sweet-bread.jpg",
+                         "imageUrl":  "/images/rusk.jpg",
                          "isAvailable":  true,
                          "sortOrder":  117,
                          "tags":  [
@@ -596,7 +596,7 @@
                          "categoryId":  "bakery",
                          "pricePaise":  9000,
                          "regularPricePaise":  8100,
-                         "imageUrl":  "/images/sweet-bread.jpg",
+                         "imageUrl":  "/images/rusk.jpg",
                          "isAvailable":  true,
                          "sortOrder":  118,
                          "tags":  [
@@ -614,7 +614,7 @@
                          "categoryId":  "bakery",
                          "pricePaise":  12000,
                          "regularPricePaise":  10800,
-                         "imageUrl":  "/images/sweet-bread.jpg",
+                         "imageUrl":  "/images/rusk.jpg",
                          "isAvailable":  true,
                          "sortOrder":  119,
                          "tags":  [
@@ -632,7 +632,7 @@
                          "categoryId":  "bakery",
                          "pricePaise":  10000,
                          "regularPricePaise":  9000,
-                         "imageUrl":  "/images/sweet-bread.jpg",
+                         "imageUrl":  "/images/rusk.jpg",
                          "isAvailable":  true,
                          "sortOrder":  120,
                          "tags":  [
@@ -650,7 +650,7 @@
                          "categoryId":  "bakery",
                          "pricePaise":  4500,
                          "regularPricePaise":  4050,
-                         "imageUrl":  "/images/sweet-bread.jpg",
+                         "imageUrl":  "/images/coconut-bun.jpg",
                          "isAvailable":  true,
                          "sortOrder":  121,
                          "tags":  [
@@ -668,7 +668,7 @@
                          "categoryId":  "bakery",
                          "pricePaise":  4500,
                          "regularPricePaise":  4050,
-                         "imageUrl":  "/images/sweet-bread.jpg",
+                         "imageUrl":  "/images/coconut-bun.jpg",
                          "isAvailable":  true,
                          "sortOrder":  122,
                          "tags":  [
@@ -686,7 +686,7 @@
                          "categoryId":  "bakery",
                          "pricePaise":  2300,
                          "regularPricePaise":  2070,
-                         "imageUrl":  "/images/sweet-bread.jpg",
+                         "imageUrl":  "/images/veg-puff.jpg",
                          "isAvailable":  true,
                          "sortOrder":  123,
                          "tags":  [
@@ -704,7 +704,7 @@
                          "categoryId":  "bakery",
                          "pricePaise":  2500,
                          "regularPricePaise":  2250,
-                         "imageUrl":  "/images/sweet-bread.jpg",
+                         "imageUrl":  "/images/egg-puff.jpg",
                          "isAvailable":  true,
                          "sortOrder":  124,
                          "tags":  [
@@ -740,7 +740,7 @@
                          "categoryId":  "savouries",
                          "pricePaise":  12000,
                          "regularPricePaise":  10800,
-                         "imageUrl":  "/images/mixture.jpg",
+                         "imageUrl":  "/images/pepper-sev.jpg",
                          "isAvailable":  true,
                          "sortOrder":  126,
                          "tags":  [
@@ -758,7 +758,7 @@
                          "categoryId":  "savouries",
                          "pricePaise":  10000,
                          "regularPricePaise":  9000,
-                         "imageUrl":  "/images/mixture.jpg",
+                         "imageUrl":  "/images/pepper-sev.jpg",
                          "isAvailable":  true,
                          "sortOrder":  127,
                          "tags":  [
@@ -920,7 +920,7 @@
                          "categoryId":  "sweets",
                          "pricePaise":  13000,
                          "regularPricePaise":  11700,
-                         "imageUrl":  "/images/hero-jalebi.jpg",
+                         "imageUrl":  "/images/jangiri.jpg",
                          "isAvailable":  true,
                          "sortOrder":  136,
                          "tags":  [
@@ -974,7 +974,7 @@
                          "categoryId":  "sweets",
                          "pricePaise":  15000,
                          "regularPricePaise":  13500,
-                         "imageUrl":  "/images/mysore-pak.jpg",
+                         "imageUrl":  "/images/chandrakala.jpg",
                          "isAvailable":  true,
                          "sortOrder":  139,
                          "tags":  [
@@ -992,7 +992,7 @@
                          "categoryId":  "sweets",
                          "pricePaise":  5000,
                          "regularPricePaise":  4500,
-                         "imageUrl":  "/images/hero-festive-sweets.jpg",
+                         "imageUrl":  "/images/rose-milk.jpg",
                          "isAvailable":  true,
                          "sortOrder":  140,
                          "tags":  [
@@ -1010,7 +1010,7 @@
                          "categoryId":  "sweets",
                          "pricePaise":  5000,
                          "regularPricePaise":  4500,
-                         "imageUrl":  "/images/hero-festive-sweets.jpg",
+                         "imageUrl":  "/images/pista-milk.jpg",
                          "isAvailable":  true,
                          "sortOrder":  141,
                          "tags":  [
@@ -1028,7 +1028,7 @@
                          "categoryId":  "sweets",
                          "pricePaise":  5000,
                          "regularPricePaise":  4500,
-                         "imageUrl":  "/images/hero-festive-sweets.jpg",
+                         "imageUrl":  "/images/vanilla-milk.jpg",
                          "isAvailable":  true,
                          "sortOrder":  142,
                          "tags":  [
@@ -1046,7 +1046,7 @@
                          "categoryId":  "sweets",
                          "pricePaise":  5000,
                          "regularPricePaise":  4500,
-                         "imageUrl":  "/images/hero-festive-sweets.jpg",
+                         "imageUrl":  "/images/chocolate-milk.jpg",
                          "isAvailable":  true,
                          "sortOrder":  143,
                          "tags":  [
@@ -1064,7 +1064,7 @@
                          "categoryId":  "sweets",
                          "pricePaise":  5000,
                          "regularPricePaise":  4500,
-                         "imageUrl":  "/images/hero-festive-sweets.jpg",
+                         "imageUrl":  "/images/badam-milk.jpg",
                          "isAvailable":  true,
                          "sortOrder":  144,
                          "tags":  [
