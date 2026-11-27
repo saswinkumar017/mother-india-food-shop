@@ -452,7 +452,7 @@
                          "categoryId":  "bakery",
                          "pricePaise":  6000,
                          "regularPricePaise":  5400,
-                         "imageUrl":  "/images/hero-festive-sweets.jpg",
+                         "imageUrl":  "/images/chocolate-cake.jpg",
                          "isAvailable":  true,
                          "sortOrder":  110,
                          "tags":  [
@@ -470,7 +470,7 @@
                          "categoryId":  "bakery",
                          "pricePaise":  80000,
                          "regularPricePaise":  72000,
-                         "imageUrl":  "/images/hero-festive-sweets.jpg",
+                         "imageUrl":  "/images/chocolate-cake.jpg",
                          "isAvailable":  true,
                          "sortOrder":  111,
                          "tags":  [

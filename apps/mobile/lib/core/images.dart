@@ -9,6 +9,7 @@ const bundledImages = {
   "wheat-bread.jpg",
   "coconut-bun.jpg",
   "butter-biscuits.jpg",
+  "chocolate-cake.jpg",
   "cookies.jpg",
   "halwa-badam.jpg",
   "halwa-carrot.jpg",
