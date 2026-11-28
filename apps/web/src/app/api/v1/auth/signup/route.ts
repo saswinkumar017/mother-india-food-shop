@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { fail, fromError, ok, parse } from "@/lib/api";
 import { getAdminAuth } from "@/lib/firebase/admin";
+import { provisionFirestoreUser } from "@/lib/firestore-users";
 import { provisionCustomer } from "@/lib/store";
 
 export const runtime = "nodejs";
@@ -26,6 +27,11 @@ export async function POST(request: Request) {
       displayName: body.name,
     });
     provisionCustomer(user.uid, body.name);
+    try {
+      await provisionFirestoreUser({ uid: user.uid, name: body.name, email: body.email });
+    } catch (error) {
+      console.error("signup_firestore_provision_failed", error);
+    }
 
     const signIn = await fetch(
       `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`,

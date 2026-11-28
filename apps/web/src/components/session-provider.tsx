@@ -86,6 +86,18 @@ async function applyFirebaseUser(user: User | null) {
     return;
   }
   const token = await getIdToken(user);
+  // Create/refresh the server-owned user record for password and Google
+  // sign-ins alike. The API verifies the token and writes Firestore.
+  try {
+    await fetch("/api/v1/auth/provision", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ name: user.displayName ?? user.email?.split("@")[0] ?? "Customer" }),
+      cache: "no-store",
+    });
+  } catch {
+    // The authenticated session still works when provisioning is offline.
+  }
   let role: DemoRole = "regular";
   let displayName = user.displayName ?? user.email?.split("@")[0] ?? "Customer";
   try {

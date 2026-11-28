@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { hasAdminCredentials } from "@/lib/firebase/admin";
+import { readFirestoreUser } from "@/lib/firestore-users";
 import { getCustomer, provisionCustomer } from "@/lib/store";
 
 export interface Session {
@@ -30,19 +31,25 @@ export async function getSession(request: NextRequest): Promise<Session> {
     try {
       const { getAdminAuth } = await import("@/lib/firebase/admin");
       const decoded = await getAdminAuth().verifyIdToken(token);
-      const existing = getCustomer(decoded.uid);
-      const customer = existing ?? provisionCustomer(
+      const remote = await readFirestoreUser(decoded.uid);
+      const local = getCustomer(decoded.uid) ?? provisionCustomer(
         decoded.uid,
         decoded.name || decoded.email?.split("@")[0] || "Customer",
         decoded.phone_number ?? "",
       );
-      const role = customer.role === "admin" ? "admin" : "regular";
+      // Firestore is authoritative; the in-memory store is a fallback when
+      // credentials or the database are temporarily unavailable.
+      const roleValue = (remote?.role ?? local.role) as string | undefined;
+      const role = roleValue === "admin" ? "admin" : "regular";
+      const name = (remote?.name as string | undefined) || local.name || "Customer";
+      const isActive = typeof remote?.isActive === "boolean" ? remote.isActive : (local.isActive ?? false);
       return {
         uid: decoded.uid,
-        name: customer?.name ?? "Customer",
+        name,
         role,
-        isRegular: role === "regular" && (customer?.isActive ?? false),
-        isAdmin: role === "admin" && (customer?.isActive ?? false),
+        isRegular: role === "regular" && isActive,
+        // An administrator does not need the regular-member approval flag.
+        isAdmin: role === "admin",
         device: "web",
         demo: false,
       };

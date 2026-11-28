@@ -558,7 +558,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
       "description": "",
       "descriptionTa": "",
       "categoryId": "sweets",
-      "pricePaise": (double.tryParse(_price.text) ?? 0) * 100,
+      "pricePaise": ((double.tryParse(_price.text) ?? 0) * 100).round(),
       "regularPricePaise": null,
       "imageUrl": "/images/mysore-pak.jpg",
       "isAvailable": true,
@@ -599,7 +599,20 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
               return ListTile(
                 title: Text(product["name"] as String? ?? ""),
                 subtitle: Text(product["isAvailable"] == true ? "Available" : "Sold out"),
-                trailing: Text(formatPaise(product["pricePaise"] as int? ?? 0), style: const TextStyle(color: brand)),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(formatPaise(product["pricePaise"] as int? ?? 0), style: const TextStyle(color: brand)),
+                    IconButton(
+                      tooltip: "Delete product",
+                      icon: const Icon(Icons.delete_outline_rounded, size: 19),
+                      onPressed: () => confirmAction(context, "Delete this product?", () async {
+                        await apiClient.delete("/admin/products/${product["id"]}");
+                        await refresh();
+                      }),
+                    ),
+                  ],
+                ),
                 onTap: () => confirmAction(context, "Toggle availability", () async {
                   await apiClient.post("/admin/products/${product["id"]}/availability", {});
                   await refresh();

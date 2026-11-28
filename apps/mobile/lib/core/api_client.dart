@@ -54,6 +54,11 @@ class ApiClient {
     final response = await _dio.patch<Map<String, dynamic>>(path, data: body);
     return response.data ?? <String, dynamic>{};
   }
+
+  Future<Map<String, dynamic>> delete(String path) async {
+    final response = await _dio.delete<Map<String, dynamic>>(path);
+    return response.data ?? <String, dynamic>{};
+  }
 }
 
 final apiClient = ApiClient();

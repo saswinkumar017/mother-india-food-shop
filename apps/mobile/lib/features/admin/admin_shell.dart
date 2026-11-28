@@ -133,9 +133,9 @@ class _AdminShellState extends State<AdminShell> {
                   ),
                 ),
               IconButton(
-                tooltip: "Customer view",
-                onPressed: widget.onCustomerView,
-                icon: const Icon(Icons.storefront_outlined, color: cream),
+                tooltip: "Sign out",
+                onPressed: _signOut,
+                icon: const Icon(Icons.logout_rounded, color: cream),
               ),
               const SizedBox(width: 4),
             ],

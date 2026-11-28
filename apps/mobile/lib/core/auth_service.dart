@@ -132,6 +132,16 @@ class AuthService {
 
   Future<void> _adopt(User user) async {
     final token = await user.getIdToken() ?? "";
+    // The provision call below is authenticated, so the token must be on the
+    // client BEFORE any request is made.
+    apiClient.setIdToken(token.isEmpty ? null : token);
+    // Password and Google identities both reach this point. Ask the API to
+    // create/refresh the authoritative user record; the app never writes
+    // Firestore itself.
+    String? provisionedRole;
+    if (token.isNotEmpty) {
+      provisionedRole = await _provision(user, token);
+    }
     final result = await user.getIdTokenResult();
     final claimRole = result.claims?["role"] as String?;
     final authUser = AuthUser(
@@ -139,14 +149,34 @@ class AuthService {
       email: user.email ?? "",
       name: user.displayName ?? user.email?.split("@").first ?? "Guest",
       token: token,
-      role: claimRole ?? "regular",
+      // The server's Firestore role is authoritative; a stale custom claim
+      // must not demote an administrator to a regular customer.
+      role: provisionedRole ?? claimRole ?? "regular",
       photoUrl: user.photoURL ?? "",
     );
-    apiClient.setIdToken(token.isEmpty ? null : token);
     await _persist(authUser);
-    if (claimRole == null) {
-      unawaited(_resolveRole(authUser));
+    // Always refresh from Firestore: an admin role can be granted after the
+    // account was first created, so even a valid claim can be stale.
+    unawaited(_resolveRole(authUser));
+  }
+
+  /// Create/refresh users/{uid} through the API, retrying briefly so a cold
+  /// API or a flaky connection does not leave an OAuth account without a
+  /// Firestore record.
+  Future<String?> _provision(User user, String token) async {
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        final response = await apiClient.post("/auth/provision", {
+          "name": user.displayName ?? user.email?.split("@")[0] ?? "Customer",
+        });
+        final role = response["role"] as String?;
+        if (role != null && role.isNotEmpty) return role;
+      } catch (error) {
+        debugPrint("User provisioning attempt ${attempt + 1} failed: $error");
+      }
+      if (attempt < 2) await Future<void>.delayed(Duration(milliseconds: 400 * (attempt + 1)));
     }
+    return null;
   }
 
   Future<void> _resolveRole(AuthUser user) async {
