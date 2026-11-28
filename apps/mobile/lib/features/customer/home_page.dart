@@ -88,6 +88,7 @@ class _HomePageState extends State<HomePage> {
                     child: _OfferBanner(offer: data.bannerOffer, onTap: widget.onOpenOffers),
                   ),
                 ),
+                const SliverToBoxAdapter(child: _BatchClock()),
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
@@ -303,6 +304,97 @@ class _OfferBanner extends StatelessWidget {
               ),
             ),
             const Icon(Icons.arrow_forward_rounded, color: maroon),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A small, tappable "fresh through the day" dial. Mirrors the web hero's
+/// batch clock so the two surfaces tell the same story in their own idiom.
+class _BatchClock extends StatefulWidget {
+  const _BatchClock();
+
+  @override
+  State<_BatchClock> createState() => _BatchClockState();
+}
+
+class _BatchClockState extends State<_BatchClock> {
+  static const _batches = [
+    ("6 AM", "Halwa on the stove", "The first pot is stirred before the shutters open."),
+    ("9 AM", "First bread batch", "Sweet bread and buns come out warm."),
+    ("4 PM", "Murukku & mixture", "Crisp batches are packed for the evening rush."),
+    ("7 PM", "Festive sweets", "Laddu and mysore pak are finished by hand."),
+  ];
+  int _active = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final batch = _batches[_active];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: maroon,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: [BoxShadow(color: maroon.withValues(alpha: 0.18), blurRadius: 20, offset: const Offset(0, 10))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.schedule_rounded, color: marigold, size: 16),
+                const SizedBox(width: 8),
+                const Text(
+                  "FRESH THROUGH THE DAY",
+                  style: TextStyle(color: marigold, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.5),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(batch.$2, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: cream, fontSize: 17)),
+            const SizedBox(height: 4),
+            Text(
+              batch.$3,
+              style: TextStyle(color: cream.withValues(alpha: 0.68), fontSize: 12, height: 1.4),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                for (var i = 0; i < _batches.length; i++) ...[
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => _active = i),
+                      behavior: HitTestBehavior.opaque,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          color: _active == i ? marigold : Colors.white.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: _active == i ? marigold : Colors.white.withValues(alpha: 0.16),
+                          ),
+                        ),
+                        child: Text(
+                          _batches[i].$1,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: _active == i ? maroon : cream.withValues(alpha: 0.78),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (i < _batches.length - 1) const SizedBox(width: 7),
+                ],
+              ],
+            ),
           ],
         ),
       ),

@@ -3,10 +3,70 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { useState } from "react";
+import { ArrowDown, ArrowUpRight, Clock3, Sparkles } from "lucide-react";
 import { KolamDraw } from "@/components/kolam-draw";
 
 const SweetScene = dynamic(() => import("@/components/three/sweet-scene"), { ssr: false });
+
+const batches = [
+  { time: "6 AM", label: "Halwa on the stove", note: "The first pot is stirred before the shutters open." },
+  { time: "9 AM", label: "First bread batch", note: "Sweet bread and buns come out warm." },
+  { time: "4 PM", label: "Murukku & mixture", note: "Crisp batches are packed for the evening rush." },
+  { time: "7 PM", label: "Festive sweets", note: "Laddu and mysore pak are finished by hand." },
+] as const;
+
+function BatchClock() {
+  const [active, setActive] = useState(0);
+  return (
+    <div className="mt-8 max-w-lg rounded-[1.5rem] border border-cream/20 bg-maroon/40 p-5 backdrop-blur-sm">
+      <div className="flex items-center gap-2 text-marigold">
+        <Clock3 size={15} aria-hidden />
+        <span className="eyebrow">A day at the counter</span>
+      </div>
+      <div className="mt-4 flex items-center gap-5">
+        <div className="relative h-20 w-20 shrink-0 rounded-full border border-cream/25">
+          <div
+            className="absolute inset-1 transition-transform duration-500 ease-out motion-reduce:transition-none"
+            style={{ transform: `rotate(${active * 90}deg)` }}
+          >
+            {batches.map((batch, index) => (
+              <span
+                key={batch.time}
+                className={`absolute left-1/2 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors ${
+                  index === active ? "bg-marigold shadow-[0_0_12px_2px_rgba(230,164,28,0.55)]" : "bg-cream/35"
+                }`}
+                style={{ transform: `rotate(${index * 90}deg) translateY(-30px)` }}
+              />
+            ))}
+          </div>
+          <Sparkles className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-cream/70" size={20} aria-hidden />
+        </div>
+        <div className="min-w-0">
+          <p className="font-display text-xl text-cream">{batches[active].label}</p>
+          <p className="mt-1 text-sm text-cream/65">{batches[active].note}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {batches.map((batch, index) => (
+              <button
+                key={batch.time}
+                type="button"
+                onClick={() => setActive(index)}
+                aria-pressed={active === index}
+                className={`rounded-full border px-3 py-1 font-mono text-[11px] transition ${
+                  active === index
+                    ? "border-marigold bg-marigold text-ink"
+                    : "border-cream/30 text-cream/70 hover:border-marigold hover:text-cream"
+                }`}
+              >
+                {batch.time}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function Hero({ headline, subtitle }: { headline: string; subtitle: string }) {
   return (
@@ -42,6 +102,7 @@ export function Hero({ headline, subtitle }: { headline: string; subtitle: strin
               <span><strong className="font-mono text-marigold">4</strong> counter categories</span>
               <span><strong className="font-mono text-marigold">Daily</strong> 8 AM – 9 PM</span>
             </div>
+            <BatchClock />
           </div>
 
           <div className="relative hidden h-[520px] lg:block" aria-hidden>

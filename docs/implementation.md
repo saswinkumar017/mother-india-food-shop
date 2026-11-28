@@ -70,6 +70,7 @@ One app, role-based shell, shared `/api/v1` contract:
 ## Web UI with Astryx (current)
 
 - `@astryxdesign/core` and `@astryxdesign/theme-neutral` installed; theme module generated at `apps/web/src/astryx-themes.ts`.
+- The landing hero now includes a tappable "fresh through the day" batch clock (6 AM halwa, 9 AM bread, 4 PM savouries, 7 PM sweets) with a rotating dial; the Android home carries the same story as a compact time-chip strip.
 - The sign-in page is built from Astryx's `login-split` template (VStack/HStack/Grid/Center/Card/Section/Text/TextInput/Button/Divider/Link) with the bakery's maroon, marigold and cream palette, validated Tamil copy, demo role switcher preserved and responsive columns.
 - The admin dashboard uses Astryx layout/metric/row components and the same theme. The customer offers board and account/card view are also Astryx-built (VStack/HStack/Grid/Card/Section/Heading/Text/Button/Spinner), with rows for orders and statement lines. CSS and the theme are scoped to the `/login`, `/admin`, `/offers` and `/account` layouts so the bespoke landing page keeps its own design.
 - Gate after this work: `pnpm lint`, `pnpm typecheck`, `pnpm test` (26 passed, 2 skipped), `pnpm build`, `flutter analyze`, `flutter test` (11 passed). The debug APK was installed on the connected device with `adb install -r` and the signed-in customer shell was verified by screenshot.
@@ -92,7 +93,8 @@ All mappings live in `menu-from-sheets.ts`, `bundledImages` and the exported mob
 
 - Enable the **Google** sign-in provider in Firebase Console → Authentication → Sign-in method, and add the production domain to Authorized Domains. The client code is ready; this is a console setting only you can change.
 - Supply service-account credentials and real Firebase web config; verify ID tokens and switch the store adapter to Firestore.
-- Firestore `(default)` database was created in `asia-south1` and seeded with `node apps/web/scripts/sync-firestore.mjs`. Verified in Firestore: `content/menu` now carries the generated bread, biscuit and chocolate-cake image URLs, and `users/3zlfpzdEKlP5Va6rtaiHwcvm8w13` holds the seeded regular member.
+- Firestore `(default)` database was created and seeded with `node apps/web/scripts/sync-firestore.mjs`. Verified in Firestore: `content/menu` now carries all generated product image URLs, and `users/3zlfpzdEKlP5Va6rtaiHwcvm8w13` holds the seeded member.
+- A static admin was configured in the Firebase console: `users/3zlfpzdEKlP5Va6rtaiHwcvm8w13` (`dummy.tester@example.com`) now has `role: "admin"`. Use that login to exercise admin tooling. **The console reports the database location as `nam5`, not the documented `asia-south1`; this needs a decision before production launch.**
 - Cloudinary credentials — the signed-upload route exists and returns 503 until they are supplied.
 - Host decision D5 (Vercel Pro vs Netlify free) and business-rule sign-off D1–D4.
 - FCM push (P2, post-launch), Sentry, App Check, backup restore drill.

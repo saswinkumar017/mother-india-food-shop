@@ -12,3 +12,7 @@
 .mi-account-row:last-child {
   border-bottom: 0;
 }
+
+.mi-account-title {
+  color: var(--ink) !important;
+}

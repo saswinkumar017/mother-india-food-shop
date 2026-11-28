@@ -38,14 +38,14 @@ export function AdminShell({ title, subtitle, children }: { title: string; subti
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><p className="eyebrow text-brand">Admin · counter tools</p><h1 className="font-display mt-3 text-[clamp(2.2rem,5vw,3.6rem)] leading-none tracking-[-0.03em]">{title}</h1>{subtitle && <p className="mt-3 text-sm text-muted">{subtitle}</p>}</div>
+        <div><p className="eyebrow text-brand">Admin · counter tools</p><h1 className="mi-admin-title font-display mt-3 text-[clamp(2.2rem,5vw,3.6rem)] leading-none tracking-[-0.03em] text-ink">{title}</h1>{subtitle && <p className="mi-admin-title mt-3 text-sm text-muted">{subtitle}</p>}</div>
       </div>
       <div className="mt-8 grid gap-6 lg:grid-cols-[220px_1fr]">
-        <nav aria-label="Admin sections" className="hidden lg:block">
+        <nav aria-label="Admin sections" className="mi-admin-nav hidden lg:block">
           <div className="sticky top-24 space-y-1 rounded-[1.5rem] border border-line bg-card p-3">
             {items.map((item) => {
               const active = pathname === item.href;
-              return <Link key={item.href} href={item.href} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm ${active ? "bg-maroon text-cream" : "text-muted hover:bg-sand hover:text-ink"}`}><item.icon size={17} aria-hidden />{item.label}</Link>;
+              return <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm ${active ? "bg-maroon text-cream" : "text-muted hover:bg-sand hover:text-ink"}`}><item.icon size={17} aria-hidden />{item.label}</Link>;
             })}
           </div>
         </nav>
