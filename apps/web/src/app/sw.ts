@@ -10,6 +10,14 @@ declare global {
 
 declare const self: ServiceWorkerGlobalScope;
 
+/** Only these public documents may enter the shared runtime cache. */
+const publicContentPaths = new Set([
+  "/api/v1/content/menu",
+  "/api/v1/content/offers",
+  "/api/v1/content/shop",
+  "/api/v1/content/campaign",
+]);
+
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
   skipWaiting: true,
@@ -27,15 +35,25 @@ const serwist = new Serwist({
       }),
     },
     {
-      matcher: ({ sameOrigin, url }) => sameOrigin && url.pathname.startsWith("/api/v1/content/"),
+      // offers_regular and any authenticated/dev response are never cached.
+      matcher: ({ request, sameOrigin, url }) => sameOrigin
+        && request.method === "GET"
+        && publicContentPaths.has(url.pathname)
+        && !request.headers.has("authorization")
+        && !request.headers.has("x-dev-uid")
+        && !request.headers.has("x-demo-role")
+        && !request.headers.has("x-demo-uid"),
       handler: new StaleWhileRevalidate({
-        cacheName: "mifs-content",
+        cacheName: "mifs-content-public",
         plugins: [new ExpirationPlugin({ maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 7 })],
       }),
     },
     {
-      // Admin pages and /api/* mutations are never cached.
-      matcher: ({ request, sameOrigin, url }) => sameOrigin && request.mode === "navigate" && !url.pathname.startsWith("/admin"),
+      // Admin pages and every API URL are excluded from the navigation cache.
+      matcher: ({ request, sameOrigin, url }) => sameOrigin
+        && request.mode === "navigate"
+        && !url.pathname.startsWith("/admin")
+        && !url.pathname.startsWith("/api/"),
       handler: new NetworkFirst({
         cacheName: "mifs-pages",
         networkTimeoutSeconds: 3,

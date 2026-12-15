@@ -19,6 +19,10 @@ class AdminShell extends StatefulWidget {
 class _AdminShellState extends State<AdminShell> {
   int _index = 0;
 
+  /// Bumped when a pushed tool closes, so lists that stayed mounted behind it
+  /// reload instead of showing pre-edit data.
+  int _refreshToken = 0;
+
   static const _labels = ["Dashboard", "Orders", "Settlement", "Catalogue", "More"];
   static const _icons = [
     Icons.space_dashboard_outlined,
@@ -35,8 +39,8 @@ class _AdminShellState extends State<AdminShell> {
     Icons.grid_view_rounded,
   ];
 
-  void _openTool(String title, Widget page) {
-    Navigator.push(
+  Future<void> _openTool(String title, Widget page) async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => Theme(
@@ -45,6 +49,7 @@ class _AdminShellState extends State<AdminShell> {
         ),
       ),
     );
+    if (mounted) setState(() => _refreshToken++);
   }
 
   Future<void> _signOut() async {
@@ -70,10 +75,13 @@ class _AdminShellState extends State<AdminShell> {
         onOpenOrders: () => setState(() => _index = 1),
         onOpenSettlement: () => setState(() => _index = 2),
         onOpenProducts: () => setState(() => _index = 3),
+        onOpenCustomers: () => _openTool("Customers", const AdminCustomersPage()),
+        active: _index == 0,
+        refreshToken: _refreshToken,
       ),
-      const AdminOrdersPage(),
-      const AdminSettlementPage(),
-      const AdminProductsPage(),
+      AdminOrdersPage(active: _index == 1, refreshToken: _refreshToken),
+      AdminSettlementPage(active: _index == 2, refreshToken: _refreshToken),
+      AdminProductsPage(active: _index == 3, refreshToken: _refreshToken),
       _AdminMore(
         onCustomerView: widget.onCustomerView,
         onOpenTool: _openTool,

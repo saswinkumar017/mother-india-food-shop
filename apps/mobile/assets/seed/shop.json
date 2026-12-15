@@ -1,17 +1,17 @@
 {
-  "name": "Mother India Food Shop",
-  "phone": "+91 00000 00000",
-  "address": "Shop address to be confirmed",
-  "hours": "Daily, 8:00 AM – 9:00 PM",
-  "mapUrl": "https://maps.google.com/?q=Mother+India+Food+Shop",
-  "appDownloadUrl": "/app",
-  "whatsappNumber": "+910000000000",
-  "discountRateBps": 1000,
-  "creditLimitPaise": 500000,
-  "defaultTheme": {
-    "primary": "#a5121f",
-    "accent": "#e6a41c",
-    "surface": "#fbf4e6",
-    "onSurface": "#fff8e7"
-  }
+    "name":  "Mother India Food Shop",
+    "phone":  "+91 431 000 0000",
+    "address":  "Woraiyur, Tiruchirappalli, Tamil Nadu 620003",
+    "hours":  "Daily, 8:00 AM - 9:00 PM",
+    "mapUrl":  "https://maps.google.com/?q=Woraiyur+Tiruchirappalli+Mother+India+Food+Shop",
+    "appDownloadUrl":  "/app",
+    "whatsappNumber":  "914310000000",
+    "discountRateBps":  1000,
+    "creditLimitPaise":  500000,
+    "defaultTheme":  {
+                         "primary":  "#7e1d2d",
+                         "accent":  "#d99a1e",
+                         "surface":  "#fbf3e3",
+                         "onSurface":  "#2a1a13"
+                     }
 }

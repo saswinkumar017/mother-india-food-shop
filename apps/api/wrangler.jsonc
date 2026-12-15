@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mother-india-api-dev",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-03",
+  "vars": {
+    "DEPLOY_ENV": "development",
+    "SUPABASE_URL": "https://vgzljfpexywexhozubsz.supabase.co",
+    "SUPABASE_ISSUER": "https://vgzljfpexywexhozubsz.supabase.co/auth/v1",
+    "SUPABASE_AUDIENCE": "authenticated"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mother-india-dev",
+      "database_id": "18a2404f-0e7a-4993-9e75-d865d72b3f2b"
+    }
+  ]
+}

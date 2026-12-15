@@ -126,23 +126,26 @@ class _VisitPageState extends State<VisitPage> {
                       child: Text("At the counter", style: Theme.of(context).textTheme.titleLarge),
                     ),
                     const SizedBox(height: 10),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 20),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: Column(
                         children: [
-                          _Note(
+                          const _Note(
                             icon: Icons.local_fire_department_outlined,
                             title: "Hot batches through the day",
                             body: "Puffs, buns and halwa are refreshed morning and evening. Call ahead for a large order.",
                           ),
-                          SizedBox(height: 10),
+                          const SizedBox(height: 10),
                           _Note(
                             icon: Icons.workspace_premium_outlined,
                             title: "Your privilege card works here",
-                            body: "Show the card at the counter. Settle the full outstanding balance to receive the 10% discount.",
+                            body: shop.discountRateBps > 0
+                                ? "Show the card at the counter. Settle the full outstanding balance to receive the "
+                                    "${(shop.discountRateBps / 100).toStringAsFixed(shop.discountRateBps % 100 == 0 ? 0 : 1)}% discount."
+                                : "Show the card at the counter. The settlement discount is calculated there.",
                           ),
-                          SizedBox(height: 10),
-                          _Note(
+                          const SizedBox(height: 10),
+                          const _Note(
                             icon: Icons.cake_outlined,
                             title: "Festival preorders",
                             body: "Sweets and savouries are made to order during Deepavali, Pongal and family functions.",

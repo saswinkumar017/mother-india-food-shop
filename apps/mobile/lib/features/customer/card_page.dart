@@ -1,38 +1,52 @@
 import "package:flutter/material.dart";
+import "package:intl/intl.dart";
 
 import "../../core/auth_service.dart";
 import "../../core/content_repository.dart";
-import "../../core/firestore_repository.dart";
+import "../../core/models.dart";
 import "../../core/theme.dart";
 
 class CardPage extends StatefulWidget {
-  const CardPage({super.key});
+  const CardPage({super.key, this.active = true});
+
+  /// Balance and ledger change at the counter, so the card reloads whenever
+  /// its tab becomes active instead of showing the snapshot from sign-in.
+  final bool active;
 
   @override
   State<CardPage> createState() => _CardPageState();
 }
 
 class _CardData {
-  const _CardData({required this.user, required this.entries});
+  const _CardData({required this.account, required this.shop});
 
-  final Map<String, dynamic>? user;
-  final List<Map<String, dynamic>> entries;
+  final PrivateSnapshot? account;
+  final Shop shop;
 }
 
 class _CardPageState extends State<CardPage> {
   late Future<_CardData> _data = _load();
 
-  Future<_CardData> _load() async {
-    final uid = authService.current.value?.uid ?? "";
-    final user = await _userRecord(uid);
-    List<Map<String, dynamic>> entries = const [];
-    try {
-      final rows = await firestoreRepository.ownRows(collection: "ledger", uid: uid);
-      entries = rows.map((row) => row.data()).toList();
-    } catch (_) {
-      entries = const [];
+  @override
+  void didUpdateWidget(covariant CardPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.active && widget.active) {
+      setState(() => _data = _load(refresh: true));
     }
-    return _CardData(user: user, entries: entries);
+  }
+
+  Future<_CardData> _load({bool refresh = false}) async {
+    final uid = authService.current.value?.uid ?? "";
+    final results = await Future.wait<Object?>([
+      contentRepository.me(refresh: refresh, uid: uid),
+      contentRepository.shop(refresh: refresh),
+    ]);
+    return _CardData(account: results[0] as PrivateSnapshot?, shop: results[1] as Shop);
+  }
+
+  Future<void> _reload() async {
+    setState(() => _data = _load(refresh: true));
+    await _data;
   }
 
   @override
@@ -43,7 +57,7 @@ class _CardPageState extends State<CardPage> {
         actions: [
           IconButton(
             tooltip: "Refresh",
-            onPressed: () => setState(() => _data = _load()),
+            onPressed: _reload,
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
@@ -51,34 +65,74 @@ class _CardPageState extends State<CardPage> {
       body: FutureBuilder<_CardData>(
         future: _data,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+          if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
             return const Center(child: CircularProgressIndicator(color: brand));
           }
-          final data = snapshot.data ?? const _CardData(user: null, entries: []);
-          final balance = data.user?["balancePaise"] as int? ?? 0;
-          final creditLimit = data.user?["creditLimitPaise"] as int? ?? 500000;
+          final account = snapshot.data?.account;
+          final shop = snapshot.data?.shop ?? Shop.fallback;
+          if (account == null) {
+            return RefreshIndicator(
+              color: brand,
+              onRefresh: _reload,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(28),
+                children: [
+                  const SizedBox(height: 60),
+                  const Icon(Icons.cloud_off_rounded, size: 46, color: muted),
+                  const SizedBox(height: 14),
+                  const Text(
+                    "Balance unavailable",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    "The card could not be read, so no balance is shown. This is not a ₹0 balance.",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: muted, fontSize: 13, height: 1.5),
+                  ),
+                  const SizedBox(height: 20),
+                  Center(child: OutlinedButton(onPressed: _reload, child: const Text("Try again"))),
+                ],
+              ),
+            );
+          }
+          final balance = account.balancePaise;
+          final limit = shop.creditLimitPaise;
           final name = authService.current.value?.name ?? "Member";
+          final role = (account.customer?["role"] as String?) ?? authService.current.value?.role ?? "regular";
+          final memberLabel = role == "admin" ? "OWNER" : "REGULAR";
+          final entries = account.ledger;
           return RefreshIndicator(
             color: brand,
-            onRefresh: () async {
-              setState(() => _data = _load());
-              await _data;
-            },
+            onRefresh: _reload,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
               children: [
-                _PrivilegeCard(name: name, balance: balance, creditLimit: creditLimit),
+                _PrivilegeCard(
+                  name: name,
+                  balance: balance,
+                  creditLimit: limit,
+                  discountBps: shop.discountRateBps,
+                  memberLabel: memberLabel,
+                ),
                 const SizedBox(height: 22),
                 Row(
                   children: [
                     Text("Statement", style: Theme.of(context).textTheme.titleLarge),
                     const Spacer(),
-                    Text("${data.entries.length} entries", style: const TextStyle(color: muted, fontSize: 12)),
+                    Text("${entries.length} entries", style: const TextStyle(color: muted, fontSize: 12)),
                   ],
                 ),
+                const SizedBox(height: 4),
+                Text(
+                  "Saved ${DateFormat("dd MMM · hh:mm a").format(account.savedAt.toLocal())}",
+                  style: const TextStyle(color: muted, fontSize: 11),
+                ),
                 const SizedBox(height: 10),
-                if (data.entries.isEmpty)
+                if (entries.isEmpty)
                   Container(
                     padding: const EdgeInsets.all(22),
                     decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
@@ -97,7 +151,7 @@ class _CardPageState extends State<CardPage> {
                     ),
                   )
                 else
-                  for (final entry in data.entries) _EntryTile(entry: entry),
+                  for (final entry in entries) _EntryTile(entry: entry),
               ],
             ),
           );
@@ -107,24 +161,24 @@ class _CardPageState extends State<CardPage> {
   }
 }
 
-Future<Map<String, dynamic>?> _userRecord(String uid) async {
-  try {
-    return await contentRepository.user(uid);
-  } catch (_) {
-    return null;
-  }
-}
-
 class _PrivilegeCard extends StatelessWidget {
-  const _PrivilegeCard({required this.name, required this.balance, required this.creditLimit});
+  const _PrivilegeCard({
+    required this.name,
+    required this.balance,
+    required this.creditLimit,
+    required this.discountBps,
+    required this.memberLabel,
+  });
 
   final String name;
-  final int balance;
+  final int? balance;
   final int creditLimit;
+  final int discountBps;
+  final String memberLabel;
 
   @override
   Widget build(BuildContext context) {
-    final used = creditLimit == 0 ? 0.0 : (balance / creditLimit).clamp(0.0, 1.0);
+    final used = creditLimit <= 0 || balance == null ? null : (balance! / creditLimit).clamp(0.0, 1.0);
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
@@ -156,30 +210,43 @@ class _PrivilegeCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(color: marigold, borderRadius: BorderRadius.circular(999)),
-                child: const Text("REGULAR", style: TextStyle(color: maroon, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                child: Text(memberLabel, style: const TextStyle(color: maroon, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1)),
               ),
             ],
           ),
           const SizedBox(height: 28),
           const Text("Outstanding", style: TextStyle(color: Color(0xFFD8BFA9), fontSize: 11, letterSpacing: 1.2)),
           const SizedBox(height: 4),
-          Text(formatPaise(balance), style: const TextStyle(color: cream, fontSize: 38, fontWeight: FontWeight.w700, height: 1)),
-          const SizedBox(height: 18),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              value: used,
-              minHeight: 6,
-              backgroundColor: Colors.white.withValues(alpha: 0.16),
-              valueColor: const AlwaysStoppedAnimation(marigold),
-            ),
+          Text(
+            balance == null ? "—" : formatPaise(balance!),
+            style: const TextStyle(color: cream, fontSize: 38, fontWeight: FontWeight.w700, height: 1),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 18),
+          if (used != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: used,
+                minHeight: 6,
+                backgroundColor: Colors.white.withValues(alpha: 0.16),
+                valueColor: const AlwaysStoppedAnimation(marigold),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           Row(
             children: [
-              Text("Limit ${formatPaise(creditLimit)}", style: const TextStyle(color: Color(0xFFD8BFA9), fontSize: 11)),
+              Text(
+                creditLimit > 0 ? "Limit ${formatPaise(creditLimit)}" : "Limit set at the counter",
+                style: const TextStyle(color: Color(0xFFD8BFA9), fontSize: 11),
+              ),
               const Spacer(),
-              const Text("10% settlement discount", style: TextStyle(color: marigold, fontSize: 11, fontWeight: FontWeight.w600)),
+              Text(
+                discountBps > 0
+                    ? "${(discountBps / 100).toStringAsFixed(discountBps % 100 == 0 ? 0 : 1)}% settlement discount"
+                    : "Settlement discount at the counter",
+                style: const TextStyle(color: marigold, fontSize: 11, fontWeight: FontWeight.w600),
+              ),
             ],
           ),
           const SizedBox(height: 18),
@@ -207,8 +274,12 @@ class _EntryTile extends StatelessWidget {
     final paid = entry["paidPaise"] as int? ?? 0;
     final discount = entry["discountPaise"] as int? ?? 0;
     final balanceAfter = entry["balanceAfterPaise"] as int?;
-    final isCredit = paid > 0;
+    // A credit adjustment stores its value in discountPaise with charge 0, so
+    // `paid > 0` alone renders it as +₹0.00. A settlement also clears a
+    // discount; the amount removed from the card is paid + discount.
+    final isCredit = charge == 0 && (paid > 0 || discount > 0);
     final amount = isCredit ? paid + discount : charge;
+    final note = entry["note"] as String? ?? "";
     final label = switch (type) {
       "settlement" => "Settlement",
       "adjustment" => "Adjustment",
@@ -235,6 +306,13 @@ class _EntryTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                if (type == "settlement" && paid > 0)
+                  Text(
+                    discount > 0 ? "Paid ${formatPaise(paid)} · ${formatPaise(discount)} off" : "Paid ${formatPaise(paid)}",
+                    style: const TextStyle(color: muted, fontSize: 11),
+                  ),
+                if (type == "adjustment" && note.isNotEmpty)
+                  Text(note, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: muted, fontSize: 11)),
                 Text(
                   balanceAfter == null ? type : "Balance ${formatPaise(balanceAfter)}",
                   style: const TextStyle(color: muted, fontSize: 11),

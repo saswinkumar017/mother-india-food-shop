@@ -70,6 +70,11 @@ export const categorySchema = z.object({
 });
 
 export const customerSchema = z.object({ name: z.string().min(1), phone: z.string().min(1) });
+export const customerUpdateSchema = z.object({
+  name: z.string().min(1).optional(),
+  phone: z.string().min(1).optional(),
+  isActive: z.boolean().optional(),
+});
 export const campaignSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),

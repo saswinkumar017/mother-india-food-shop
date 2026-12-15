@@ -43,8 +43,8 @@ export function CampaignsPanel() {
             <div key={campaign.id} className="flex flex-wrap items-center gap-4 rounded-[1.25rem] border border-line bg-card p-5">
               <div className="flex-1"><p className="font-display text-lg">{campaign.name}</p><p className="text-xs text-muted">{campaign.status} · version {campaign.version} · {campaign.sections.length} sections</p></div>
               <button type="button" onClick={() => edit(campaign)} className="min-h-11 rounded-xl border border-line px-3 text-xs">Edit</button>
-              <button type="button" onClick={() => setPreview(preview === "guest" ? null : "guest")} className="min-h-11 rounded-xl border border-line px-3 text-xs">Preview guest</button>
-              <button type="button" onClick={() => setPreview(preview === "regular" ? null : "regular")} className="min-h-11 rounded-xl border border-line px-3 text-xs">Preview regular</button>
+              <button type="button" onClick={() => { setSelected(campaign); setSections(JSON.stringify(campaign.sections, null, 2)); setPreview(preview === "guest" ? null : "guest"); }} className="min-h-11 rounded-xl border border-line px-3 text-xs">Preview guest</button>
+              <button type="button" onClick={() => { setSelected(campaign); setSections(JSON.stringify(campaign.sections, null, 2)); setPreview(preview === "regular" ? null : "regular"); }} className="min-h-11 rounded-xl border border-line px-3 text-xs">Preview regular</button>
               {campaign.status === "published"
                 ? <button type="button" onClick={() => publish(campaign.id, "unpublish")} className="min-h-11 rounded-xl border border-brand/30 px-3 text-xs text-brand">Unpublish</button>
                 : <button type="button" onClick={() => publish(campaign.id, "publish")} className="button-primary !min-h-11 !px-4 !text-xs">Publish</button>}

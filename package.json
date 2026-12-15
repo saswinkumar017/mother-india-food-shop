@@ -12,6 +12,6 @@
     "lint": "pnpm --filter web lint",
     "typecheck": "pnpm --filter web typecheck",
     "test": "pnpm --filter web test",
-    "backup": "node apps/web/scripts/backup.mjs"
+    "backup": "pnpm --dir apps/api exec wrangler d1 export mother-india-dev --remote --output mifs-d1-backup.sql --skip-confirmation"
   }
 }

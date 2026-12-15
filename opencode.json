@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    {
+      "package": "../agent-tools/opencode-project-memory",
+      "options": {
+        "project": "7d522b75-9db0-4b25-aea1-5cccfa73fee9"
+      }
+    }
+  ]
+}

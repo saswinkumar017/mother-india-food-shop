@@ -1,4 +1,4 @@
-node_modules/
+﻿node_modules/
 secrets/*
 !secrets/.gitkeep
 !secrets/README.md
@@ -9,6 +9,8 @@ dist/
 *.tsbuildinfo
 .env*
 !.env.example
+.dev.vars
+.wrangler/
 .dart_tool/
 .idea/
 .vscode/
@@ -24,3 +26,9 @@ firestore-debug.log
 *.aab
 apps/mobile/android/key.properties
 apps/mobile/android/app/release.keystore
+.qa-temp/
+apps/.qa-temp/
+# Third-party design reference captures (not redistributed)
+docs/ref/
+
+**/supabase/.temp/

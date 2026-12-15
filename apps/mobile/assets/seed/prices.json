@@ -1,233 +1,213 @@
 {
-  "prices": {
-    "ghee-mysore-pak": {
-      "pricePaise": 10350,
-      "offerId": "festival-public"
-    },
-    "diwali-laddu": {
-      "pricePaise": 8100,
-      "offerId": "festival-public"
-    },
-    "wheat-halwa": {
-      "pricePaise": 9000,
-      "offerId": "festival-public"
-    },
-    "carrot-halwa": {
-      "pricePaise": 11250,
-      "offerId": "festival-public"
-    },
-    "moong-dal-halwa": {
-      "pricePaise": 12600,
-      "offerId": "festival-public"
-    },
-    "badam-halwa": {
-      "pricePaise": 14400,
-      "offerId": "festival-public"
-    },
-    "cashew-pakkoda": {
-      "pricePaise": 18000,
-      "offerId": "festival-public"
-    },
-    "murukku": {
-      "pricePaise": 9900,
-      "offerId": "festival-public"
-    },
-    "special-mixture": {
-      "pricePaise": 7650,
-      "offerId": "festival-public"
-    },
-    "special-cookies": {
-      "pricePaise": 9000,
-      "offerId": "festival-public"
-    },
-    "sweet-bread": {
-      "pricePaise": 3600,
-      "offerId": "festival-public"
-    },
-    "jalebi": {
-      "pricePaise": 7200,
-      "offerId": "festival-public"
-    },
-    "sweet-bread-320": {
-      "pricePaise": 4950,
-      "offerId": "festival-public"
-    },
-    "wheat-bread-320": {
-      "pricePaise": 4950,
-      "offerId": "festival-public"
-    },
-    "salt-bread-320": {
-      "pricePaise": 4950,
-      "offerId": "festival-public"
-    },
-    "coconut-bun-300": {
-      "pricePaise": 5850,
-      "offerId": "festival-public"
-    },
-    "badam-butter-biscuit": {
-      "pricePaise": 11700,
-      "offerId": "festival-public"
-    },
-    "pista-butter-biscuit": {
-      "pricePaise": 11700,
-      "offerId": "festival-public"
-    },
-    "ghee-biscuit": {
-      "pricePaise": 11700,
-      "offerId": "festival-public"
-    },
-    "butter-coconut-biscuit": {
-      "pricePaise": 11700,
-      "offerId": "festival-public"
-    },
-    "special-coconut-biscuit": {
-      "pricePaise": 10800,
-      "offerId": "festival-public"
-    },
-    "butter-salt-biscuit": {
-      "pricePaise": 11700,
-      "offerId": "festival-public"
-    },
-    "chocolate-cream-cake-piece": {
-      "pricePaise": 5400,
-      "offerId": "festival-public"
-    },
-    "chocolate-ice-cake-kg": {
-      "pricePaise": 72000,
-      "offerId": "festival-public"
-    },
-    "white-cream-cake-piece": {
-      "pricePaise": 5400,
-      "offerId": "festival-public"
-    },
-    "white-ice-cake-kg": {
-      "pricePaise": 72000,
-      "offerId": "festival-public"
-    },
-    "red-velvet-piece": {
-      "pricePaise": 6300,
-      "offerId": "festival-public"
-    },
-    "red-velvet-kg": {
-      "pricePaise": 81000,
-      "offerId": "festival-public"
-    },
-    "butter-cream-cake-kg": {
-      "pricePaise": 45000,
-      "offerId": "festival-public"
-    },
-    "butter-rusk": {
-      "pricePaise": 8100,
-      "offerId": "festival-public"
-    },
-    "wheat-rusk": {
-      "pricePaise": 8100,
-      "offerId": "festival-public"
-    },
-    "bread-crumbs": {
-      "pricePaise": 10800,
-      "offerId": "festival-public"
-    },
-    "biryani-bread-rusk": {
-      "pricePaise": 9000,
-      "offerId": "festival-public"
-    },
-    "khoa-bun": {
-      "pricePaise": 4050,
-      "offerId": "festival-public"
-    },
-    "butter-jam-bun": {
-      "pricePaise": 4050,
-      "offerId": "festival-public"
-    },
-    "veg-puff": {
-      "pricePaise": 2070,
-      "offerId": "festival-public"
-    },
-    "egg-puff": {
-      "pricePaise": 2250,
-      "offerId": "festival-public"
-    },
-    "special-mixture-sheet": {
-      "pricePaise": 10800,
-      "offerId": "festival-public"
-    },
-    "pepper-sev": {
-      "pricePaise": 10800,
-      "offerId": "festival-public"
-    },
-    "omum-sev": {
-      "pricePaise": 9000,
-      "offerId": "festival-public"
-    },
-    "regular-mixture-sheet": {
-      "pricePaise": 9000,
-      "offerId": "festival-public"
-    },
-    "butter-elladai": {
-      "pricePaise": 10800,
-      "offerId": "festival-public"
-    },
-    "home-murukku": {
-      "pricePaise": 10800,
-      "offerId": "festival-public"
-    },
-    "rippon-pakkoda": {
-      "pricePaise": 9000,
-      "offerId": "festival-public"
-    },
-    "onion-pakkoda": {
-      "pricePaise": 9000,
-      "offerId": "festival-public"
-    },
-    "ashoka-halwa": {
-      "pricePaise": 12600,
-      "offerId": "festival-public"
-    },
-    "wheat-halwa-sheet": {
-      "pricePaise": 12600,
-      "offerId": "festival-public"
-    },
-    "carrot-halwa-sheet": {
-      "pricePaise": 12600,
-      "offerId": "festival-public"
-    },
-    "mini-jangiri": {
-      "pricePaise": 11700,
-      "offerId": "festival-public"
-    },
-    "regular-laddu": {
-      "pricePaise": 11700,
-      "offerId": "festival-public"
-    },
-    "moti-laddu": {
-      "pricePaise": 13500,
-      "offerId": "festival-public"
-    },
-    "mini-chandrakala": {
-      "pricePaise": 13500,
-      "offerId": "festival-public"
-    },
-    "rose-milk": {
-      "pricePaise": 4500,
-      "offerId": "festival-public"
-    },
-    "pista-milk": {
-      "pricePaise": 4500,
-      "offerId": "festival-public"
-    },
-    "vanilla-milk": {
-      "pricePaise": 4500,
-      "offerId": "festival-public"
-    },
-    "chocolate-milk": {
-      "pricePaise": 4500,
-      "offerId": "festival-public"
-    },
-    "badam-milk": {
-      "pricePaise": 4500,
-      "offerId": "festival-public"
-    }
-  },
-  "isRegular": false
+    "prices":  {
+                   "sweet-bread-320":  {
+                                           "pricePaise":  4500,
+                                           "offerId":  "o-bakery-morning"
+                                       },
+                   "wheat-bread-320":  {
+                                           "pricePaise":  4500,
+                                           "offerId":  "o-bakery-morning"
+                                       },
+                   "salt-bread-320":  {
+                                          "pricePaise":  4500,
+                                          "offerId":  "o-bakery-morning"
+                                      },
+                   "coconut-bun-300":  {
+                                           "pricePaise":  6500,
+                                           "offerId":  null
+                                       },
+                   "badam-butter-biscuit":  {
+                                                "pricePaise":  13000,
+                                                "offerId":  null
+                                            },
+                   "pista-butter-biscuit":  {
+                                                "pricePaise":  13000,
+                                                "offerId":  null
+                                            },
+                   "ghee-biscuit":  {
+                                        "pricePaise":  13000,
+                                        "offerId":  null
+                                    },
+                   "butter-coconut-biscuit":  {
+                                                  "pricePaise":  13000,
+                                                  "offerId":  null
+                                              },
+                   "special-coconut-biscuit":  {
+                                                   "pricePaise":  12000,
+                                                   "offerId":  null
+                                               },
+                   "butter-salt-biscuit":  {
+                                               "pricePaise":  13000,
+                                               "offerId":  null
+                                           },
+                   "chocolate-cream-cake-piece":  {
+                                                      "pricePaise":  6000,
+                                                      "offerId":  null
+                                                  },
+                   "chocolate-ice-cake-kg":  {
+                                                 "pricePaise":  80000,
+                                                 "offerId":  null
+                                             },
+                   "white-cream-cake-piece":  {
+                                                  "pricePaise":  6000,
+                                                  "offerId":  null
+                                              },
+                   "white-ice-cake-kg":  {
+                                             "pricePaise":  80000,
+                                             "offerId":  null
+                                         },
+                   "red-velvet-piece":  {
+                                            "pricePaise":  7000,
+                                            "offerId":  null
+                                        },
+                   "red-velvet-kg":  {
+                                         "pricePaise":  90000,
+                                         "offerId":  null
+                                     },
+                   "butter-cream-cake-kg":  {
+                                                "pricePaise":  50000,
+                                                "offerId":  null
+                                            },
+                   "butter-rusk":  {
+                                       "pricePaise":  8000,
+                                       "offerId":  "o-bakery-morning"
+                                   },
+                   "wheat-rusk":  {
+                                      "pricePaise":  8000,
+                                      "offerId":  "o-bakery-morning"
+                                  },
+                   "bread-crumbs":  {
+                                        "pricePaise":  11000,
+                                        "offerId":  "o-bakery-morning"
+                                    },
+                   "biryani-bread-rusk":  {
+                                              "pricePaise":  9000,
+                                              "offerId":  "o-bakery-morning"
+                                          },
+                   "khoa-bun":  {
+                                    "pricePaise":  4500,
+                                    "offerId":  null
+                                },
+                   "butter-jam-bun":  {
+                                          "pricePaise":  4500,
+                                          "offerId":  null
+                                      },
+                   "veg-puff":  {
+                                    "pricePaise":  2300,
+                                    "offerId":  null
+                                },
+                   "egg-puff":  {
+                                    "pricePaise":  2500,
+                                    "offerId":  null
+                                },
+                   "special-mixture-sheet":  {
+                                                 "pricePaise":  12000,
+                                                 "offerId":  null
+                                             },
+                   "pepper-sev":  {
+                                      "pricePaise":  12000,
+                                      "offerId":  null
+                                  },
+                   "omum-sev":  {
+                                    "pricePaise":  10000,
+                                    "offerId":  null
+                                },
+                   "regular-mixture-sheet":  {
+                                                 "pricePaise":  10000,
+                                                 "offerId":  null
+                                             },
+                   "butter-elladai":  {
+                                          "pricePaise":  12000,
+                                          "offerId":  null
+                                      },
+                   "home-murukku":  {
+                                        "pricePaise":  12000,
+                                        "offerId":  null
+                                    },
+                   "rippon-pakkoda":  {
+                                          "pricePaise":  10000,
+                                          "offerId":  null
+                                      },
+                   "onion-pakkoda":  {
+                                         "pricePaise":  10000,
+                                         "offerId":  null
+                                     },
+                   "cashew-pakkoda":  {
+                                          "pricePaise":  20000,
+                                          "offerId":  null
+                                      },
+                   "ashoka-halwa":  {
+                                        "pricePaise":  14000,
+                                        "offerId":  null
+                                    },
+                   "wheat-halwa-sheet":  {
+                                             "pricePaise":  14000,
+                                             "offerId":  null
+                                         },
+                   "carrot-halwa-sheet":  {
+                                              "pricePaise":  14000,
+                                              "offerId":  null
+                                          },
+                   "moong-dal-halwa":  {
+                                           "pricePaise":  14000,
+                                           "offerId":  null
+                                       },
+                   "badam-halwa":  {
+                                       "pricePaise":  16000,
+                                       "offerId":  null
+                                   },
+                   "ghee-mysore-pak":  {
+                                           "pricePaise":  10350,
+                                           "offerId":  "o-festival-public"
+                                       },
+                   "diwali-laddu":  {
+                                        "pricePaise":  8100,
+                                        "offerId":  "o-festival-public"
+                                    },
+                   "mini-jangiri":  {
+                                        "pricePaise":  11700,
+                                        "offerId":  "o-festival-public"
+                                    },
+                   "regular-laddu":  {
+                                         "pricePaise":  11700,
+                                         "offerId":  "o-festival-public"
+                                     },
+                   "moti-laddu":  {
+                                      "pricePaise":  13500,
+                                      "offerId":  "o-festival-public"
+                                  },
+                   "mini-chandrakala":  {
+                                            "pricePaise":  13500,
+                                            "offerId":  "o-festival-public"
+                                        },
+                   "jalebi":  {
+                                  "pricePaise":  7200,
+                                  "offerId":  "o-festival-public"
+                              },
+                   "special-cookies":  {
+                                           "pricePaise":  9000,
+                                           "offerId":  "o-festival-public"
+                                       },
+                   "rose-milk":  {
+                                     "pricePaise":  4500,
+                                     "offerId":  "o-festival-public"
+                                 },
+                   "pista-milk":  {
+                                      "pricePaise":  4500,
+                                      "offerId":  "o-festival-public"
+                                  },
+                   "vanilla-milk":  {
+                                        "pricePaise":  4500,
+                                        "offerId":  "o-festival-public"
+                                    },
+                   "chocolate-milk":  {
+                                          "pricePaise":  4500,
+                                          "offerId":  "o-festival-public"
+                                      },
+                   "badam-milk":  {
+                                      "pricePaise":  4500,
+                                      "offerId":  "o-festival-public"
+                                  }
+               },
+    "isRegular":  false
 }

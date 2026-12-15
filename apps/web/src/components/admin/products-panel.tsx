@@ -5,22 +5,26 @@ import Image from "next/image";
 import { useSession } from "@/components/session-provider";
 import { useAdminData } from "@/components/admin/use-admin-data";
 import { formatINR } from "@/lib/money";
-import type { Product } from "@/lib/types";
+import type { Category, Product } from "@/lib/types";
 
 interface ProductsData { products: Product[] }
+interface CategoriesData { categories: Category[] }
 
 export function ProductsPanel() {
   const { api } = useSession();
   const { data, state, reload } = useAdminData<ProductsData>("/admin/products");
+  const { data: categoryData } = useAdminData<CategoriesData>("/admin/categories");
   const [editing, setEditing] = useState<Product | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
   async function save(product: Product) {
     setBusy(true); setMessage("");
-    const response = await api(`/admin/products${product.id && data?.products.some((item) => item.id === product.id) ? `/${product.id}` : ""}`, {
-      method: data?.products.some((item) => item.id === product.id) ? "PATCH" : "POST",
-      body: JSON.stringify(product),
+    const exists = data?.products.some((item) => item.id === product.id) ?? false;
+    const payload = exists ? product : { ...product, id: product.slug };
+    const response = await api(`/admin/products${exists ? `/${product.id}` : ""}`, {
+      method: exists ? "PATCH" : "POST",
+      body: JSON.stringify(payload),
     });
     setBusy(false);
     if (!response.ok) { setMessage("Could not save the product."); return; }
@@ -40,7 +44,7 @@ export function ProductsPanel() {
 
   return (
     <div>
-      <div className="flex items-center justify-between"><h2 className="font-display text-2xl">Products</h2><button type="button" onClick={() => setEditing({ id: `p-${Date.now()}`, slug: "", name: "", nameTa: "", description: "", descriptionTa: "", categoryId: "sweets", pricePaise: 0, regularPricePaise: null, imageUrl: "/images/mysore-pak.jpg", isAvailable: true, sortOrder: 99, tags: [], isFeatured: false })} className="button-primary !min-h-10">New product</button></div>
+      <div className="flex items-center justify-between"><h2 className="font-display text-2xl">Products</h2><button type="button" onClick={() => setEditing({ id: `p-${Date.now()}`, slug: "", name: "", nameTa: "", description: "", descriptionTa: "", categoryId: categoryData?.categories[0]?.id ?? "cat-sweets", pricePaise: 0, regularPricePaise: null, imageUrl: "/images/mysore-pak.jpg", isAvailable: true, sortOrder: 99, tags: [], isFeatured: false })} className="button-primary !min-h-10">New product</button></div>
       <p className="mt-2 text-sm text-muted">Prices are in rupees here; the API stores integer paise.</p>
       {message && <p role="alert" className="mt-3 text-sm text-brand">{message}</p>}
       {state === "loading" && <div className="mt-6 h-40 animate-pulse rounded-2xl bg-sand" />}
@@ -63,7 +67,7 @@ export function ProductsPanel() {
       )}
 
       {editing && (
-        <form className="mt-8 space-y-4 rounded-[1.5rem] border border-line bg-card p-6" onSubmit={(event) => { event.preventDefault(); save({ ...editing, pricePaise: Math.round(Number(editing.pricePaise) * 100), regularPricePaise: editing.regularPricePaise ? Math.round(Number(editing.regularPricePaise) * 100) : null }); }}>
+        <form className="mt-8 space-y-4 rounded-[1.5rem] border border-line bg-card p-6" onSubmit={(event) => { event.preventDefault(); save(editing); }}>
           <h3 className="font-display text-xl">{data?.products.some((item) => item.id === editing.id) ? "Edit product" : "New product"}</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             {([
@@ -72,8 +76,13 @@ export function ProductsPanel() {
             ] as const).map(([field, label, value]) => (
               <label key={field} className="text-sm font-medium">{label}<input required={field === "name" || field === "slug"} value={value} onChange={(event) => setEditing({ ...editing, [field]: event.target.value })} className="mt-2 min-h-11 w-full rounded-xl border border-line bg-cream px-3" /></label>
             ))}
-            <label className="text-sm font-medium">Price (₹)<input type="number" step="0.01" value={editing.pricePaise / 100} onChange={(event) => setEditing({ ...editing, pricePaise: Number(event.target.value) })} className="mt-2 min-h-11 w-full rounded-xl border border-line bg-cream px-3" /></label>
-            <label className="text-sm font-medium">Regular price (₹)<input type="number" step="0.01" value={editing.regularPricePaise ? editing.regularPricePaise / 100 : 0} onChange={(event) => setEditing({ ...editing, regularPricePaise: Number(event.target.value) || null })} className="mt-2 min-h-11 w-full rounded-xl border border-line bg-cream px-3" /></label>
+            <label className="text-sm font-medium">Price (₹)<input type="number" step="0.01" value={editing.pricePaise / 100} onChange={(event) => setEditing({ ...editing, pricePaise: Math.round(Number(event.target.value) * 100) })} className="mt-2 min-h-11 w-full rounded-xl border border-line bg-cream px-3" /></label>
+            <label className="text-sm font-medium">Regular price (₹)<input type="number" step="0.01" value={(editing.regularPricePaise ?? 0) / 100} onChange={(event) => setEditing({ ...editing, regularPricePaise: event.target.value ? Math.round(Number(event.target.value) * 100) : null })} className="mt-2 min-h-11 w-full rounded-xl border border-line bg-cream px-3" /></label>
+            <label className="text-sm font-medium">Category
+              <select value={editing.categoryId} onChange={(event) => setEditing({ ...editing, categoryId: event.target.value })} className="mt-2 min-h-11 w-full rounded-xl border border-line bg-cream px-3">
+                {(categoryData?.categories ?? []).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+              </select>
+            </label>
           </div>
           <label className="block text-sm font-medium">Description<textarea value={editing.description} onChange={(event) => setEditing({ ...editing, description: event.target.value })} rows={2} className="mt-2 w-full rounded-xl border border-line bg-cream p-3" /></label>
           <div className="flex flex-wrap gap-3"><button type="submit" disabled={busy} className="button-primary disabled:opacity-60">{busy ? "Saving…" : "Save product"}</button><button type="button" onClick={() => setEditing(null)} className="button-secondary">Cancel</button></div>

@@ -1,4 +1,3 @@
-import "package:dio/dio.dart";
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:intl/intl.dart";
@@ -6,8 +5,10 @@ import "package:intl/intl.dart";
 import "../../core/api_client.dart";
 import "../../core/auth_service.dart";
 import "../../core/cart.dart";
+import "../../core/content_repository.dart";
 import "../../core/images.dart";
 import "../../core/theme.dart";
+import "pickup_slots.dart";
 
 class PreorderPage extends ConsumerStatefulWidget {
   const PreorderPage({super.key, this.onBrowse});
@@ -20,16 +21,26 @@ class PreorderPage extends ConsumerStatefulWidget {
 }
 
 class _PreorderPageState extends ConsumerState<PreorderPage> {
-  DateTime _pickup = _nextSlot();
+  DateTime _pickup = nextPickupSlot(DateTime.now());
   final _note = TextEditingController();
   bool _sending = false;
   String? _error;
   Map<String, dynamic>? _placed;
+  int _discountBps = 0;
 
-  static DateTime _nextSlot() {
-    final now = DateTime.now();
-    final slot = DateTime(now.year, now.month, now.day, now.hour + 2);
-    return slot.isBefore(now) ? slot.add(const Duration(hours: 1)) : slot;
+  /// One key per submission intent. Retrying the same basket after a timeout
+  /// reuses it, so the server can return the order it already committed. Any
+  /// change to the payload starts a new intent and a new key.
+  String? _submitKey;
+
+  @override
+  void initState() {
+    super.initState();
+    // The settlement rate is shop data. Until it loads, the copy does not
+    // claim a percentage.
+    contentRepository.shop().then((shop) {
+      if (mounted && shop.discountRateBps > 0) setState(() => _discountBps = shop.discountRateBps);
+    });
   }
 
   @override
@@ -39,6 +50,7 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
   }
 
   void _setQty(CartLine line, int qty) {
+    _submitKey = null;
     ref.read(cartProvider.notifier).update((state) {
       if (qty <= 0) return state.where((item) => item.productId != line.productId).toList();
       return state.map((item) => item.productId == line.productId ? item.copyWith(qty: qty) : item).toList();
@@ -46,6 +58,7 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
   }
 
   void _remove(CartLine line) {
+    _submitKey = null;
     final index = ref.read(cartProvider).indexWhere((item) => item.productId == line.productId);
     ref.read(cartProvider.notifier).update((state) => state.where((item) => item.productId != line.productId).toList());
     ScaffoldMessenger.of(context)
@@ -72,7 +85,10 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
       isScrollControlled: true,
       builder: (context) => _PickupSheet(initial: _pickup),
     );
-    if (slot != null) setState(() => _pickup = slot);
+    if (slot != null && slot != _pickup) {
+      _submitKey = null;
+      setState(() => _pickup = slot);
+    }
   }
 
   Future<void> _place(List<CartLine> lines) async {
@@ -81,39 +97,50 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
       setState(() => _error = "Your session expired. Sign in again to place the order.");
       return;
     }
+    if (_pickup.isBefore(DateTime.now().add(const Duration(minutes: 30)))) {
+      setState(() => _error = "Choose a pickup slot at least 30 minutes from now.");
+      return;
+    }
+    // The API authorizes the order against the customer id from /me, which is
+    // not the Supabase identity id. Resolve it if the session lookup at
+    // sign-in did not succeed.
+    var apiUid = user.apiUid;
+    if (apiUid == null) {
+      try {
+        final me = await apiClient.get("/me");
+        apiUid = (me["session"] as Map?)?["uid"] as String?;
+      } catch (_) {
+        apiUid = null;
+      }
+    }
+    if (apiUid == null) {
+      setState(() => _error = "Your session expired. Sign in again to place the order.");
+      return;
+    }
     setState(() {
       _sending = true;
       _error = null;
     });
+    _submitKey ??= newIdempotencyKey();
     try {
       final response = await apiClient.post(
         "/orders",
         {
-          "userId": user.uid,
+          "userId": apiUid,
           "items": lines.map((line) => {"productId": line.productId, "qty": line.qty}).toList(),
           "pickupAt": _pickup.toUtc().toIso8601String(),
           "note": _note.text.trim(),
         },
-        idempotencyKey: "${user.uid}-${DateTime.now().microsecondsSinceEpoch}",
+        idempotencyKey: _submitKey,
       );
+      _submitKey = null;
       ref.read(cartProvider.notifier).state = const [];
       if (mounted) setState(() => _placed = (response["order"] as Map?)?.cast<String, dynamic>() ?? const {});
-    } on DioException catch (error) {
-      final data = error.response?.data;
-      final message = data is Map ? data["message"] ?? data["error"] : null;
-      setState(() => _error = message is String && message.isNotEmpty ? message : _networkMessage(error));
     } catch (error) {
-      setState(() => _error = "Could not place the order. Check your connection and try again.");
+      setState(() => _error = apiErrorMessage(error));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
-  }
-
-  String _networkMessage(DioException error) {
-    if (error.type == DioExceptionType.connectionError || error.type == DioExceptionType.connectionTimeout) {
-      return "The counter is offline. Check your connection and try again.";
-    }
-    return "The counter could not take the order (${error.response?.statusCode ?? "network"}).";
   }
 
   @override
@@ -247,6 +274,7 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
             maxLines: 2,
             maxLength: 300,
             textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) => _submitKey = null,
             decoration: const InputDecoration(
               hintText: "Less sugar, extra packing, a name on the box…",
               counterText: "",
@@ -265,9 +293,12 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
                 const SizedBox(height: 10),
                 const _SummaryRow(label: "Charged now", value: "₹0.00", highlight: true),
                 const SizedBox(height: 6),
-                const Text(
-                  "The counter adds this order to your card when you collect it. Settle the full card at the shop to receive the 10% discount.",
-                  style: TextStyle(color: Color(0xFFD8BFA9), fontSize: 11, height: 1.5),
+                Text(
+                  _discountBps > 0
+                      ? "The counter adds this order to your card when you collect it. Settle the full card at the shop to receive the "
+                          "${(_discountBps / 100).toStringAsFixed(_discountBps % 100 == 0 ? 0 : 1)}% discount."
+                      : "The counter adds this order to your card when you collect it. The settlement discount is calculated at the counter.",
+                  style: const TextStyle(color: Color(0xFFD8BFA9), fontSize: 11, height: 1.5),
                 ),
                 const SizedBox(height: 16),
                 if (_error != null) ...[
@@ -355,25 +386,33 @@ class _QtyStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 32,
+      height: 48,
       decoration: BoxDecoration(color: cream, borderRadius: BorderRadius.circular(999), border: Border.all(color: line)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          InkWell(
-            onTap: onMinus,
-            borderRadius: const BorderRadius.horizontal(left: Radius.circular(999)),
-            child: SizedBox(
-              width: 30,
-              height: 32,
-              child: Icon(qty == 1 ? Icons.delete_outline_rounded : Icons.remove_rounded, size: 15, color: maroon),
+          Semantics(
+            button: true,
+            label: qty == 1 ? "Remove item" : "Decrease quantity",
+            child: InkWell(
+              onTap: onMinus,
+              borderRadius: const BorderRadius.horizontal(left: Radius.circular(999)),
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Icon(qty == 1 ? Icons.delete_outline_rounded : Icons.remove_rounded, size: 17, color: maroon),
+              ),
             ),
           ),
           Text("$qty", style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
-          InkWell(
-            onTap: onPlus,
-            borderRadius: const BorderRadius.horizontal(right: Radius.circular(999)),
-            child: const SizedBox(width: 30, height: 32, child: Icon(Icons.add_rounded, size: 15, color: maroon)),
+          Semantics(
+            button: true,
+            label: "Increase quantity",
+            child: InkWell(
+              onTap: onPlus,
+              borderRadius: const BorderRadius.horizontal(right: Radius.circular(999)),
+              child: const SizedBox(width: 48, height: 48, child: Icon(Icons.add_rounded, size: 17, color: maroon)),
+            ),
           ),
         ],
       ),
@@ -413,26 +452,30 @@ class _PickupSheet extends StatefulWidget {
 }
 
 class _PickupSheetState extends State<_PickupSheet> {
-  static const _slots = [9, 11, 13, 16, 18, 20];
   late int _day = 0;
   late int _hour = widget.initial.hour;
 
   @override
   void initState() {
     super.initState();
-    final days = widget.initial.difference(DateTime.now()).inDays;
-    _day = days.clamp(0, 3);
-    if (!_slots.contains(_hour)) {
-      _hour = _slots.reduce((a, b) => (a - _hour).abs() <= (b - _hour).abs() ? a : b);
+    final now = DateTime.now();
+    _day = pickupDayOffset(widget.initial, now);
+    final available = pickupSlotsFor(_day, now);
+    if (available.isNotEmpty && !available.contains(_hour)) {
+      _hour = available.reduce((a, b) => (a - _hour).abs() <= (b - _hour).abs() ? a : b);
     }
   }
+
+  /// Counter slots that still leave 30 minutes to prepare. Past slots are not
+  /// offered for today; later days keep the full counter schedule.
+  List<int> _slotsFor(int day) => pickupSlotsFor(day, DateTime.now());
 
   DateTime get _date {
     final now = DateTime.now();
     return DateTime(now.year, now.month, now.day + _day, _hour);
   }
 
-  bool get _valid => _date.isAfter(DateTime.now().add(const Duration(minutes: 30)));
+  bool get _valid => isPickupSlotValid(_date, DateTime.now());
 
   String _dayLabel(int offset) {
     final now = DateTime.now();
@@ -467,10 +510,15 @@ class _PickupSheetState extends State<_PickupSheet> {
               for (var offset = 0; offset < 4; offset++) ...[
                 Expanded(
                   child: GestureDetector(
-                    onTap: () => setState(() => _day = offset),
+                    onTap: () => setState(() {
+                      _day = offset;
+                      final available = _slotsFor(offset);
+                      if (available.isNotEmpty && !available.contains(_hour)) _hour = available.first;
+                    }),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      constraints: const BoxConstraints(minHeight: 44),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
                       decoration: BoxDecoration(
                         color: _day == offset ? maroon : paper,
                         borderRadius: BorderRadius.circular(13),
@@ -497,7 +545,7 @@ class _PickupSheetState extends State<_PickupSheet> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final hour in _slots)
+              for (final hour in _slotsFor(_day))
                 ChoiceChip(
                   label: Text(DateFormat("hh:mm a").format(DateTime(2020, 1, 1, hour))),
                   selected: _hour == hour,

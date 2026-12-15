@@ -1,0 +1,4 @@
+/* Keep the active counter-tools tab legible on the maroon pill. */
+nav[aria-label="Admin sections"] a[aria-current="page"] {
+  color: var(--cream);
+}

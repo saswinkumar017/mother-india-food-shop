@@ -70,7 +70,11 @@ class ProfilePage extends StatelessWidget {
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
-                            user.isAdmin ? "ADMINISTRATOR" : "REGULAR MEMBER",
+                            user.isAdmin
+                                ? "ADMINISTRATOR"
+                                : user.role == "regular"
+                                    ? "REGULAR MEMBER"
+                                    : "PENDING APPROVAL",
                             style: TextStyle(
                               color: user.isAdmin ? leaf : const Color(0xFF8A5A00),
                               fontSize: 9,

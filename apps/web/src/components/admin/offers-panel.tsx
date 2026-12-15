@@ -21,7 +21,7 @@ export function OffersPanel() {
 
   async function save(offer: Offer) {
     const exists = data?.offers.some((item) => item.id === offer.id);
-    await api(`/admin/offers${exists ? `/${offer.id}` : ""}`, { method: exists ? "PATCH" : "POST", body: JSON.stringify({ ...offer, flatOffPaise: offer.flatOffPaise ? Math.round(Number(offer.flatOffPaise) * 100) : null }) });
+    await api(`/admin/offers${exists ? `/${offer.id}` : ""}`, { method: exists ? "PATCH" : "POST", body: JSON.stringify({ ...offer, id: exists ? offer.id : `o-${offer.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}` }) });
     setEditing(null); reload();
   }
 
@@ -52,7 +52,7 @@ export function OffersPanel() {
             <label className="text-sm font-medium">Audience<select value={editing.audience} onChange={(e) => setEditing({ ...editing, audience: e.target.value as Audience })} className="mt-2 min-h-11 w-full rounded-xl border border-line bg-cream px-3"><option value="public">Everyone</option><option value="regular">Regulars only</option></select></label>
             <label className="text-sm font-medium">Kind<select value={editing.kind} onChange={(e) => setEditing({ ...editing, kind: e.target.value as Offer["kind"] })} className="mt-2 min-h-11 w-full rounded-xl border border-line bg-cream px-3"><option value="percent">Percent</option><option value="flat">Flat amount</option></select></label>
             <label className="text-sm font-medium">Percent off<input type="number" value={(editing.percentBps ?? 0) / 100} onChange={(e) => setEditing({ ...editing, percentBps: Number(e.target.value) * 100 })} className="mt-2 min-h-11 w-full rounded-xl border border-line bg-cream px-3" /></label>
-            <label className="text-sm font-medium">Flat off (₹)<input type="number" step="0.01" value={(editing.flatOffPaise ?? 0) / 100} onChange={(e) => setEditing({ ...editing, flatOffPaise: Number(e.target.value) })} className="mt-2 min-h-11 w-full rounded-xl border border-line bg-cream px-3" /></label>
+            <label className="text-sm font-medium">Flat off (₹)<input type="number" step="0.01" value={(editing.flatOffPaise ?? 0) / 100} onChange={(e) => setEditing({ ...editing, flatOffPaise: Math.round(Number(e.target.value) * 100) })} className="mt-2 min-h-11 w-full rounded-xl border border-line bg-cream px-3" /></label>
           </div>
           <label className="block text-sm font-medium">Description<textarea value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} rows={2} className="mt-2 w-full rounded-xl border border-line bg-cream p-3" /></label>
           <div className="flex gap-3"><button className="button-primary" type="submit">Save offer</button><button type="button" onClick={() => setEditing(null)} className="button-secondary">Cancel</button></div>

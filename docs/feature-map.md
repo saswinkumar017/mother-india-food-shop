@@ -2,7 +2,9 @@
 
 **Product:** Mother India Food Shop
 **Platforms:** Next.js **installable PWA** (public + customer + admin) · Flutter Android (customer + admin) · shared Firebase
-**Companion:** [Build plan](./plan.md) · [Phase details](./phases.md)
+**Companion:** [Product requirements](./plan.md) · [Phase details](./phases.md) · [Migration draft under review](./plans/firebase-migration/draft.md)
+
+This is the reference for feature IDs, platform coverage, priorities and exclusions. A checkmark identifies a required surface, not proof that the feature works there. Provider names describe the Firebase baseline.
 
 > **Web = PWA.** Every web feature below is available in the browser *and* in the installed app on Android/desktop.
 
@@ -38,7 +40,7 @@
 | C16 | Profile — view / edit name | Regular | ✓ | ✓ | P1 | 3 |
 | C17 | Push notifications — confirmed, ready, settled (post-launch) | Regular | ✓ | ✓ | P2 | — |
 | C18 | Reorder / favourites | Regular | ✓ | ✓ | P2 | — |
-| C19 | Account deletion request (Play Store requirement) | Regular | ✓ | ✓ | P1 | 6 |
+| C19 | Account deletion request (Play Store requirement); preserve financial history | Regular | ✓ | ✓ | P1 | 6 |
 | C20 | Member-only offers — extra festival offers for regulars; locked teaser for guests | Regular | ✓ | ✓ | P1 | 5 |
 
 **Done when (C09–C12):** a regular customer opens the app, sees the same balance as the admin, places a preorder, watches it move to *ready*, and can open a statement that sums exactly to the balance. Balance, statement and order history still open with no network.

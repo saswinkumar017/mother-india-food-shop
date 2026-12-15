@@ -1,0 +1,62 @@
+# Mobile QA — new customer journey
+
+**Date:** 2026-12-07 · **Device:** Redmi 13 5G (2406ERN9CI), Android 16, 1080×2460
+**Build:** release APK `0.1.0`, installed from the current working tree
+**Backends:** hosted development Worker `https://mother-india-api-dev.robertgill1604.workers.dev/api/v1`, hosted Supabase development project
+**Account used:** existing Google account on the device (`saswinkumar17@gmail.com`), per owner direction. It turned out to be **pending approval** (`is_active=0`), which explains the member-looking UI with guest-level API access.
+
+## Coverage
+
+Visited as the pending account: home, menu, product detail, basket, pickup slot sheet, orders (empty), card, profile, offers, visit, about, sign-out confirm, signed-out landing, auth sheet, Google OAuth browser step.
+Visited as the owner/admin session: dashboard, More tools, Customers list. Re-walked on 2026-12-10: the owner's customer view (menu, Tamil toggle and bilingual cards, product detail labels, basket, pickup default, preorder, orders, profile, sign-out bounds), the admin orders queue, and the admin Customers/Campaigns screens (`docs/qa/admin-customers-campaigns-2026-12-10.md`).
+
+Verified in source: `sessionFromCustomer` (`apps/api/src/auth.ts`) only grants `isRegular`/`isAdmin` when `isActive` is true, so the API denies member pricing and credit to pending accounts. The misleading parts are in the app UI.
+
+Not tested: new-account signup (email confirmation needs the owner's inbox), offline/error states, rotation, member-side large font, TalkBack.
+
+Blocked: Google account selection in Chrome did not respond to synthetic taps, so re-authentication could not be completed in this run.
+
+## Findings
+
+| ID | Area | Severity | Type | Status | Evidence | Expected | Actual | User impact | Root cause | Fix |
+|---|---|---|---|---|---|---|---|---|---|---|
+| QA-01 | Basket / preorder | Blocker | functional | Fixed and device-verified (2026-12-09): order #083177AB9EA9 placed | Approved member taps **Place preorder** → `Cannot place an order for another account`. Before approval the same button answered `Sign in to continue`. | The order is placed. | The API rejects every order from the app. | The Worker assigns D1 customer ids as `usr-<uuid>` (`auth.ts`), but the app sent the Supabase identity id as `userId`; `routes.ts` requires `body.userId === session.uid`. Separately, a pending account gets the guest 401, and an expired token was never refreshed. | App now sends the uid from `/me` (`AuthUser.apiUid`, resolved in `preorder_page.dart`), and `api_client.dart` refreshes once on 401. Tests pass; order placed on device 2026-12-09 and again 2026-12-10. |
+| QA-11 | Profile / Card | Major | UX / security-privacy | Fixed in source + widget test; device re-check blocked | Pending account (Approve shown in admin Customers) displayed `REGULAR MEMBER`, a privilege card with limit ₹5,000 and a 10% settlement discount, although the API treated it as guest | Pending accounts see an approval-pending state and no member card, credit or member offers | Pending users were rendered inside the customer shell | `profile_page.dart` labelled every non-admin "REGULAR MEMBER"; card tab rendered for guest sessions | `AccountStatusPage` now replaces the shell for pending/unknown roles and renders no prices, credit, offers or ordering; the profile label is `PENDING APPROVAL` when role is not regular. Covered by the widget test "a pending account never reaches the customer or admin shell"; signing in as a pending account needs the Google chooser |
+| QA-12 | Admin customers | Major | functional | Fixed and device-verified (2026-12-09) | Tapping **Approve** → **Continue** (coordinates verified); the dialog closes but the customer stays pending, the dashboard still shows `Pending approvals 1` after relaunch, and no error is shown | Status changes to regular and the pending count drops | Nothing changes and the failure is silent | The API requires an `Idempotency-Key` on command requests (`idemKey` throws 400 `idempotency_key_required`), but the mobile `ApiClient` only sent one when the caller passed it; the admin Customers page passes none. Same defect affects order status, product, offer, campaign and settings mutations from the app | `ApiClient.post/patch/delete` now always send a key (`newIdempotencyKey`), tests added in `api_client_test.dart` |
+| QA-14 | Auth form | Major | functional | Fixed and device-verified (2026-12-09) | Sign in with email `abc` and password `1234567`, then switch to **Create account**; twice reproduced. Fields showed Name=`abc`, Email=`abc1234567`, Password=`•••` | Values stay in their own fields (Email and Password carry over; Name is empty) | Typed values were redistributed between fields and email+password were concatenated in one field | Flutter reuses form field elements when the signup-only name field is inserted; the fields had no keys | Added stable `ValueKey`s (`auth-name`, `auth-email`, `auth-password`) in `auth_page.dart` |
+| QA-15 | Preferences | Minor | functional | Fixed and device-verified (2026-12-09) | Tamil product names ON → relaunch → menu is English again | The chosen language is restored on the next launch | The preference was saved but never loaded | `loadPreferences()` existed but was never called | Called it from `main()`; Tamil now survives a relaunch |
+| QA-16 | Orders | Minor | UX | Fixed and device-verified (2026-12-10) | A preorder is placed, the Orders tab is opened: empty until **Refresh** is tapped | The new order appears automatically | The list is stale until a manual refresh | No refetch when the tab is revisited after an order | `OrdersPage` now reloads when the tab becomes active; order #87D8BA8229CA appeared without Refresh |
+| QA-13 | Admin dashboard | Minor | UX | Fixed and device-verified (2026-12-10) | The `Pending approvals` card was a plain View and did not open the customers list | The card opens the approvals screen | Nothing happened; the flow was only under More → Customers | Card not wired to a route | Wired to Customers; re-walked 2026-12-10, see `docs/qa/admin-customers-campaigns-2026-12-10.md` |
+| QA-02 | Pickup slots | Minor | UX | Fixed + unit-tested; device re-verification time-blocked | At 16:36 the **Today** tab offers 01:00 PM and 04:00 PM; selecting one leaves the confirm button disabled | Past slots are not offered for today | Past slots are selectable and only blocked at confirmation | `_PickupSheet` rendered every slot for today; day offset used elapsed hours instead of calendar days | Slot math extracted to `pickup_slots.dart` with 9 unit tests (16:36 → 18:00/20:00, cutoff at 08:30 excludes 09:00, after 20:00 rolls to tomorrow, calendar-day offset). Re-checked 2026-12-10 at 01:40: all slots were still ahead, so the filter was not observable on device. |
+| QA-03 | Basket quantity stepper | Minor | accessibility | Fixed and device-verified (2026-12-10) | Semantics tree showed two unlabeled `View` nodes for −/+ | Buttons announce their action and meet the touch-target minimum | Now announces `Remove item` / `Increase quantity`; each target measures 123×118 px at density 411 ≈ 48×46 dp (was 82×83 px ≈ 32 dp) | `_QtyStepper` used bare `InkWell` + `Icon` | 48×48 boxes added with labels; TalkBack still unavailable for an audible check |
+| QA-04 | Product detail sheet | Minor | accessibility | Fixed and device-verified (2026-12-10) | Close and −/+ buttons appear as unlabeled buttons | Each announces its action | No tooltip or semantic label | Bare `IconButton`s | Added tooltips `Close`, `Decrease quantity`, `Increase quantity`; the element tree now shows all three labels |
+| QA-05 | Profile | Minor | UI | Fixed and device-verified (2026-12-10) | `Sign out` accessibility bounds were `970×15` at y=2203, under the bottom navigation (starts y=2218) | Fully visible, tappable row | Was clipped to a 15 px strip | Profile list was not padded above the bottom bar | 120 px bottom padding added; on device the row is `978×138` at y=2005, above the nav |
+| QA-06 | Profile | Minor | accessibility | Fixed and device-verified (2026-12-10) | Tamil switch had no `[checked]` state in the element tree | Toggle announces on/off | State not exposed | The element dump did not report the standard `SwitchListTile` state | No code change: with Tamil on, the tree reports `Switch … checked`; toggling it off removes the state and the menu returns to English |
+| QA-07 | Menu | Minor | UX | Fixed and device-verified (2026-12-10) | With Tamil enabled, menu cards showed only Tamil names; the detail sheet showed Tamil + English | Consistent bilingual presentation | English name disappears on cards | Card label used one localized string | Cards now show the Tamil name with the English name as a subtitle (e.g. `இனிப்பு பிரெட் 320 கி` / `Sweet Bread 320 g`), matching the detail sheet; toggling Tamil off restores English-only cards |
+| QA-08 | Basket | Minor | functional | Fixed and device-verified (2026-12-10) | Back from basket left the app to the launcher | Back returns to the menu | App exited | Not reproduced after the QA-01 order fix; the earlier run was on the failed-order path | Pressed system Back on the basket with 1 item: returned to Menu, basket count intact |
+| QA-09 | OAuth | Blocker (environment) | functional | Blocked | Chrome account chooser scrolls but does not activate rows for synthetic taps, MCP or ADB | Account can be selected | No navigation | Google sign-in page interaction, not app code | Owner can complete sign-in once on the phone |
+| QA-10 | Visit page | Polish | content | Open | Phone shown as `+91 431 000 0000` | Real shop phone | Placeholder-looking number | Matches seed shop data | Confirm the real number with the owner |
+
+## Positive observations
+
+- Empty orders state is clear and offers **Browse the menu**.
+- Auth form validates empty input with inline messages (`Enter a valid email`, `At least 6 characters`).
+- Offers page is bilingual (Tamil + English) and explains that discounts apply at the counter.
+- Card page renders authoritative server data (limit ₹5,000, 10% settlement discount, outstanding ₹0.00).
+- The regular-member account sees no admin tools.
+- The API is the hosted Worker, not localhost: the installed APK embeds `https://mother-india-api-dev.robertgill1604.workers.dev/api/v1` and contains no `localhost:3000` string.
+- After approval the account gets member pricing (Sweet Bread ₹40.00 and Badam Butter Biscuit ₹117.00, versus ₹45.00/₹130.00 while pending), and the pickup sheet offers only a future slot.
+
+## Verification (source)
+
+- Flutter at `N:\Software\SDKs\flutter`: `flutter analyze` → no issues; `flutter test` → 41/41 passed (including the API-client, admin-helper and pickup-slot suites), re-run after each fix batch.
+- Device-verified fixed: QA-01 (order placed), QA-03 (labels + 48 dp targets), QA-04 (product-detail labels), QA-05 (Sign out fully visible), QA-06 (switch reports checked), QA-07 (Tamil + English on cards), QA-08 (Back returns to Menu), QA-12 (approval), QA-14 (auth fields), QA-15 (Tamil persistence), QA-16 (new order appears without Refresh).
+- Device-verified working after approval: member pricing (₹40/₹117 vs ₹45/₹130), future-only pickup slot, card shows REGULAR with ₹5,000 limit and no entries. A fresh synthetic preorder `#03BDF787179A` appeared in Orders immediately and was cancelled through the new admin confirmation dialog.
+- Still open: QA-10 (shop phone, owner input). QA-02 is unit-tested but its device re-check needs an hour when a counter slot has passed.
+- Re-walked 2026-12-10: QA-13 (pending card opens Customers) and the admin Customers/Campaigns screens; see `docs/qa/admin-customers-campaigns-2026-12-10.md`. Member-side items still need a Google sign-in that synthetic taps cannot complete.
+- Not tested: offline/error states, rotation (device locked to portrait), member-side large font, TalkBack, sign-out followed by sign-in (Google account chooser does not accept synthetic taps).
+
+## Environment notes
+
+- The Flutter SDK moved from `N:\flutter` to `N:\Software\SDKs\flutter` during the run; the old path is gone.
+- The Supabase `site_url` is still `http://localhost:3000`; the custom scheme `com.motherindia.foodshop.mobile://auth/callback` is in the redirect allowlist, and the authorize endpoint accepts it. A localhost:3000 appearance in Chrome is the web app tab or the site-URL fallback, not the mobile API base.

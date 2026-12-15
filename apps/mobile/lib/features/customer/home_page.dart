@@ -16,6 +16,7 @@ class HomePage extends StatefulWidget {
     required this.onOpenBasket,
     required this.onOpenVisit,
     required this.onOpenOffers,
+    this.active = true,
   });
 
   final VoidCallback onOpenMenu;
@@ -24,6 +25,10 @@ class HomePage extends StatefulWidget {
   final VoidCallback onOpenBasket;
   final VoidCallback onOpenVisit;
   final VoidCallback onOpenOffers;
+
+  /// The tab bar keeps Home mounted; refreshing the account when the customer
+  /// returns keeps the balance honest after a counter charge.
+  final bool active;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -44,13 +49,28 @@ class _HomeData {
 class _HomePageState extends State<HomePage> {
   late Future<_HomeData> _data = _load();
 
-  Future<_HomeData> _load({bool refresh = false}) async {
+  @override
+  void didUpdateWidget(covariant HomePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.active && widget.active) {
+      // Only the account is re-read on tab return; the catalogue is already in
+      // memory and does not change between tabs.
+      setState(() => _data = _load(accountOnly: true));
+    }
+  }
+
+  Future<_HomeData> _load({bool refresh = false, bool accountOnly = false}) async {
+    final contentRefresh = refresh && !accountOnly;
     final results = await Future.wait<Object?>([
-      contentRepository.menu(refresh: refresh),
-      contentRepository.prices(refresh: refresh),
-      contentRepository.offers(refresh: refresh),
-      contentRepository.shop(refresh: refresh),
-      contentRepository.user(authService.current.value?.uid ?? ""),
+      contentRepository.menu(refresh: contentRefresh),
+      contentRepository.prices(refresh: contentRefresh, uid: authService.current.value?.uid ?? ""),
+      contentRepository.offers(
+        refresh: contentRefresh,
+        includeMember: authService.current.value != null,
+        uid: authService.current.value?.uid ?? "",
+      ),
+      contentRepository.shop(refresh: contentRefresh),
+      contentRepository.user(authService.current.value?.uid ?? "", refresh: refresh || accountOnly),
     ]);
     return _HomeData(
       menu: results[0] as MenuContent,
@@ -78,7 +98,7 @@ class _HomePageState extends State<HomePage> {
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              SliverToBoxAdapter(child: _Hero(user: authService.current.value, data: data)),
+              SliverToBoxAdapter(child: _Hero(user: authService.current.value, data: data, onOpenCard: widget.onOpenCard, onOpenMenu: widget.onOpenMenu)),
               if (snapshot.connectionState == ConnectionState.waiting && data == null)
                 const SliverFillRemaining(hasScrollBody: false, child: Center(child: CircularProgressIndicator(color: brand)))
               else if (data != null) ...[
@@ -144,10 +164,12 @@ class _HomePageState extends State<HomePage> {
 }
 
 class _Hero extends StatelessWidget {
-  const _Hero({required this.user, required this.data});
+  const _Hero({required this.user, required this.data, required this.onOpenCard, required this.onOpenMenu});
 
   final AuthUser? user;
   final _HomeData? data;
+  final VoidCallback onOpenCard;
+  final VoidCallback onOpenMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -205,14 +227,14 @@ class _Hero extends StatelessWidget {
                     icon: Icons.account_balance_wallet_outlined,
                     label: balance == null ? "Privilege card" : formatPaise(balance),
                     caption: balance == null ? "Open" : "Balance",
-                    onTap: null,
+                    onTap: onOpenCard,
                   ),
                   const SizedBox(width: 10),
                   _Pill(
                     icon: Icons.local_fire_department_outlined,
                     label: data == null ? "—" : "${data!.menu.products.length}",
                     caption: "On the counter",
-                    onTap: null,
+                    onTap: onOpenMenu,
                   ),
                 ],
               ),
@@ -235,9 +257,13 @@ class _Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
+      child: Semantics(
+        button: onTap != null,
+        label: "$caption: $label",
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.10),
@@ -258,6 +284,7 @@ class _Pill extends StatelessWidget {
                 ),
               ),
             ],
+          ),
           ),
         ),
       ),
@@ -327,7 +354,20 @@ class _BatchClockState extends State<_BatchClock> {
     ("4 PM", "Murukku & mixture", "Crisp batches are packed for the evening rush."),
     ("7 PM", "Festive sweets", "Laddu and mysore pak are finished by hand."),
   ];
-  int _active = 0;
+  static const _batchMinutes = [6 * 60, 9 * 60, 16 * 60, 19 * 60];
+
+  /// Highlights the batch the shop is actually on, not a fixed 6 AM.
+  static int _currentBatch() {
+    final now = DateTime.now();
+    final minutes = now.hour * 60 + now.minute;
+    var index = 0;
+    for (var i = 0; i < _batchMinutes.length; i++) {
+      if (minutes >= _batchMinutes[i]) index = i;
+    }
+    return index;
+  }
+
+  int _active = _currentBatch();
 
   @override
   Widget build(BuildContext context) {
@@ -366,26 +406,31 @@ class _BatchClockState extends State<_BatchClock> {
               children: [
                 for (var i = 0; i < _batches.length; i++) ...[
                   Expanded(
-                    child: GestureDetector(
-                      onTap: () => setState(() => _active = i),
-                      behavior: HitTestBehavior.opaque,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        decoration: BoxDecoration(
-                          color: _active == i ? marigold : Colors.white.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: _active == i ? marigold : Colors.white.withValues(alpha: 0.16),
+                    child: Semantics(
+                      button: true,
+                      selected: _active == i,
+                      label: "${_batches[i].$1}, ${_batches[i].$2}",
+                      child: GestureDetector(
+                        onTap: () => setState(() => _active = i),
+                        behavior: HitTestBehavior.opaque,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            color: _active == i ? marigold : Colors.white.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: _active == i ? marigold : Colors.white.withValues(alpha: 0.16),
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          _batches[i].$1,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: _active == i ? maroon : cream.withValues(alpha: 0.78),
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
+                          child: Text(
+                            _batches[i].$1,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: _active == i ? maroon : cream.withValues(alpha: 0.78),
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),

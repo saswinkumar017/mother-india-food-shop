@@ -74,7 +74,18 @@ export function CustomersPanel() {
           <div className="flex items-center justify-between"><h3 className="font-display text-xl">{detail.customer.name} · ledger</h3><button type="button" onClick={() => setDetail(null)} className="text-sm text-brand underline">Close</button></div>
           <div className="mt-4 divide-y divide-line rounded-xl bg-card">
             {detail.ledger.length === 0 ? <p className="p-5 text-sm text-muted">No entries yet.</p> : detail.ledger.map((entry) => (
-              <div key={entry.id} className="flex justify-between p-4 text-sm"><span className="text-muted">{entry.type} · {new Date(entry.createdAt).toLocaleDateString("en-IN")}</span><span className="font-mono">{formatINR(entry.chargePaise || entry.paidPaise || entry.discountPaise)}</span></div>
+              <div key={entry.id} className="flex items-start justify-between gap-4 p-4 text-sm">
+                <div>
+                  <p className="font-medium capitalize">{entry.type}</p>
+                  <p className="mt-0.5 text-xs text-muted">{new Date(entry.createdAt).toLocaleDateString("en-IN")}{entry.note ? ` · ${entry.note}` : ""}</p>
+                </div>
+                <div className="shrink-0 text-right font-mono">
+                  {entry.chargePaise > 0 && <p>+{formatINR(entry.chargePaise)}</p>}
+                  {entry.paidPaise > 0 && <p className="text-leaf">−{formatINR(entry.paidPaise)} paid</p>}
+                  {entry.discountPaise > 0 && <p className="text-brand">−{formatINR(entry.discountPaise)} discount</p>}
+                  <p className="mt-1 text-[10px] text-muted">balance {formatINR(entry.balanceAfterPaise)}</p>
+                </div>
+              </div>
             ))}
           </div>
         </div>

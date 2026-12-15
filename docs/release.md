@@ -14,16 +14,15 @@ Pushing a tag such as `v0.1.0` publishes a GitHub release with the signed APK.
    The script writes `apps/mobile/android/app/release.keystore` (git-ignored)
    and prints the base64 value and passwords. Store them somewhere safe.
 
-2. **Register the release SHA-1 in Firebase.** The debug certificate is already
-   registered; a release keystore has a different SHA-1 and Google Sign-In will
-   silently cancel without it.
+2. **Register the release SHA-1 only if native Google Sign-In is added.** The
+   current Supabase OAuth flow completes in the browser, so it does not depend
+   on the APK certificate. A future native Firebase/Google Sign-In build would
+   need the fingerprint below in Firebase Console → Project settings → Your
+   apps → Android app → Fingerprints.
 
    ```powershell
    keytool -list -v -keystore apps/mobile/android/app/release.keystore -alias mother-india
    ```
-
-   Copy the SHA-1 into Firebase Console → Project settings → Your apps →
-   Android app → Fingerprints.
 
 3. **Add repository secrets and variables** (Settings → Secrets and variables → Actions):
 
@@ -33,8 +32,8 @@ Pushing a tag such as `v0.1.0` publishes a GitHub release with the signed APK.
    | `RELEASE_STORE_PASSWORD` | Secret | store password |
    | `RELEASE_KEY_ALIAS` | Secret | `mother-india` |
    | `RELEASE_KEY_PASSWORD` | Secret | key password |
-   | `API_BASE_URL` | Variable | `https://api.motherindia.shop/api/v1` |
-   | `ASSET_BASE_URL` | Variable | `https://mother-india-food-shop.web.app` |
+   | `API_BASE_URL` | Variable | `https://mother-india-api-dev.robertgill1604.workers.dev/api/v1` (the workflow default; switch to the production hostname once it resolves) |
+   | `ASSET_BASE_URL` | Variable | Leave unset. Menu photography ships inside the APK. |
 
 4. **Deploy the API and PWA host** before distributing the APK. The Flutter app
    reads public content from Firestore with bundled fallbacks, but writes
@@ -50,6 +49,16 @@ git push origin v0.1.0
 The workflow builds a signed APK, prints its SHA-1 in the job log, uploads it
 as an artifact and attaches it to the GitHub release. Release notes live in
 `docs/release-notes.md`; update them for each version.
+
+## Download link
+
+The public site's **Get the app** card points at the latest release:
+
+```
+https://github.com/saswinkumar017/mother-india-food-shop/releases/latest/download/app-release.apk
+```
+
+Keep the asset name `app-release.apk` so that URL stays stable.
 
 ## Local signed build
 

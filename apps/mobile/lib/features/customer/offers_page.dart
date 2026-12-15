@@ -21,7 +21,11 @@ class OffersPage extends StatefulWidget {
 class _OffersPageState extends State<OffersPage> {
   late Future<List<Offer>> _data = _load();
 
-  Future<List<Offer>> _load({bool refresh = false}) => contentRepository.offers(refresh: refresh, includeMember: true);
+  Future<List<Offer>> _load({bool refresh = false}) => contentRepository.offers(
+        refresh: refresh,
+        includeMember: true,
+        uid: authService.current.value?.uid ?? "",
+      );
 
   Future<void> _refresh() async {
     setState(() => _data = _load(refresh: true));
@@ -310,7 +314,6 @@ class _OfferCard extends StatelessWidget {
                           style: const TextStyle(color: muted, fontSize: 11.5),
                         ),
                       ),
-                      const Icon(Icons.arrow_forward_rounded, size: 16, color: brand),
                     ],
                   ),
                 ],

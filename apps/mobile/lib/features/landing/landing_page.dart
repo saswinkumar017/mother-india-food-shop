@@ -166,9 +166,14 @@ class _MarqueeState extends State<_Marquee> with SingleTickerProviderStateMixin 
   void initState() {
     super.initState();
     _controller.addListener(() {
-      if (_scroll.hasClients) {
-        _scroll.jumpTo(_controller.value * 420);
-      }
+      // The first animation tick can arrive before the horizontal viewport has
+      // measured its content; jumping then throws during the landing mount.
+      if (!_scroll.hasClients) return;
+      final position = _scroll.position;
+      if (!position.hasContentDimensions || !position.hasViewportDimension) return;
+      final target = _controller.value * 420;
+      final max = position.maxScrollExtent;
+      _scroll.jumpTo(target.clamp(0, max));
     });
   }
 

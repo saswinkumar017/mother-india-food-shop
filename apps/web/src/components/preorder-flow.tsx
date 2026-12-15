@@ -10,7 +10,7 @@ import { useCart, setQty, clearCart } from "@/lib/cart";
 import type { Order } from "@/lib/types";
 
 export function PreorderFlow() {
-  const { api, role } = useSession();
+  const { api, role, uid } = useSession();
   const lines = useCart();
   const [pickupAt, setPickupAt] = useState("");
   const [note, setNote] = useState("");
@@ -31,7 +31,7 @@ export function PreorderFlow() {
         method: "POST",
         headers: { "Idempotency-Key": key },
         body: JSON.stringify({
-          userId: role === "admin" ? "demo-admin" : "demo-regular",
+          userId: uid,
           items: lines.map((line) => ({ productId: line.productId, qty: line.qty })),
           pickupAt: new Date(pickupAt).toISOString(),
           note,
@@ -46,7 +46,7 @@ export function PreorderFlow() {
       setMessage(error instanceof Error ? error.message : "Could not place the order.");
       setState("error");
     }
-  }, [api, lines, note, pickupAt, role]);
+  }, [api, lines, note, pickupAt, role, uid]);
 
   if (state === "done" && order) {
     return (

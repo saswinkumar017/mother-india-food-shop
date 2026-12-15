@@ -1,9 +1,22 @@
 import type { NextConfig } from "next";
 import withSerwistInit from "@serwist/next";
 
+const apiBaseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   agentRules: false,
+  experimental: {
+    agentUpgrade: "security",
+  },
+  // Same-origin callers fall through to the Worker while the clients migrate.
+  ...(apiBaseUrl ? {
+    async rewrites() {
+      return {
+        beforeFiles: [{ source: "/api/v1/:path*", destination: `${apiBaseUrl}/api/v1/:path*` }],
+      };
+    },
+  } : {}),
 };
 
 // Next.js 16 defaults to Turbopack; Serwist's stable integration uses webpack.

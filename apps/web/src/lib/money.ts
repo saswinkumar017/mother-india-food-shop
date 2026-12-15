@@ -8,6 +8,17 @@ export function formatINR(paise: number): string {
   }).format(paise / 100);
 }
 
+/** Compact label for badges: ₹10 rather than ₹10.00 when the amount is whole. */
+export function formatINRCompact(paise: number): string {
+  const whole = paise % 100 === 0;
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
+  }).format(paise / 100);
+}
+
 export function paiseToRupees(paise: number): string {
   return (paise / 100).toFixed(2);
 }

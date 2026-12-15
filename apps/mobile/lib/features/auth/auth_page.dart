@@ -23,6 +23,7 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
   bool _busy = false;
   bool _obscure = true;
   String? _error;
+  String? _notice;
 
   @override
   void dispose() {
@@ -52,10 +53,15 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
     setState(() {
       _busy = true;
       _error = null;
+      _notice = null;
     });
     try {
       if (_signup) {
-        await authService.signUp(email: _email.text, password: _password.text, name: _name.text);
+        final signedIn = await authService.signUp(email: _email.text, password: _password.text, name: _name.text);
+        if (!signedIn && mounted) {
+          setState(() => _notice =
+              "Account created. Check ${_email.text.trim()} to confirm it, then sign in. The counter approves regular access after that.");
+        }
       } else {
         await authService.signIn(email: _email.text, password: _password.text);
       }
@@ -158,6 +164,9 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
                   child: AutofillGroup(
                     child: Form(
                       key: _form,
+                      // Re-check a field as soon as the visitor edits it, so a
+                      // corrected value stops showing the previous error.
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -166,11 +175,16 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
                             onChanged: (value) => setState(() {
                               _signup = value;
                               _error = null;
+                              _notice = null;
                             }),
                           ),
                           const SizedBox(height: 22),
                           if (_signup) ...[
                             TextFormField(
+                              // Stable keys keep Flutter from reusing the email or
+                              // password field's element when the form switches,
+                              // which mixed the typed values between fields.
+                              key: const ValueKey("auth-name"),
                               controller: _name,
                               textInputAction: TextInputAction.next,
                               textCapitalization: TextCapitalization.words,
@@ -181,6 +195,7 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
                             const SizedBox(height: 14),
                           ],
                           TextFormField(
+                            key: const ValueKey("auth-email"),
                             controller: _email,
                             keyboardType: TextInputType.emailAddress,
                             textInputAction: TextInputAction.next,
@@ -190,6 +205,7 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
                           ),
                           const SizedBox(height: 14),
                           TextFormField(
+                            key: const ValueKey("auth-password"),
                             controller: _password,
                             obscureText: _obscure,
                             textInputAction: TextInputAction.done,
@@ -216,6 +232,27 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
                             )
                           else
                             const SizedBox(height: 10),
+                          if (_notice != null) ...[
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: leaf.withValues(alpha: 0.10),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: leaf.withValues(alpha: 0.35)),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(Icons.mark_email_unread_outlined, color: leaf, size: 18),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(_notice!, style: const TextStyle(color: ink, fontSize: 12.5, height: 1.45)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                           if (_error != null) ...[
                             const SizedBox(height: 6),
                             _ErrorBanner(message: _error!),
@@ -293,24 +330,33 @@ class _ModeToggle extends StatelessWidget {
         children: [
           for (final entry in const [(false, "Sign in"), (true, "Create account")])
             Expanded(
-              child: GestureDetector(
-                onTap: () => onChanged(entry.$1),
-                behavior: HitTestBehavior.opaque,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  decoration: BoxDecoration(
-                    color: signup == entry.$1 ? maroon : Colors.transparent,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    entry.$2,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: signup == entry.$1 ? paper : muted,
+              child: Semantics(
+                button: true,
+                selected: signup == entry.$1,
+                // "tab" keeps the mode switch distinct from the "Sign in"
+                // submit button when navigating by accessible label.
+                label: "${entry.$2} tab",
+                child: GestureDetector(
+                  onTap: () => onChanged(entry.$1),
+                  behavior: HitTestBehavior.opaque,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: BoxDecoration(
+                      color: signup == entry.$1 ? maroon : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: ExcludeSemantics(
+                      child: Text(
+                        entry.$2,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: signup == entry.$1 ? paper : muted,
+                        ),
+                      ),
                     ),
                   ),
                 ),

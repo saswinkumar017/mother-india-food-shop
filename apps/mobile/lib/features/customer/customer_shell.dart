@@ -51,10 +51,11 @@ class _CustomerShellState extends State<CustomerShell> {
         onOpenBasket: _openBasket,
         onOpenVisit: _openVisit,
         onOpenOffers: _openOffers,
+        active: _index == 0,
       ),
       MenuPage(onOpenBasket: _openBasket),
-      const CardPage(),
-      OrdersPage(onOpenMenu: () => _select(1)),
+      CardPage(active: _index == 2),
+      OrdersPage(onOpenMenu: () => _select(1), active: _index == 3),
       ProfilePage(
         onOpenCard: () => _select(2),
         onOpenOrders: () => _select(3),

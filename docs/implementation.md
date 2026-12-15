@@ -1,6 +1,6 @@
 # Implementation status
 
-Companion to `plan.md`, `feature-map.md` and `phases.md`. This file describes the code that exists today; the other three remain the authoritative requirements.
+Historical implementation notes for the original Firebase build. The [product plan](./plan.md), [feature map](./feature-map.md) and [phase exits](./phases.md) remain the requirements. Recorded checks and “Built” entries are snapshots, not current verification. For migration planning, use the [review draft](./plans/firebase-migration/draft.md), which reconciles these notes with the code.
 
 ## Built
 
@@ -22,7 +22,7 @@ One app, role-based shell, shared `/api/v1` contract:
 - Admin: bottom navigation for dashboard, order queue, settlement, products and audit; drawer for offers, customers, campaigns and settings. Tables are cards; destructive actions ask for confirmation.
 - `go_router` + Riverpod + Dio, `intl` money formatting, Material 3 warm theme, 44px+ targets.
 - Android platform generated with `flutter create --platforms=android`; `INTERNET` permission is in the main manifest. Firebase Android app created in the project with the debug SHA-1 registered; `google-services.json` and `firebase_options.dart` are committed (public identifiers only). The debug signing config is pinned to `android/debug.keystore` (SHA-1 `59:48:8F:…:FD:56`) so every build matches the certificate registered on the Firebase Android app. Gradle otherwise generates a keystore under the current `HOME`, and Google Sign-In then fails with a generic `cancelled` error. Verify with `pwsh -File scripts/verify-signing.ps1`.
-- Debug APK built with `--target-platform android-arm64` and installed on the connected device via `adb install -r`. Package: `com.motherindia.foodshop.mother_india_mobile`. Build with `--dart-define=API_BASE_URL=<deployed API>` and `--dart-define=ASSET_BASE_URL=<hosted assets>`; localhost is no longer the default. The web PWA uses relative `/api/v1` and its own browser storage — the two clients do not share role or session state.
+- Debug APK built with `--target-platform android-arm64` and installed on the connected device via `adb install -r`. Package: `com.motherindia.foodshop.mother_india_mobile`. The release defaults point at the deployed Worker and Supabase project; override with `--dart-define=API_BASE_URL=<local or staging API>` and `--dart-define=ASSET_BASE_URL=<hosted assets>` only when needed. The web PWA uses relative `/api/v1` and its own browser storage — the two clients do not share role or session state.
 - `flutter analyze` and `flutter test` both pass (4 tests).
 
 ### Firebase
@@ -89,7 +89,7 @@ Eighteen generated photos now cover every previously generic product group: brea
 
 All mappings live in `menu-from-sheets.ts`, `bundledImages` and the exported mobile seed. The remaining 19 real counter photographs continue to serve mysore pak, laddu, halwa, murukku, mixture, pakoda, cookies and shop/hero imagery with the same warm crop/scrim treatment.
 
-## Remaining before production launch
+## Original Firebase launch follow-ups (historical, not a migration backlog)
 
 - Enable the **Google** sign-in provider in Firebase Console → Authentication → Sign-in method, and add the production domain to Authorized Domains. The client code is ready; this is a console setting only you can change.
 - Supply service-account credentials and real Firebase web config; verify ID tokens and switch the store adapter to Firestore.

@@ -1,0 +1,433 @@
+﻿/* Shared shop chrome for the (site) tree.
+   Scoped under .mi-chrome so the landing's global selectors never reach shop,
+   account, login or admin pages. Geometry mirrors the reference header. */
+
+@font-face { font-family: Shop; src: url(/fonts/shop-regular.woff) format("woff"); font-display: swap; }
+@font-face { font-family: Shop; src: url(/fonts/shop-bold.woff) format("woff"); font-weight: 700; font-display: swap; }
+@font-face { font-family: Sans; src: url(/fonts/sans-regular.woff) format("woff"); font-display: swap; }
+@font-face { font-family: Sans; src: url(/fonts/sans-bold.woff) format("woff"); font-weight: 700; font-display: swap; }
+@font-face { font-family: Tamil; src: url(/fonts/tamil-regular.woff) format("woff"); font-display: swap; }
+@font-face { font-family: Tamil; src: url(/fonts/tamil-bold.woff) format("woff"); font-weight: 700; font-display: swap; }
+
+:root {
+  --mi-wine: #430b12;
+  --mi-red: #a5121f;
+  --mi-gold: #e6a41c;
+  --mi-cream: #fbf4e6;
+  --mi-line: #430b122e;
+  --mi-pad: 7.2vw;
+  --mi-head: clamp(82px, 6.7vw, 102px);
+}
+
+.mi-chrome,
+.mi-chrome *,
+.mi-chrome *::before,
+.mi-chrome *::after {
+  box-sizing: border-box;
+}
+
+.mi-chrome {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid var(--mi-line);
+  color: var(--mi-wine);
+  background: var(--mi-cream);
+  font-family: Sans, Tamil, Arial, sans-serif;
+}
+
+.mi-chrome a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.mi-chrome button {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mi-chrome a,
+.mi-chrome button {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mi-chrome :focus-visible {
+  outline: 3px solid var(--mi-gold);
+  outline-offset: 3px;
+}
+
+.mi-chrome .icon {
+  width: 1.33em;
+  height: 1.33em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mi-chrome-head {
+  display: flex;
+  width: calc(100% - var(--mi-pad) * 2);
+  max-width: 1472px;
+  height: calc(var(--mi-head) - 1px);
+  margin-inline: auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.mi-chrome .mi-chrome-logo {
+  flex: none;
+  gap: 12px;
+  padding: 0;
+  color: var(--mi-red);
+  font: 700 clamp(1.5rem, 1.98vw, 2.1rem) / 1 Shop, Tamil, Georgia, serif;
+  letter-spacing: -0.052em;
+}
+
+.mi-chrome-logo img {
+  display: block;
+  width: clamp(47px, 3.96vw, 62px);
+  height: auto;
+  border-radius: 50%;
+  box-shadow: none;
+}
+
+.mi-chrome-logo small {
+  display: flex;
+  margin-top: 0.65em;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--mi-red);
+  font: 700 0.405em / 1 Sans, Tamil, sans-serif;
+  letter-spacing: 0.34em;
+}
+
+.mi-chrome-logo small::before,
+.mi-chrome-logo small::after {
+  content: "";
+  width: 16%;
+  height: 1px;
+  background: currentColor;
+}
+
+.mi-chrome-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2.63vw, 47px);
+}
+
+.mi-chrome-nav a {
+  position: relative;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.mi-chrome-nav a[aria-current],
+.mi-chrome-nav a:hover,
+.mi-chrome-utilities button:hover {
+  color: var(--mi-red);
+}
+
+.mi-chrome-nav a[aria-current]::after {
+  content: "";
+  position: absolute;
+  right: 6%;
+  bottom: 0;
+  left: 6%;
+  height: 3px;
+  border-radius: 80% 35% 60% 30%;
+  background: currentColor;
+  transform: rotate(-3deg);
+}
+
+.mi-chrome-utilities {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: clamp(15px, 2.25vw, 40px);
+}
+
+.mi-chrome-utilities button {
+  gap: 8px;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.mi-chrome .mi-chrome-sign {
+  min-height: 46px;
+  padding: 11px 23px;
+  border-radius: 50px;
+  color: var(--mi-cream);
+  background: var(--mi-red);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.mi-chrome .mi-chrome-sign:hover {
+  color: var(--mi-cream);
+  background: var(--mi-wine);
+}
+
+.mi-chrome .account-name {
+  display: block;
+  max-width: 11ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mi-chrome .mi-chrome-signout {
+  padding: 8px 10px;
+  border-radius: 50px;
+  color: var(--mi-wine);
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.mi-chrome .mi-chrome-signout:hover {
+  color: var(--mi-red);
+}
+
+.mi-chrome .mi-chrome-signout:disabled {
+  opacity: 0.55;
+}
+
+.mi-chrome-signresolving,
+.mi-chrome-sign-resolving {
+  display: inline-flex;
+  width: 128px;
+  height: 46px;
+  border-radius: 50px;
+  background: linear-gradient(90deg, #f4e6ce 25%, #fbf4e6 50%, #f4e6ce 75%);
+  background-size: 200% 100%;
+  animation: mi-chrome-pulse 1.2s linear infinite;
+}
+
+.mi-chrome .mi-chrome-burger {
+  display: none;
+}
+
+.mi-chrome-mobile-auth {
+  display: none;
+}
+
+@keyframes mi-chrome-pulse {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (max-width: 1160px) {
+  :root { --mi-pad: 4.8vw; }
+  .mi-chrome-nav { gap: 20px; }
+  .mi-chrome-utilities { gap: 18px; }
+  .mi-chrome-head { gap: 14px; }
+  .mi-chrome .mi-chrome-sign { padding-inline: 19px; }
+}
+
+@media (max-width: 1200px) {
+  :root { --mi-pad: 5.8vw; }
+  .mi-chrome-nav { gap: 1.3rem; }
+  .mi-chrome-utilities { gap: 1rem; }
+}
+
+@media (max-width: 1050px) {
+  .mi-chrome .mi-chrome-logo { font-size: 1.4rem; }
+  .mi-chrome-nav a { font-size: 0.94rem; }
+}
+
+@media (max-width: 960px) {
+  :root { --mi-pad: 5.2vw; --mi-head: 75px; }
+
+  .mi-chrome .mi-chrome-burger {
+    display: flex;
+    margin-right: -9px;
+  }
+
+  .mi-chrome-nav {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    z-index: 20;
+    display: none;
+    max-height: calc(100dvh - var(--mi-head));
+    padding: 12px var(--mi-pad) 28px;
+    overflow: auto;
+    border-block: 1px solid var(--mi-line);
+    background: var(--mi-cream);
+    box-shadow: 0 15px 28px #430b1226;
+  }
+
+  .mi-chrome-nav.open {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+  }
+
+  .mi-chrome-nav a {
+    width: 100%;
+    min-height: 48px;
+    justify-content: flex-start;
+    border-bottom: 1px solid var(--mi-line);
+  }
+
+  .mi-chrome-nav a[aria-current]::after {
+    display: none;
+  }
+
+  .mi-chrome-utilities {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  :root { --mi-head: 72px; --mi-pad: 6.2vw; }
+  .mi-chrome .mi-chrome-logo small { letter-spacing: 0.29em; }
+}
+
+@media (max-width: 735px) {
+  :root { --mi-pad: 5.9vw; --mi-head: 69px; }
+
+  .mi-chrome .mi-chrome-logo {
+    gap: 8px;
+    font-size: clamp(1.13rem, 4.6vw, 1.55rem);
+  }
+
+  .mi-chrome .mi-chrome-logo img {
+    width: clamp(39px, 9vw, 49px);
+  }
+
+  .mi-chrome .mi-chrome-logo small {
+    font-size: 0.43em;
+  }
+
+  .mi-chrome .mi-chrome-sign {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: var(--mi-red);
+  }
+
+  .mi-chrome-sign span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .mi-chrome .mi-chrome-signout {
+    display: none;
+  }
+
+  .mi-chrome-utilities {
+    gap: 12px;
+  }
+
+  .mi-chrome-utilities button {
+    font-size: 0.94rem;
+  }
+
+  .mi-chrome-burger {
+    font-size: 1.1rem;
+  }
+
+  .mi-chrome-sign-resolving {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .mi-chrome-nav.open .mi-chrome-mobile-auth {
+    display: flex;
+    width: 100%;
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--mi-line);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .mi-chrome .mi-chrome-mobile-auth-link {
+    width: 100%;
+    min-height: 48px;
+    justify-content: flex-start;
+    border-bottom: 1px solid var(--mi-line);
+    font-weight: 700;
+  }
+
+  .mi-chrome .mi-chrome-mobile-auth-link small {
+    margin-left: auto;
+    color: var(--mi-red);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .mi-chrome-mobile-auth button.mi-chrome-mobile-auth-link {
+    color: var(--mi-wine);
+  }
+}
+
+@media (max-width: 570px) {
+  :root { --mi-head: 68px; --mi-pad: 5.2vw; }
+  .mi-chrome-utilities { gap: 8px; }
+  .mi-chrome .mi-chrome-logo { font-size: clamp(1.05rem, 4.8vw, 1.48rem); }
+}
+
+@media (max-width: 470px) {
+  .mi-chrome-utilities { gap: 9px; }
+  .mi-chrome-head { gap: 8px; }
+}
+
+@media (max-width: 410px) {
+  .mi-chrome-utilities { gap: 5px; }
+}
+
+@media (max-width: 382px) {
+  :root { --mi-pad: 5vw; }
+  .mi-chrome-head,
+  .mi-chrome-utilities { gap: 5px; }
+  .mi-chrome .mi-chrome-logo { font-size: 1.07rem; }
+  .mi-chrome .mi-chrome-logo img { width: 36px; }
+  .mi-chrome-utilities button { font-size: 0.89rem; }
+}
+
+@media (max-width: 390px) {
+  .mi-chrome .mi-chrome-burger { margin-right: -6px; }
+}
+
+@media (max-width: 373px) {
+  .mi-chrome .mi-chrome-logo { font-size: 1.03rem; }
+  .mi-chrome-utilities { gap: 3px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mi-chrome-sign-resolving {
+    animation: none;
+  }
+}
+
+

@@ -26,8 +26,16 @@ export function SettingsPanel() {
   return (
     <div className="max-w-2xl space-y-4 rounded-[1.5rem] border border-line bg-card p-6">
       <h2 className="font-display text-2xl">Shop settings</h2>
-      {(["name", "phone", "address", "hours", "whatsappNumber", "mapUrl", "appDownloadUrl"] as const).map((key) => (
-        <label key={key} className="block text-sm font-medium">{key}<input value={value[key]} onChange={(e) => setForm({ ...value, [key]: e.target.value })} className="mt-2 min-h-11 w-full rounded-xl border border-line bg-cream px-3" /></label>
+      {([
+        ["name", "Shop name", "text"],
+        ["phone", "Phone number", "text"],
+        ["address", "Address", "text"],
+        ["hours", "Opening hours", "text"],
+        ["whatsappNumber", "WhatsApp number", "text"],
+        ["mapUrl", "Map URL", "url"],
+        ["appDownloadUrl", "App download URL", "url"],
+      ] as const).map(([key, label, type]) => (
+        <label key={key} className="block text-sm font-medium">{label}<input type={type} value={value[key]} onChange={(e) => setForm({ ...value, [key]: e.target.value })} className="mt-2 min-h-11 w-full rounded-xl border border-line bg-cream px-3" /></label>
       ))}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-medium">Discount (bps)<input type="number" value={value.discountRateBps} onChange={(e) => setForm({ ...value, discountRateBps: Number(e.target.value) })} className="mt-2 min-h-11 w-full rounded-xl border border-line bg-cream px-3" /></label>

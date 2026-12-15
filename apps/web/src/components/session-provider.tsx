@@ -1,31 +1,25 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
-import {
-  createUserWithEmailAndPassword,
-  getIdToken,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  updateProfile,
-  type User,
-} from "firebase/auth";
-import { getFirebaseAuth, hasFirebaseClient } from "@/lib/firebase/client";
+import type { Session as SupabaseSession } from "@supabase/supabase-js";
+import { getSupabase } from "@/lib/supabase";
+import { API_BASE_URL } from "@/lib/api-config";
 
-export type DemoRole = "guest" | "regular" | "admin";
+export type SessionRole = "guest" | "regular" | "admin";
 
 interface AuthState {
-  role: DemoRole;
+  role: SessionRole;
   name: string;
   uid: string;
   token: string | null;
-  isFirebase: boolean;
+  isSupabase: boolean;
+  /** False until the stored session has been read, so the header never flashes "Sign in". */
+  ready: boolean;
+  /** False until `/me` confirms the role, so admin pages do not flash the access gate. */
+  roleReady: boolean;
 }
 
 interface SessionValue extends AuthState {
-  setRole: (role: DemoRole) => void;
   signIn: (email: string, password: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signUp: (email: string, password: string, name: string) => Promise<void>;
@@ -35,23 +29,15 @@ interface SessionValue extends AuthState {
 }
 
 const SessionContext = createContext<SessionValue | null>(null);
-const names: Record<DemoRole, string> = {
-  guest: "Guest", regular: "Regular customer", admin: "Shop Owner",
-};
 const listeners = new Set<() => void>();
 
-function demoRole(): DemoRole {
-  if (typeof window === "undefined") return "guest";
-  const saved = window.localStorage.getItem("mifs-role");
-  return saved === "regular" || saved === "admin" ? saved : "guest";
+function signedOutState(): AuthState {
+  return { role: "guest", name: "Guest", uid: "guest", token: null, isSupabase: false, ready: true, roleReady: true };
 }
 
-function demoState(): AuthState {
-  const role = demoRole();
-  return { role, name: role === "guest" ? "Guest" : role === "admin" ? "Shop Owner" : "Demo Regular", uid: role === "admin" ? "demo-admin" : "demo-regular", token: null, isFirebase: false };
-}
-
-let current: AuthState = { role: "guest", name: "Guest", uid: "guest", token: null, isFirebase: false };
+const RESOLVING_STATE: AuthState = { ...signedOutState(), ready: false };
+let current: AuthState = RESOLVING_STATE;
+let authVersion = 0;
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -63,7 +49,7 @@ function getSnapshot(): AuthState {
 }
 
 function getServerSnapshot(): AuthState {
-  return current;
+  return RESOLVING_STATE;
 }
 
 function publish(next: AuthState) {
@@ -71,125 +57,215 @@ function publish(next: AuthState) {
   listeners.forEach((listener) => listener());
 }
 
+/** Remove app-owned caches and local databases without touching provider state. */
 function wipeLocalData() {
   if ("caches" in window) {
-    window.caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith("mifs-")).map((key) => window.caches.delete(key)))).catch(() => undefined);
+    window.caches.keys()
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("mifs-")).map((key) => window.caches.delete(key))))
+      .catch(() => undefined);
   }
   if ("indexedDB" in window) {
-    window.indexedDB.databases?.().then((databases) => databases.filter((database) => database.name?.includes("firestore")).forEach((database) => { if (database.name) window.indexedDB.deleteDatabase(database.name); })).catch(() => undefined);
+    window.indexedDB.databases?.()
+      .then((databases) => Promise.all(databases.map((database) => new Promise<void>((resolve) => {
+        if (!database.name) { resolve(); return; }
+        const request = window.indexedDB.deleteDatabase(database.name);
+        request.onsuccess = () => resolve();
+        request.onerror = () => resolve();
+        request.onblocked = () => resolve();
+      }))))
+      .catch(() => undefined);
   }
 }
 
-async function applyFirebaseUser(user: User | null) {
-  if (!user) {
-    publish(demoState());
+function roleFrom(value: unknown): SessionRole {
+  return value === "admin" || value === "regular" ? value : "guest";
+}
+
+/** A fresh token is obtained for every request; sessions may refresh at any time. */
+async function getIdToken(): Promise<string | null> {
+  const supabase = getSupabase();
+  if (!supabase) return null;
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data.session?.access_token ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Role and display name come from the server, never from provider claims. */
+async function applySupabaseSession(session: SupabaseSession | null) {
+  const version = ++authVersion;
+  if (!session) {
+    publish(signedOutState());
     return;
   }
-  const token = await getIdToken(user);
-  // Create/refresh the server-owned user record for password and Google
-  // sign-ins alike. The API verifies the token and writes Firestore.
-  try {
-    await fetch("/api/v1/auth/provision", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ name: user.displayName ?? user.email?.split("@")[0] ?? "Customer" }),
-      cache: "no-store",
-    });
-  } catch {
-    // The authenticated session still works when provisioning is offline.
+
+  const token = session.access_token;
+  const user = session.user;
+  if (!user) {
+    publish(signedOutState());
+    return;
   }
-  let role: DemoRole = "regular";
-  let displayName = user.displayName ?? user.email?.split("@")[0] ?? "Customer";
+  const metadata = user.user_metadata ?? {};
+  const fallbackName = typeof metadata.name === "string" && metadata.name
+    ? metadata.name
+    : user.email?.split("@")[0] ?? "Customer";
+
+  // Publish the authenticated identity as soon as the stored session is known.
+  // The authoritative role arrives from /me, but no signed-in visitor should
+  // ever see a "Sign in" control while that request is in flight.
+  publish({
+    role: "regular",
+    name: fallbackName,
+    uid: user.id,
+    token,
+    isSupabase: true,
+    ready: true,
+    roleReady: false,
+  });
+
   try {
-    const response = await fetch("/api/v1/me", {
+    const response = await fetch(`${API_BASE_URL}/api/v1/me`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
+    if (version !== authVersion) return;
+    if (response.status === 401) {
+      publish(signedOutState());
+      return;
+    }
     if (response.ok) {
-      const data = await response.json() as { session?: { role?: string }; customer?: { name?: string } };
-      if (data.session?.role === "admin") role = "admin";
-      if (data.customer?.name) displayName = data.customer.name;
+      const data = await response.json() as {
+        session?: { role?: unknown; uid?: string; name?: string };
+        customer?: { name?: string } | null;
+      };
+      const role = roleFrom(data.session?.role);
+      const name = data.customer?.name || data.session?.name || fallbackName;
+      const uid = data.session?.uid || user.id;
+      if (version !== authVersion) return;
+      publish({ role, name, uid, token, isSupabase: true, ready: true, roleReady: true });
+    } else {
+      // Keep the provisional customer identity but stop waiting on the gate.
+      if (version === authVersion) publish({ ...current, roleReady: true });
     }
   } catch {
-    // Keep the Firebase identity even if the role lookup is temporarily offline.
+    // Keep the authenticated identity when the role lookup is temporarily offline.
+    if (version === authVersion) publish({ ...current, roleReady: true });
   }
-  publish({ role, name: displayName, uid: user.uid, token, isFirebase: true });
 }
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   useEffect(() => {
-    if (!hasFirebaseClient) return;
+    const supabase = getSupabase();
+    if (!supabase) {
+      publish(signedOutState());
+      return;
+    }
     let active = true;
-    let unsubscribe = () => {};
-    void (async () => {
-      const auth = getFirebaseAuth();
-      unsubscribe = onAuthStateChanged(auth, (user) => {
-        if (!active) return;
-        void applyFirebaseUser(user);
-      });
-    })();
-    return () => { active = false; unsubscribe(); };
-  }, []);
+    let bootstrapped = false;
+    let authEventSeen = false;
 
-  const setRole = useCallback((next: DemoRole) => {
-    window.localStorage.setItem("mifs-role", next);
-    window.localStorage.removeItem("mifs-token");
-    const role = next;
-    publish({ role, name: names[role], uid: role === "admin" ? "demo-admin" : "demo-regular", token: null, isFirebase: false });
+    // Never leave the header in limbo if storage or the role lookup stalls.
+    const settle = window.setTimeout(() => {
+      if (!active) return;
+      if (!current.ready) publish(signedOutState());
+      else if (!current.roleReady) publish({ ...current, roleReady: true });
+    }, 4000);
+
+    // The OAuth code exchange can finish before onAuthStateChange subscribes,
+    // so seed from the stored session as well. Without this, the first render
+    // after a Google redirect shows the signed-out header until a reload.
+    supabase.auth.getSession()
+      .then(({ data }) => {
+        if (!active) return;
+        bootstrapped = true;
+        // A real auth event that arrived while storage was being read is newer.
+        if (authEventSeen) return;
+        return applySupabaseSession(data.session);
+      })
+      .catch(() => {
+        if (active) publish(signedOutState());
+      })
+      .finally(() => window.clearTimeout(settle));
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      // The seeded getSession() above is authoritative for the first paint.
+      if (event === "INITIAL_SESSION" && !bootstrapped) return;
+      authEventSeen = true;
+      void applySupabaseSession(session);
+    });
+    return () => {
+      active = false;
+      window.clearTimeout(settle);
+      subscription.unsubscribe();
+    };
   }, []);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    if (!hasFirebaseClient) throw new Error("email_password_not_configured");
-    await signInWithEmailAndPassword(getFirebaseAuth(), email, password);
+    const supabase = getSupabase();
+    if (!supabase) throw new Error("email_password_not_configured");
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
   }, []);
 
   const signInWithGoogle = useCallback(async () => {
-    if (!hasFirebaseClient) throw new Error("google_signin_not_configured");
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
-    await signInWithPopup(getFirebaseAuth(), provider);
+    const supabase = getSupabase();
+    if (!supabase) throw new Error("google_signin_not_configured");
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/account` },
+    });
+    if (error) throw error;
   }, []);
 
   const signUp = useCallback(async (email: string, password: string, name: string) => {
-    if (!hasFirebaseClient) throw new Error("email_password_not_configured");
-    const auth = getFirebaseAuth();
-    const credential = await createUserWithEmailAndPassword(auth, email, password);
-    if (name) await updateProfile(credential.user, { displayName: name });
-    await applyFirebaseUser(credential.user);
+    const supabase = getSupabase();
+    if (!supabase) throw new Error("email_password_not_configured");
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: name ? { name } : undefined },
+    });
+    if (error) throw error;
   }, []);
 
   const signOutUser = useCallback(async () => {
-    if (hasFirebaseClient) await signOut(getFirebaseAuth());
-    window.localStorage.removeItem("mifs-role");
+    const supabase = getSupabase();
+    if (supabase) await supabase.auth.signOut();
+    authVersion += 1;
     wipeLocalData();
-    publish(demoState());
+    publish(signedOutState());
   }, []);
 
   const logout = useCallback(() => {
-    window.localStorage.removeItem("mifs-role");
-    window.localStorage.removeItem("mifs-token");
+    authVersion += 1;
     wipeLocalData();
-    publish(demoState());
+    publish(signedOutState());
   }, []);
 
-  const api = useCallback((path: string, init: RequestInit = {}) => {
+  const api = useCallback(async (path: string, init: RequestInit = {}) => {
     const headers = new Headers(init.headers);
     headers.set("Content-Type", "application/json");
-    if (current.token) {
-      headers.set("Authorization", `Bearer ${current.token}`);
-    } else if (current.role !== "guest") {
-      headers.set("x-demo-role", current.role);
-      headers.set("x-demo-uid", current.uid);
+    // Every mutation is idempotent server-side; generate a key when the caller has no retry key of its own.
+    const method = (init.method ?? "GET").toUpperCase();
+    if (method !== "GET" && method !== "HEAD" && !headers.has("Idempotency-Key")) {
+      headers.set("Idempotency-Key", crypto.randomUUID());
     }
-    return fetch(`/api/v1${path}`, { ...init, headers, cache: "no-store" });
+    const token = await getIdToken();
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+    return fetch(`${API_BASE_URL}/api/v1${path}`, { ...init, headers, cache: "no-store" });
   }, []);
 
   const value = useMemo(() => ({
     ...state,
-    setRole, signIn, signInWithGoogle, signUp, signOutUser, logout, api,
-  }), [state, setRole, signIn, signInWithGoogle, signUp, signOutUser, logout, api]);
+    signIn, signInWithGoogle, signUp, signOutUser, logout, api,
+  }), [state, signIn, signInWithGoogle, signUp, signOutUser, logout, api]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

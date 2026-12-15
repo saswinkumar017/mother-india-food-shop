@@ -1,4 +1,4 @@
-name: Nightly Firestore export
+name: Nightly development D1 export
 
 on:
   schedule:
@@ -18,14 +18,18 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Export Firestore
+      - name: Export development D1 database
+        working-directory: apps/api
         env:
-          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
-          FIREBASE_CLIENT_EMAIL: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
-          FIREBASE_PRIVATE_KEY: ${{ secrets.FIREBASE_PRIVATE_KEY }}
-        run: node apps/web/scripts/backup.mjs
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+          pnpm exec wrangler d1 export mother-india-dev \
+            --remote \
+            --output "mifs-d1-$stamp.sql" \
+            --skip-confirmation
       - uses: actions/upload-artifact@v4
         with:
-          name: firestore-backup
-          path: backup-*.json
+          name: mifs-d1-export
+          path: apps/api/mifs-d1-*.sql
           retention-days: 14

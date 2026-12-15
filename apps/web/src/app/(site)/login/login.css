@@ -1,0 +1,27 @@
+/* Brand canvas for the account access screen. Layout comes from Tailwind. */
+.mi-auth-surface {
+  min-height: calc(100vh - var(--mi-head));
+  background:
+    radial-gradient(circle at 12% 18%, rgba(230, 164, 28, 0.18), transparent 38%),
+    radial-gradient(circle at 88% 82%, rgba(165, 18, 31, 0.18), transparent 42%),
+    var(--cream);
+}
+
+.mi-auth-hero {
+  background:
+    radial-gradient(circle at 20% 15%, rgba(230, 164, 28, 0.18), transparent 40%),
+    linear-gradient(155deg, var(--maroon), #2a1113 70%, var(--brand));
+}
+
+.mi-auth-error {
+  margin: 0;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--brand) 9%, transparent);
+  color: var(--brand);
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+}
+
+.mi-auth-tamil {
+  font-family: var(--font-tamil), sans-serif;
+}

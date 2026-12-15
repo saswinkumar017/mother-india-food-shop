@@ -3,7 +3,9 @@
 **Status:** draft v3 · 27 Nov 2026
 **Scope:** installable PWA (public + customer + admin) · Flutter Android (customer + admin) · shared Firebase
 **Hard constraint:** Firebase **Spark (free)** plan
-**Related:** [Feature map](./feature-map.md) · [Phase details](./phases.md) · [Implementation status](./implementation.md)
+**Related:** [Feature map](./feature-map.md) · [Phase details](./phases.md) · [Implementation history](./implementation.md)
+
+**How to use this plan:** This is the authoritative Phase 1 product and Firebase design baseline. Its provider-specific tasks and cost estimates describe that design. For the proposed replacement, see the [migration draft under review](./plans/firebase-migration/draft.md). It has not superseded this baseline or authorized new infrastructure.
 
 ---
 
@@ -560,7 +562,7 @@ At launch: **₹0/month if hosted on Netlify free, or ~$20/month on Vercel Pro**
 
 ## 15. Open decisions
 
-**Business rules** (deferred by client):
+**Original Phase 1 decision register.** D1–D4 below are historical decision labels (D1 here is not Cloudflare D1). For migration review, preserve the established single-shop rules: only full settlement earns the configured discount on the outstanding balance, partial payment earns none, offers set the order price and the charge posts on completion.
 - D1 Partial settlement and discount eligibility
 - D2 Offer + privilege discount stacking
 - D3 Charge on fulfilment vs placement

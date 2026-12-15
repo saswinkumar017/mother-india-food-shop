@@ -1,40 +1,66 @@
-import "package:dio/dio.dart";
+import "dart:math";
 
-/// Writes only. Reads come from Firestore via FirestoreRepository.
+import "package:dio/dio.dart";
+import "package:flutter/foundation.dart" show visibleForTesting;
+
+/// The shared Hono API is the only writer and the only source of live reads.
+/// The default targets the deployed Cloudflare Worker so a plain release build
+/// is usable on a physical device. Override for local work with
+/// `--dart-define=API_BASE_URL=http://10.0.2.2:8787/api/v1` (emulator) or the
+/// host machine's LAN address.
 const apiBaseUrl = String.fromEnvironment(
   "API_BASE_URL",
-  defaultValue: "https://api.motherindia.shop/api/v1",
+  defaultValue: "https://mother-india-api-dev.robertgill1604.workers.dev/api/v1",
 );
 
-const assetBaseUrl = String.fromEnvironment(
-  "ASSET_BASE_URL",
-  defaultValue: "https://mother-india-food-shop.web.app",
-);
+/// Remote media host. Empty by default: product photography is bundled in the
+/// APK and uploaded images arrive as absolute Cloudinary URLs in API payloads.
+/// Set `ASSET_BASE_URL` only when public images are served from another host.
+const assetBaseUrl = String.fromEnvironment("ASSET_BASE_URL", defaultValue: "");
 
 String mediaUrl(String path) {
-  if (path.startsWith("http")) return path;
-  return "$assetBaseUrl$path";
+  if (path.startsWith("http://") || path.startsWith("https://")) return path;
+  if (assetBaseUrl.isEmpty) return path;
+  final base = assetBaseUrl.replaceFirst(RegExp(r"/+$"), "");
+  final relative = path.replaceFirst(RegExp(r"^/+"), "");
+  return "$base/$relative";
 }
 
 class ApiClient {
-  ApiClient({Dio? dio}) : _dio = dio ?? Dio(BaseOptions(baseUrl: apiBaseUrl));
+  ApiClient({Dio? dio}) : _dio = dio ?? Dio(BaseOptions(baseUrl: apiBaseUrl)) {
+    _dio.interceptors.add(_AccessTokenInterceptor(
+      token: () => _currentToken(),
+      dio: _dio,
+      refresh: () => refreshToken?.call() ?? Future.value(false),
+    ));
+  }
 
   final Dio _dio;
 
   Dio get dio => _dio;
 
-  /// The Android app sends a real Firebase ID token, never the web demo role.
-  void setIdToken(String? token) {
-    if (token == null) {
-      _dio.options.headers.remove("Authorization");
-    } else {
-      _dio.options.headers["Authorization"] = "Bearer $token";
-    }
-  }
+  /// Supabase owns the session and refreshes tokens itself. Reading it at
+  /// request time keeps every call on the current access token; no identity is
+  /// ever taken from a client-supplied header.
+  Future<String?> Function()? tokenProvider;
 
-  void setRole(String role) {
-    _dio.options.headers["x-demo-role"] = role;
-    _dio.options.headers["x-demo-uid"] = role == "admin" ? "demo-admin" : "demo-regular";
+  /// Called once when the API rejects a request as unauthenticated (401).
+  /// Return true when a fresh access token is available, so the request is
+  /// replayed instead of surfacing "Sign in to continue" to a signed-in user.
+  Future<bool> Function()? refreshToken;
+
+  /// A fixed token for callers that do not have a Supabase session (tests and
+  /// tooling). Cleared on sign-out so a guest request is never authorized.
+  void setAccessToken(String? token) => _accessToken = token;
+
+  String? _accessToken;
+
+  @visibleForTesting
+  Future<String?> currentTokenForTest() => _currentToken();
+
+  Future<String?> _currentToken() async {
+    if (tokenProvider != null) return await tokenProvider!();
+    return _accessToken;
   }
 
   Future<Map<String, dynamic>> get(String path) async {
@@ -43,21 +69,116 @@ class ApiClient {
   }
 
   Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body, {String? idempotencyKey}) async {
-    final options = idempotencyKey == null
-        ? Options()
-        : Options(headers: {"Idempotency-Key": idempotencyKey});
+    final options = Options(headers: {"Idempotency-Key": idempotencyKey ?? newIdempotencyKey()});
     final response = await _dio.post<Map<String, dynamic>>(path, data: body, options: options);
     return response.data ?? <String, dynamic>{};
   }
 
-  Future<Map<String, dynamic>> patch(String path, Map<String, dynamic> body) async {
-    final response = await _dio.patch<Map<String, dynamic>>(path, data: body);
+  Future<Map<String, dynamic>> patch(String path, Map<String, dynamic> body, {String? idempotencyKey}) async {
+    final options = Options(headers: {"Idempotency-Key": idempotencyKey ?? newIdempotencyKey()});
+    final response = await _dio.patch<Map<String, dynamic>>(path, data: body, options: options);
     return response.data ?? <String, dynamic>{};
   }
 
-  Future<Map<String, dynamic>> delete(String path) async {
-    final response = await _dio.delete<Map<String, dynamic>>(path);
+  Future<Map<String, dynamic>> delete(String path, {String? idempotencyKey}) async {
+    final options = Options(headers: {"Idempotency-Key": idempotencyKey ?? newIdempotencyKey()});
+    final response = await _dio.delete<Map<String, dynamic>>(path, options: options);
     return response.data ?? <String, dynamic>{};
+  }
+}
+
+/// A short, human-readable reason for a failed API call. The API returns
+/// `{ error, message }`; validation failures and domain codes are mapped to
+/// counter language so screens never show a raw code or a stack trace.
+String apiErrorMessage(Object error) {
+  if (error is DioException) {
+    final data = error.response?.data;
+    if (data is Map) {
+      final code = data["error"] is String ? data["error"] as String : "";
+      final message = data["message"];
+      final mapped = switch (code) {
+        "product_unavailable" => "One of these items is sold out. Remove it and try again.",
+        "product_not_found" => "An item is no longer on the counter. Refresh the menu and try again.",
+        "fresh_auth_required" => "Sign out and sign in again, then retry. The server only accepts this action within 15 minutes of sign-in.",
+        "forbidden_admin" => "This account no longer has admin access.",
+        "forbidden_regular" => "The counter has not approved this account for regular pricing.",
+        "unauthorized" => "Sign in again to continue.",
+        "balance_already_zero" => "This card has nothing outstanding.",
+        "invalid_partial_amount" => "Enter an amount between ₹0.01 and the full balance.",
+        "empty_order" => "The basket is empty.",
+        "invalid_quantity" => "Choose a quantity between 1 and 20.",
+        "conflict" => "That record already exists.",
+        "invalid_transition" => "That order has already moved on. Refresh and try again.",
+        "order_not_found" => "That order is no longer at the counter.",
+        "customer_not_found" => "That customer record is no longer available.",
+        "not_found" => "That record is no longer available.",
+        _ => message is String && message.isNotEmpty && !RegExp(r"^[a-z0-9_]+$").hasMatch(message) ? message : "",
+      };
+      if (mapped.isNotEmpty) return mapped;
+    }
+    if (error.type == DioExceptionType.connectionError ||
+        error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.receiveTimeout ||
+        error.type == DioExceptionType.sendTimeout) {
+      return "The counter is out of reach. Check the connection and try again.";
+    }
+    final status = error.response?.statusCode;
+    if (status != null) return "The counter rejected the request ($status). Try again.";
+  }
+  return "Something went wrong. Try again.";
+}
+
+/// The API requires an Idempotency-Key on every command request. Callers that
+/// do not pass one get a unique key per call, matching the web client.
+String newIdempotencyKey() {
+  final random = Random.secure();
+  final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+  return bytes.map((byte) => byte.toRadixString(16).padLeft(2, "0")).join();
+}
+
+class _AccessTokenInterceptor extends Interceptor {
+  const _AccessTokenInterceptor({required this.token, required this.dio, required this.refresh});
+
+  final Future<String?> Function() token;
+  final Dio dio;
+  final Future<bool> Function() refresh;
+
+  static const _retriedKey = "mifsRetriedAfterRefresh";
+
+  @override
+  Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    final value = await token();
+    if (value == null || value.isEmpty) {
+      options.headers.remove("Authorization");
+    } else {
+      options.headers["Authorization"] = "Bearer $value";
+    }
+    handler.next(options);
+  }
+
+  @override
+  Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
+    final options = err.requestOptions;
+    if (err.response?.statusCode != 401 || options.extra[_retriedKey] == true) {
+      return handler.next(err);
+    }
+    options.extra[_retriedKey] = true;
+    bool refreshed;
+    try {
+      refreshed = await refresh();
+    } catch (_) {
+      refreshed = false;
+    }
+    if (!refreshed) return handler.next(err);
+    try {
+      final fresh = await token();
+      if (fresh == null || fresh.isEmpty) return handler.next(err);
+      options.headers["Authorization"] = "Bearer $fresh";
+      final response = await dio.fetch<dynamic>(options);
+      handler.resolve(response);
+    } on DioException catch (error) {
+      handler.next(error);
+    }
   }
 }
 

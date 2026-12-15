@@ -110,6 +110,8 @@ class Shop {
     required this.hours,
     required this.mapUrl,
     required this.whatsappNumber,
+    this.creditLimitPaise = 0,
+    this.discountRateBps = 0,
   });
 
   final String name;
@@ -119,6 +121,11 @@ class Shop {
   final String mapUrl;
   final String whatsappNumber;
 
+  /// Server-owned shop rules. Zero means the value was not published, and the
+  /// UI must not invent a limit or a discount.
+  final int creditLimitPaise;
+  final int discountRateBps;
+
   factory Shop.fromMap(Map<String, dynamic> map) => Shop(
         name: map["name"] as String? ?? "Mother India Food Shop",
         phone: map["phone"] as String? ?? "",
@@ -126,6 +133,8 @@ class Shop {
         hours: map["hours"] as String? ?? "",
         mapUrl: map["mapUrl"] as String? ?? "",
         whatsappNumber: map["whatsappNumber"] as String? ?? "",
+        creditLimitPaise: (map["creditLimitPaise"] as num?)?.toInt() ?? 0,
+        discountRateBps: (map["discountRateBps"] as num?)?.toInt() ?? 0,
       );
 
   static const fallback = Shop(

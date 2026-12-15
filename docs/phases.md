@@ -1,6 +1,8 @@
 # Phase Details — Phase 1 Build
 
 Companion to [plan.md](./plan.md) and [feature-map.md](./feature-map.md). Implementation status: [implementation.md](./implementation.md).
+
+**Scope:** These phases define the original Firebase build milestones and product exit demos. Use the demos as acceptance references; unchecked tasks and estimates are not the migration backlog. The [migration draft](./plans/firebase-migration/draft.md) is awaiting owner approval.
 Estimates are dev-days for one developer familiar with the stack. Total: **65 days (~13 weeks)**.
 
 **Critical path:** 0 → 1 → 2 → 3 → 4a → 4b → 5 → 6.

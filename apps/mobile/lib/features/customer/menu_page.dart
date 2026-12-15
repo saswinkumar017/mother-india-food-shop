@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "../../core/auth_service.dart";
 import "../../core/cart.dart";
 import "../../core/content_repository.dart";
 import "../../core/images.dart";
@@ -25,7 +26,10 @@ class _MenuPageState extends ConsumerState<MenuPage> {
 
   Future<List<Object>> _load({bool refresh = false}) async {
     final menu = await contentRepository.menu(refresh: refresh);
-    final prices = await contentRepository.prices(refresh: refresh);
+    final prices = await contentRepository.prices(
+      refresh: refresh,
+      uid: authService.current.value?.uid ?? "",
+    );
     return [menu, prices];
   }
 
@@ -178,10 +182,12 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                       delegate: SliverChildBuilderDelegate(
                         (context, index) {
                           final product = visible[index];
+                          final price = prices[product.id] ?? product.pricePaise;
                           return _ProductCard(
                             product: product,
-                            price: prices[product.id] ?? product.pricePaise,
-                            onTap: () => _openProduct(product, prices[product.id] ?? product.pricePaise),
+                            price: price,
+                            onTap: product.isAvailable ? () => _openProduct(product, price) : null,
+                            onQuickAdd: product.isAvailable ? () => _quickAdd(product, price) : null,
                           );
                         },
                         childCount: visible.length,
@@ -205,6 +211,25 @@ class _MenuPageState extends ConsumerState<MenuPage> {
     if (added == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("${product.name} added to the basket")));
     }
+  }
+
+  /// The small "+" on a product card adds one immediately instead of opening
+  /// the detail sheet, matching what the control looks like.
+  void _quickAdd(Product product, int price) {
+    ref.read(cartProvider.notifier).update((state) {
+      for (final line in state) {
+        if (line.productId == product.id) {
+          return state.map((item) => item.productId == product.id ? item.copyWith(qty: item.qty + 1) : item).toList();
+        }
+      }
+      return [
+        ...state,
+        CartLine(productId: product.id, name: product.name, pricePaise: price, imageUrl: product.imageUrl, qty: 1),
+      ];
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text("${product.name} added to the basket")));
   }
 }
 
@@ -231,54 +256,105 @@ class _CategoryChip extends StatelessWidget {
 }
 
 class _ProductCard extends StatelessWidget {
-  const _ProductCard({required this.product, required this.price, required this.onTap});
+  const _ProductCard({required this.product, required this.price, required this.onTap, required this.onQuickAdd});
 
   final Product product;
   final int price;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final VoidCallback? onQuickAdd;
 
   @override
   Widget build(BuildContext context) {
+    final available = product.isAvailable;
     return ValueListenableBuilder<bool>(
       valueListenable: tamilEnabled,
-      builder: (context, tamil, _) => GestureDetector(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Hero(
-                tag: "product-${product.id}",
-                child: CounterImage(path: product.imageUrl, radius: 18),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              product.label(tamil),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
-            ),
-            const SizedBox(height: 2),
-            Row(
+      builder: (context, tamil, _) {
+        final label = product.label(tamil);
+        return Semantics(
+          button: available,
+          label: "${product.label(tamilEnabled.value)}, ${formatPaise(price)}${available ? "" : ", sold out"}",
+          child: GestureDetector(
+            onTap: onTap,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Text(
-                    formatPaise(price),
-                    style: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 13),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Hero(
+                        tag: "product-${product.id}",
+                        child: CounterImage(path: product.imageUrl, radius: 18),
+                      ),
+                      if (!available)
+                        Container(
+                          decoration: BoxDecoration(
+                            color: maroon.withValues(alpha: 0.45),
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          alignment: Alignment.center,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(999)),
+                            child: const Text("SOLD OUT", style: TextStyle(color: brand, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: const BoxDecoration(color: maroon, shape: BoxShape.circle),
-                  child: const Icon(Icons.add_rounded, color: paper, size: 18),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: available ? ink : muted),
+                ),
+                if (tamil && product.nameTa.isNotEmpty)
+                  Text(
+                    product.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: muted, fontSize: 11.5),
+                  ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        formatPaise(price),
+                        style: TextStyle(color: available ? brand : muted, fontWeight: FontWeight.w700, fontSize: 13),
+                      ),
+                    ),
+                    if (available && onQuickAdd != null)
+                      Semantics(
+                        button: true,
+                        label: "Add $label to the basket",
+                        child: InkResponse(
+                          onTap: onQuickAdd,
+                          radius: 24,
+                          // The visual circle stays compact, but the tap target
+                          // meets the 48 dp Android minimum.
+                          child: SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: Center(
+                              child: Container(
+                                width: 36,
+                                height: 36,
+                                decoration: const BoxDecoration(color: maroon, shape: BoxShape.circle),
+                                child: const Icon(Icons.add_rounded, color: paper, size: 20),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -299,6 +375,7 @@ class _ProductSheetState extends ConsumerState<_ProductSheet> {
   @override
   Widget build(BuildContext context) {
     final product = widget.product;
+    final tamil = tamilEnabled.value;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
@@ -321,7 +398,11 @@ class _ProductSheetState extends ConsumerState<_ProductSheet> {
                   child: Material(
                     color: paper,
                     shape: const CircleBorder(),
-                    child: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+                    child: IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      tooltip: "Close",
+                      icon: const Icon(Icons.close_rounded),
+                    ),
                   ),
                 ),
               ],
@@ -331,9 +412,15 @@ class _ProductSheetState extends ConsumerState<_ProductSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(product.label(true), style: Theme.of(context).textTheme.headlineSmall),
-                  const SizedBox(height: 4),
-                  Text(product.name, style: const TextStyle(color: muted, fontSize: 13)),
+                  Text(product.label(tamil), style: Theme.of(context).textTheme.headlineSmall),
+                  if (tamil && product.nameTa.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(product.name, style: const TextStyle(color: muted, fontSize: 13)),
+                  ],
+                  if (!product.isAvailable) ...[
+                    const SizedBox(height: 8),
+                    const Text("Sold out at the counter", style: TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                  ],
                   const SizedBox(height: 12),
                   Text(product.description, style: const TextStyle(color: muted, fontSize: 13.5, height: 1.5)),
                   const SizedBox(height: 18),
@@ -349,34 +436,36 @@ class _ProductSheetState extends ConsumerState<_ProductSheet> {
                   ),
                   const SizedBox(height: 18),
                   FilledButton(
-                    onPressed: () {
-                      ref.read(cartProvider.notifier).update((state) {
-                        CartLine? existing;
-                        for (final line in state) {
-                          if (line.productId == product.id) {
-                            existing = line;
-                            break;
+                    onPressed: product.isAvailable
+                        ? () {
+                            ref.read(cartProvider.notifier).update((state) {
+                              CartLine? existing;
+                              for (final line in state) {
+                                if (line.productId == product.id) {
+                                  existing = line;
+                                  break;
+                                }
+                              }
+                              if (existing == null) {
+                                return [
+                                  ...state,
+                                  CartLine(
+                                    productId: product.id,
+                                    name: product.name,
+                                    pricePaise: widget.price,
+                                    imageUrl: product.imageUrl,
+                                    qty: _qty,
+                                  ),
+                                ];
+                              }
+                              return state
+                                  .map((line) => line.productId == product.id ? line.copyWith(qty: line.qty + _qty) : line)
+                                  .toList();
+                            });
+                            Navigator.pop(context, true);
                           }
-                        }
-                        if (existing == null) {
-                          return [
-                            ...state,
-                            CartLine(
-                              productId: product.id,
-                              name: product.name,
-                              pricePaise: widget.price,
-                              imageUrl: product.imageUrl,
-                              qty: _qty,
-                            ),
-                          ];
-                        }
-                        return state
-                            .map((line) => line.productId == product.id ? line.copyWith(qty: line.qty + _qty) : line)
-                            .toList();
-                      });
-                      Navigator.pop(context, true);
-                    },
-                    child: Text("Add $_qty · ${formatPaise(widget.price * _qty)}"),
+                        : null,
+                    child: Text(product.isAvailable ? "Add $_qty · ${formatPaise(widget.price * _qty)}" : "Sold out"),
                   ),
                 ],
               ),
@@ -404,9 +493,19 @@ class _Stepper extends StatelessWidget {
       ),
       child: Row(
         children: [
-          IconButton(onPressed: () => onChanged(qty - 1), icon: const Icon(Icons.remove_rounded), iconSize: 18),
+          IconButton(
+            onPressed: () => onChanged(qty - 1),
+            tooltip: "Decrease quantity",
+            icon: const Icon(Icons.remove_rounded),
+            iconSize: 18,
+          ),
           Text("$qty", style: const TextStyle(fontWeight: FontWeight.w700)),
-          IconButton(onPressed: () => onChanged(qty + 1), icon: const Icon(Icons.add_rounded), iconSize: 18),
+          IconButton(
+            onPressed: () => onChanged(qty + 1),
+            tooltip: "Increase quantity",
+            icon: const Icon(Icons.add_rounded),
+            iconSize: 18,
+          ),
         ],
       ),
     );
