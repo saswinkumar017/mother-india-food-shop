@@ -46,9 +46,9 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-The workflow builds a signed APK, prints its SHA-1 in the job log, uploads it
-as an artifact and attaches it to the GitHub release. Release notes live in
-`docs/release-notes.md`; update them for each version.
+The workflow builds a signed APK, verifies its certificate with `apksigner`,
+uploads it as an artifact and attaches it to the GitHub release. Release notes
+live in `docs/release-notes.md`; update them for each version.
 
 ## Download link
 
@@ -59,6 +59,17 @@ https://github.com/saswinkumar017/mother-india-food-shop/releases/latest/downloa
 ```
 
 Keep the asset name `app-release.apk` so that URL stays stable.
+
+## Verify a downloaded APK
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.1.0\apksigner.bat" verify --print-certs app-release.apk
+```
+
+The expected certificate SHA-1 is
+`93:36:9B:08:83:F8:6E:29:9D:EF:58:EC:05:C4:77:3E:EA:14:56:D1`. The first
+published build and its digests are recorded in
+`docs/qa/release-0.1.0-2026-12-15.md`.
 
 ## Local signed build
 
