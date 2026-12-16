@@ -39,7 +39,9 @@ function Probe() {
 
 beforeEach(() => {
   window.localStorage.clear();
+  window.history.replaceState(null, "", "/");
   mocks.listeners.clear();
+  mocks.supabase.auth.signInWithOAuth.mockClear();
   sessionValue = null;
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (String(url).endsWith("/api/v1/me")) {
@@ -78,5 +80,32 @@ describe("Supabase session", () => {
     expect(headers.get("Authorization")).toBe("Bearer token-2");
     expect(headers.has("x-demo-role")).toBe(false);
     expect(headers.has("x-demo-uid")).toBe(false);
+  });
+
+  it("requests Google OAuth against the current browsing origin", async () => {
+    window.history.replaceState(null, "", "/login");
+    render(<SessionProvider><Probe /></SessionProvider>);
+    await waitFor(() => expect(sessionValue).not.toBeNull());
+    await act(async () => {
+      await sessionValue!.signInWithGoogle();
+    });
+    expect(mocks.supabase.auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/account` },
+    });
+  });
+
+  it("strips implicit OAuth tokens from the URL once the session is established", async () => {
+    mocks.supabase.auth.getSession.mockResolvedValueOnce({ data: { session: fakeSession } });
+    window.history.replaceState(
+      null,
+      "",
+      "/account?from=oauth#access_token=secret-token&refresh_token=refresh-token&token_type=bearer",
+    );
+    render(<SessionProvider><Probe /></SessionProvider>);
+    await waitFor(() => expect(screen.getByTestId("role").textContent).toBe("admin"));
+    expect(window.location.hash).toBe("");
+    expect(window.location.pathname).toBe("/account");
+    expect(window.location.search).toBe("?from=oauth");
   });
 });

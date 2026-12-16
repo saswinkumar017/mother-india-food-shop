@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExte
 import type { Session as SupabaseSession } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase";
 import { API_BASE_URL } from "@/lib/api-config";
+import { accountRedirectUrl, clearAuthFragment } from "@/lib/auth-url";
 
 export type SessionRole = "guest" | "regular" | "admin";
 
@@ -107,6 +108,9 @@ async function applySupabaseSession(session: SupabaseSession | null) {
     publish(signedOutState());
     return;
   }
+  // The implicit OAuth callback carries the session in the URL fragment; once
+  // Supabase has restored the session, remove the tokens from browser history.
+  clearAuthFragment();
   const metadata = user.user_metadata ?? {};
   const fallbackName = typeof metadata.name === "string" && metadata.name
     ? metadata.name
@@ -217,7 +221,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     if (!supabase) throw new Error("google_signin_not_configured");
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/account` },
+      options: { redirectTo: accountRedirectUrl(window.location.origin) },
     });
     if (error) throw error;
   }, []);

@@ -9,6 +9,7 @@ import { FloatingOrder } from "@/components/floating-order";
 import { SessionProvider } from "@/components/session-provider";
 import { OfflineBanner } from "@/components/offline-banner";
 import { getCampaignContent, getShopContent } from "@/lib/public-content";
+import { getSiteUrl } from "@/lib/site-url";
 import "../globals.css";
 import "@/components/site-chrome.css";
 
@@ -23,8 +24,11 @@ const tamil = Noto_Sans_Tamil({ variable: "--font-tamil", subsets: ["tamil"], di
 // lettering), loaded site-wide only for the shared header/footer wordmarks.
 const baloo = Baloo_Thambi_2({ variable: "--font-baloo", subsets: ["tamil", "latin"], display: "swap", weight: ["500", "600", "700", "800"] });
 
+const siteUrl = getSiteUrl();
+const socialImage = siteUrl ? new URL("/images/hero-festive-sweets.jpg", siteUrl).toString() : undefined;
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: siteUrl,
   title: { default: "Mother India Food Shop", template: "%s · Mother India Food Shop" },
   description: "Fresh halwa, mysore pak, murukku and bakery sweets. A privilege card for our regulars.",
   applicationName: "Mother India Food Shop",
@@ -34,7 +38,7 @@ export const metadata: Metadata = {
     title: "Mother India Food Shop",
     description: "Made fresh at the counter. Preorder, collect, and settle monthly with your privilege card.",
     type: "website",
-    images: ["/images/hero-festive-sweets.jpg"],
+    ...(socialImage ? { images: [socialImage] } : {}),
   },
 };
 

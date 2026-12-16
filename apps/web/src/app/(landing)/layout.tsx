@@ -4,9 +4,13 @@ import { BrandHeader } from "@/components/brand-header";
 import { SessionProvider } from "@/components/session-provider";
 import { LandingFooter } from "./landing-footer";
 import { LandingSprite } from "./landing-sprite";
+import { getSiteUrl } from "@/lib/site-url";
+
+const siteUrl = getSiteUrl();
+const socialImage = siteUrl ? new URL("/images/banquet.webp", siteUrl).toString() : undefined;
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: siteUrl,
   title: "Mother India Food Shop · Woraiyur, Trichy",
   description:
     "Traditional sweets, crunchy savouries and chilled rose milk from our shop in Nawab Garden, Trichy.",
@@ -18,7 +22,7 @@ export const metadata: Metadata = {
     description:
       "Traditional sweets, crunchy savouries and chilled rose milk from our shop in Nawab Garden, Trichy.",
     type: "website",
-    images: ["/images/banquet.webp"],
+    ...(socialImage ? { images: [socialImage] } : {}),
   },
 };
 
