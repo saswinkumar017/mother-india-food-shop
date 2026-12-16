@@ -12,8 +12,6 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@astryxdesign/core": "0.7.17-canary.g4493a3c",
-    "@astryxdesign/theme-neutral": "0.7.17-canary.g4493a3c",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@serwist/next": "^9.6.0",
