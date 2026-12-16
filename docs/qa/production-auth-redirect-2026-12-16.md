@@ -58,9 +58,11 @@ Completing Google sign-in on the Vercel production site landed on
   behaviour.
 - Updated `apps/web/.env.example` comments so `http://localhost:3000` is clearly development-only.
 
-## Pending owner action (external configuration)
+## Owner action (initially pending)
 
-Supabase and Vercel settings were not changed from this environment.
+**Update (2026-12-16):** after the owner signed in to the Supabase dashboard, the Supabase settings
+below were applied and production sign-in was verified — see Resolution. Vercel Production
+`NEXT_PUBLIC_SITE_URL` was also added and production metadata is now correct.
 
 ### 1. Supabase Auth URL Configuration
 
@@ -118,3 +120,53 @@ URL-fragment cleanup after session establishment. Reasons:
 
 Revisit PKCE after the external settings are fixed and sign-in is verified on production, preview
 and mobile; migrate only with a tested `/auth/callback` code exchange and allowlist updates.
+
+## Resolution — applied and verified (2026-12-16)
+
+### Direct Supabase dashboard evidence
+
+After owner sign-in, Authentication → URL Configuration showed:
+
+- **Site URL:** `http://localhost:3000`
+- **Redirect URLs (5):** `http://localhost:3000/**`, `https://localhost:3000/**`,
+  `http://127.0.0.1:3000/**`, `https://mother-india-food-shop.vercel.app/**`,
+  `com.motherindia.foodshop.mobile://auth/callback`
+
+This confirmed the cause directly: the live production host `motherindiafoodshop.vercel.app` was
+not allowlisted (only the 404 hyphenated host was), so OAuth fell back to the localhost Site URL.
+
+### Supabase settings applied
+
+- **Site URL** → `https://motherindiafoodshop.vercel.app` (saved; dashboard confirmed).
+- **Redirect URLs** → preserved all 5 existing entries and added:
+  - `https://motherindiafoodshop.vercel.app/account`
+  - `https://mother-india-food-shop-*-saswinkumar017s-projects.vercel.app/**`
+- Dashboard shows **Total URLs: 7**, mobile callback still present. The existing
+  `http://localhost:3000/**` already covers local development `/account`.
+
+### Vercel configuration observed
+
+- The owner added `NEXT_PUBLIC_SITE_URL` in Vercel (shown for Production and Preview).
+- Live production metadata now resolves correctly: `/` emits
+  `og:image` / `twitter:image` = `https://motherindiafoodshop.vercel.app/images/banquet.webp`,
+  `/account` emits `https://motherindiafoodshop.vercel.app/images/hero-festive-sweets.jpg`, with
+  zero `localhost:3000` references.
+- Recommendation: scope `NEXT_PUBLIC_SITE_URL` to Production only (or clear the Preview value) so
+  preview builds derive their own origin from `VERCEL_URL` under `site-url.ts`; auth
+  `redirectTo` already uses the current preview origin.
+
+### End-to-end production verification
+
+- Live `https://motherindiafoodshop.vercel.app/login` → Continue with Google → owner account →
+  landed on `https://motherindiafoodshop.vercel.app/account`.
+- Account page loaded with the owner session (privilege card, regular status, outstanding
+  balance and ledger visible); URL hash fragment was empty after load.
+- Branch `fix/production-auth-site-url` (`388d8e3`) remains pushed; `master` still points at
+  `e259280`.
+
+### Still unverified
+
+- Preview end-to-end sign-in: the Vercel preview alias matches the new Supabase wildcard but is
+  behind Vercel Deployment Protection (unauthenticated requests get 302 to Vercel SSO).
+- Mobile Google sign-in on a device: callback entry is preserved and previously accepted by the
+  authorize endpoint, but not re-run on device after these settings changes.
