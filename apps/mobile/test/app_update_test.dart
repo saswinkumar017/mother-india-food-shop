@@ -201,6 +201,25 @@ void main() {
       expect(controller.notice, contains("Install prompt opened"));
     });
 
+    test("continues automatically after returning from install settings with permission granted", () async {
+      final installer = _FakeInstaller(allowed: false);
+      final controller = AppUpdateController(installer: installer, fetchLatest: () async => _latest);
+      await controller.check();
+      await controller.update();
+      expect(controller.waitingForPermission, isTrue);
+      expect(installer.downloads, 0);
+
+      await controller.onAppResumed();
+      expect(installer.downloads, 0);
+      expect(controller.waitingForPermission, isTrue);
+
+      installer.allowed = true;
+      await controller.onAppResumed();
+      expect(controller.waitingForPermission, isFalse);
+      expect(installer.downloads, 1);
+      expect(controller.notice, contains("Install prompt opened"));
+    });
+
     test("offers the browser download when the in-app update fails", () async {
       final installer = _FakeInstaller(failDownload: true);
       final opened = <Uri>[];
@@ -413,6 +432,56 @@ void main() {
       expect(body["appDownloadUrl"], _shopSettings["appDownloadUrl"]);
       expect(body["defaultTheme"], _shopSettings["defaultTheme"]);
       expect(find.text("Settings saved."), findsOneWidget);
+    });
+
+    testWidgets("admin Shop settings previews customer-facing details and flags placeholders", (tester) async {
+      final placeholderSettings = <String, dynamic>{
+        ..._shopSettings,
+        "phone": "+91 431 000 0000",
+        "whatsappNumber": "914310000000",
+      };
+      final requests = <RequestOptions>[];
+      apiClient.dio.httpClientAdapter = _StubAdapter((options) async {
+        requests.add(options);
+        if (options.path == "/admin/settings" && options.method == "GET") {
+          return _json(placeholderSettings);
+        }
+        return _json({});
+      });
+      final controller = AppUpdateController(
+        installer: _FakeInstaller(installed: const AppVersionInfo(versionName: "0.2.0", versionCode: 2)),
+        fetchLatest: () async => _latest,
+      );
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(MaterialApp(
+        theme: appTheme,
+        home: Scaffold(body: AdminSettingsPage(updateController: controller)),
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey("settings-preview")),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump();
+
+      expect(find.text("What customers see"), findsOneWidget);
+      expect(find.text("Placeholder — replace it"), findsNWidgets(2));
+      expect(find.textContaining("The Call button is hidden on Visit"), findsOneWidget);
+      expect(find.textContaining("The WhatsApp button is hidden on Visit"), findsOneWidget);
+      expect(find.text("UPI payment is offered on preorders."), findsOneWidget);
+
+      // Saving the placeholder number is blocked with a clear message.
+      await tester.ensureVisible(find.byKey(const ValueKey("save-settings")));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey("save-settings")));
+      await tester.pump();
+      expect(find.text("Replace the placeholder with the real shop phone number."), findsOneWidget);
+      expect(find.text("Replace the placeholder with the real WhatsApp number."), findsOneWidget);
+      expect(requests.where((request) => request.method == "PATCH"), isEmpty);
     });
 
     testWidgets("admin Shop settings validates required fields and UPI ID before saving", (tester) async {

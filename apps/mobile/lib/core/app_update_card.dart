@@ -19,7 +19,7 @@ class AppUpdateCard extends StatefulWidget {
   State<AppUpdateCard> createState() => _AppUpdateCardState();
 }
 
-class _AppUpdateCardState extends State<AppUpdateCard> {
+class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserver {
   AppUpdateController? _owned;
 
   AppUpdateController get _controller => widget.controller ?? _owned!;
@@ -27,6 +27,7 @@ class _AppUpdateCardState extends State<AppUpdateCard> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (widget.controller == null) _owned = AppUpdateController();
     if (widget.autoCheck && _controller.phase == AppUpdatePhase.idle) {
       unawaited(_controller.check());
@@ -34,7 +35,15 @@ class _AppUpdateCardState extends State<AppUpdateCard> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_controller.onAppResumed());
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _owned?.dispose();
     super.dispose();
   }

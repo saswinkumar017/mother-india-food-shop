@@ -1,4 +1,5 @@
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 import "package:url_launcher/url_launcher.dart";
 
 import "../../core/contact.dart";
@@ -18,13 +19,34 @@ class VisitPage extends StatefulWidget {
 class _VisitPageState extends State<VisitPage> {
   late Future<Shop> _shop = contentRepository.shop();
 
-  Future<void> _open(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null) return;
+  Future<void> _open(Uri uri) async {
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Could not open $url")));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Could not open $uri")));
     }
+  }
+
+  Future<void> _copy(String value, String label) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("$label copied.")));
+  }
+
+  /// Uses the owner's map link when it is a real web URL, otherwise searches
+  /// the published shop address so directions still work when the link is
+  /// empty or malformed.
+  Uri? _directionsUri(Shop shop, String address) {
+    Uri? webUri(String raw) {
+      final uri = Uri.tryParse(raw.trim());
+      if (uri == null || uri.host.isEmpty) return null;
+      if (uri.scheme != "https" && uri.scheme != "http") return null;
+      return uri;
+    }
+
+    final configured = webUri(shop.mapUrl);
+    if (configured != null) return configured;
+    if (address.isEmpty) return null;
+    return Uri.parse("https://www.google.com/maps/search/?api=1&query=${Uri.encodeQueryComponent("${shop.name}, $address")}");
   }
 
   @override
@@ -33,9 +55,18 @@ class _VisitPageState extends State<VisitPage> {
       future: _shop,
       builder: (context, snapshot) {
         final shop = snapshot.data ?? Shop.fallback;
-        final phoneIsReal = !isPlaceholderPhone(shop.phone);
         final scheme = Theme.of(context).colorScheme;
         final onHero = readableTextOn(scheme.primary, preferred: scheme.onSurface);
+        final phoneDigits = shopPhoneDialDigits(shop.phone);
+        final hoursText = shop.hours.trim().isEmpty ? "Daily, 8:00 AM – 9:00 PM" : shop.hours.trim();
+        final openStatus = shopOpenStatus(hoursText);
+        final rawAddress = shop.address.trim();
+        final hasAddress = rawAddress.isNotEmpty && !rawAddress.toLowerCase().contains("to be confirmed");
+        final addressText = hasAddress ? rawAddress : "Ask the counter for the exact address.";
+        final directions = _directionsUri(shop, hasAddress ? rawAddress : "");
+        final upiId = shop.upiId.trim();
+        final hasUpi = isValidUpiId(upiId);
+
         return Scaffold(
           body: RefreshIndicator(
             color: surfaceAccent(context),
@@ -72,22 +103,34 @@ class _VisitPageState extends State<VisitPage> {
                           children: [
                             _InfoRow(
                               icon: Icons.schedule_rounded,
-                              label: "Open today",
-                              value: shop.hours.isEmpty ? "Daily, 8:00 AM – 9:00 PM" : shop.hours,
+                              label: "Hours",
+                              value: hoursText,
                               accent: leaf,
+                              badge: openStatus == null ? null : _OpenBadge(status: openStatus),
                             ),
                             const Divider(height: 26),
                             _InfoRow(
                               icon: Icons.place_outlined,
                               label: "Address",
-                              value: shop.address.isEmpty ? "Ask the counter for the exact address." : shop.address,
+                              value: addressText,
                               accent: scheme.primary,
+                              trailing: hasAddress
+                                  ? IconButton(
+                                      key: const Key("copy-address"),
+                                      tooltip: "Copy address",
+                                      onPressed: () => _copy(rawAddress, "Address"),
+                                      icon: const Icon(Icons.copy_rounded, size: 18),
+                                      color: scheme.primary,
+                                      visualDensity: VisualDensity.compact,
+                                    )
+                                  : null,
                             ),
                             const Divider(height: 26),
                             _InfoRow(
                               icon: Icons.call_outlined,
                               label: "Phone",
-                              value: shop.phone.isEmpty ? "Not published yet" : shop.phone,
+                              value: phoneDigits == null ? "Not published yet" : shop.phone.trim(),
+                              valueColor: phoneDigits == null ? muted : ink,
                               // This info card is cream paper, so the phone icon
                               // uses the dark campaign primary, not the gold accent.
                               accent: scheme.primary,
@@ -96,30 +139,35 @@ class _VisitPageState extends State<VisitPage> {
                         ),
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton.icon(
-                              onPressed: phoneIsReal ? () => _open("tel:${shop.phone.replaceAll(RegExp(r"[^\d+]"), "")}") : null,
-                              style: surfaceFilledButtonStyle(context),
-                              icon: const Icon(Icons.call_rounded, size: 18),
-                              label: const Text("Call the shop"),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () => _open(shop.mapUrl),
-                              style: surfaceOutlinedButtonStyle(context),
-                              icon: const Icon(Icons.map_outlined, size: 18),
-                              label: const Text("Open map"),
-                            ),
-                          ),
-                        ],
+                    if (phoneDigits != null || directions != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                        child: Row(
+                          children: [
+                            if (phoneDigits != null)
+                              Expanded(
+                                child: FilledButton.icon(
+                                  key: const Key("call-shop"),
+                                  onPressed: () => _open(Uri.parse("tel:$phoneDigits")),
+                                  style: surfaceFilledButtonStyle(context),
+                                  icon: const Icon(Icons.call_rounded, size: 18),
+                                  label: const Text("Call the shop"),
+                                ),
+                              ),
+                            if (phoneDigits != null && directions != null) const SizedBox(width: 10),
+                            if (directions != null)
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  key: const Key("open-directions"),
+                                  onPressed: () => _open(directions),
+                                  style: surfaceOutlinedButtonStyle(context),
+                                  icon: const Icon(Icons.directions_outlined, size: 18),
+                                  label: const Text("Get directions"),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
                     if (whatsappTargetDigits(shop.whatsappNumber) != null)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
@@ -133,7 +181,10 @@ class _VisitPageState extends State<VisitPage> {
                     const SizedBox(height: 26),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Text("At the counter", style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
+                      child: Text(
+                        "At the counter",
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface),
+                      ),
                     ),
                     const SizedBox(height: 10),
                     Padding(
@@ -151,6 +202,29 @@ class _VisitPageState extends State<VisitPage> {
                             title: "Festival preorders",
                             body: "Sweets and savouries are made to order during Deepavali, Pongal and family functions.",
                           ),
+                          if (hasUpi) ...[
+                            const SizedBox(height: 10),
+                            _Note(
+                              icon: Icons.qr_code_2_rounded,
+                              title: "UPI payment accepted",
+                              body: "Pay from any UPI app at the counter: $upiId",
+                              action: Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton.icon(
+                                  key: const Key("copy-upi"),
+                                  onPressed: () => _copy(upiId, "UPI ID"),
+                                  icon: const Icon(Icons.copy_rounded, size: 15),
+                                  label: const Text("Copy UPI ID"),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: scheme.primary,
+                                    padding: EdgeInsets.zero,
+                                    visualDensity: VisualDensity.compact,
+                                    textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -171,6 +245,33 @@ class _VisitPageState extends State<VisitPage> {
           ),
         );
       },
+    );
+  }
+}
+
+class _OpenBadge extends StatelessWidget {
+  const _OpenBadge({required this.status});
+
+  final ShopOpenStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = status.isOpen ? leaf : brand;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(status.isOpen ? Icons.check_circle_rounded : Icons.schedule_rounded, size: 13, color: color),
+          const SizedBox(width: 4),
+          Text(status.label, style: TextStyle(color: color, fontSize: 11.5, fontWeight: FontWeight.w700)),
+        ],
+      ),
     );
   }
 }
@@ -215,12 +316,23 @@ class _Shopfront extends StatelessWidget {
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.icon, required this.label, required this.value, required this.accent});
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.accent,
+    this.badge,
+    this.trailing,
+    this.valueColor,
+  });
 
   final IconData icon;
   final String label;
   final String value;
   final Color accent;
+  final Widget? badge;
+  final Widget? trailing;
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
@@ -239,22 +351,25 @@ class _InfoRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label.toUpperCase(), style: const TextStyle(color: muted, fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+              if (badge != null) ...[const SizedBox(height: 5), badge!],
               const SizedBox(height: 3),
-              Text(value, style: const TextStyle(color: ink, fontSize: 14, height: 1.4, fontWeight: FontWeight.w500)),
+              Text(value, style: TextStyle(color: valueColor ?? ink, fontSize: 14, height: 1.4, fontWeight: FontWeight.w500)),
             ],
           ),
         ),
+        if (trailing != null) ...[const SizedBox(width: 6), trailing!],
       ],
     );
   }
 }
 
 class _Note extends StatelessWidget {
-  const _Note({required this.icon, required this.title, required this.body});
+  const _Note({required this.icon, required this.title, required this.body, this.action});
 
   final IconData icon;
   final String title;
   final String body;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -277,6 +392,7 @@ class _Note extends StatelessWidget {
                 Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
                 const SizedBox(height: 3),
                 Text(body, style: const TextStyle(color: muted, fontSize: 12, height: 1.45)),
+                if (action != null) ...[const SizedBox(height: 6), action!],
               ],
             ),
           ),

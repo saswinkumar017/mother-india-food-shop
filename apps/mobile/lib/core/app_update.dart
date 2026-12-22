@@ -1,4 +1,4 @@
-import "dart:io" show Platform;
+import "dart:io" show Directory, File, Platform;
 
 import "package:dio/dio.dart";
 import "package:flutter/foundation.dart";
@@ -106,21 +106,54 @@ class AndroidAppUpdateInstaller implements AppUpdateInstaller {
     if (dir == null || dir.isEmpty) {
       throw StateError("Update directory unavailable");
     }
+    final directory = Directory(dir);
+    if (!directory.existsSync()) directory.createSync(recursive: true);
+    // Keep cache usage bounded: the updates folder only ever holds the APK
+    // currently being downloaded and installed.
+    for (final entity in directory.listSync()) {
+      if (entity is File) {
+        try {
+          entity.deleteSync();
+        } catch (_) {
+          // A stale file held open by another process can be retried next time.
+        }
+      }
+    }
     final path = "$dir/mother-india-${latest.versionCode}.apk";
+    final partPath = "$path.part";
     final dio = _dio ?? Dio();
     await dio.download(
       latest.apkUrl.toString(),
-      path,
+      partPath,
       deleteOnError: true,
       options: Options(
         followRedirects: true,
         connectTimeout: const Duration(seconds: 20),
         receiveTimeout: const Duration(minutes: 10),
+        headers: const {"User-Agent": "MotherIndiaFoodShop-Android"},
       ),
       onReceiveProgress: (received, total) {
         onProgress(total > 0 ? (received / total).clamp(0.0, 1.0) : null);
       },
     );
+    final part = File(partPath);
+    if (!part.existsSync() || part.lengthSync() < 1024) {
+      throw StateError("Downloaded update file is empty");
+    }
+    // Quick sanity check that GitHub answered with an APK (ZIP) and not an
+    // error page, before handing it to the package installer.
+    final handle = part.openSync();
+    try {
+      final header = handle.readSync(4);
+      if (header.length < 4 || header[0] != 0x50 || header[1] != 0x4B) {
+        throw StateError("Downloaded file is not an APK");
+      }
+    } finally {
+      handle.closeSync();
+    }
+    final target = File(path);
+    if (target.existsSync()) target.deleteSync();
+    part.renameSync(path);
     final opened = await _channel.invokeMethod<bool>("installApk", {"path": path});
     if (opened != true) {
       throw StateError("Install prompt unavailable");
@@ -183,8 +216,10 @@ class AppUpdateController extends ChangeNotifier {
   String? errorMessage;
 
   bool _disposed = false;
+  bool _waitingForPermission = false;
   int _generation = 0;
 
+  bool get waitingForPermission => _waitingForPermission;
   bool get isChecking => phase == AppUpdatePhase.checking;
   bool get upToDate => phase == AppUpdatePhase.upToDate;
   bool get updateAvailable => phase == AppUpdatePhase.updateAvailable;
@@ -209,6 +244,7 @@ class AppUpdateController extends ChangeNotifier {
     errorMessage = null;
     notice = null;
     canOpenDownloadPage = false;
+    _waitingForPermission = false;
     _notify();
     try {
       final installedVersion = await _installer.installedVersion();
@@ -245,16 +281,24 @@ class AppUpdateController extends ChangeNotifier {
     try {
       final allowed = await _installer.canInstallPackages();
       if (!allowed) {
-        await _installer.openInstallPermissionSettings();
-        notice = "Allow installs from Mother India in the phone settings, then tap Update now again.";
+        _waitingForPermission = true;
+        try {
+          await _installer.openInstallPermissionSettings();
+          notice = "Allow installs from Mother India in the phone settings, then come back to continue.";
+        } catch (_) {
+          _waitingForPermission = false;
+          notice = "Open phone Settings > Apps > Mother India > Install unknown apps, allow it, then tap Update now again.";
+        }
         return;
       }
+      _waitingForPermission = false;
       await _installer.downloadAndInstall(target, (value) {
         progress = value;
         _notify();
       });
       notice = "Install prompt opened. Follow the phone's steps to finish updating.";
     } catch (_) {
+      _waitingForPermission = false;
       notice = "Couldn't start the update automatically. Download it in your browser instead.";
       canOpenDownloadPage = true;
     } finally {
@@ -262,6 +306,21 @@ class AppUpdateController extends ChangeNotifier {
       progress = null;
       _notify();
     }
+  }
+
+  /// Continues an update that paused at the system "Install unknown apps"
+  /// screen, as soon as the owner returns with permission granted.
+  Future<void> onAppResumed() async {
+    if (!_waitingForPermission || updating || _disposed || phase != AppUpdatePhase.updateAvailable) return;
+    bool allowed;
+    try {
+      allowed = await _installer.canInstallPackages();
+    } catch (_) {
+      return;
+    }
+    if (_disposed || !allowed) return;
+    _waitingForPermission = false;
+    await update();
   }
 
   /// Browser fallback for the APK download when the in-app install path fails.

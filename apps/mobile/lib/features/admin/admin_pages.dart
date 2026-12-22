@@ -2922,6 +2922,135 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
 
   String? _required(String? value, String message) => (value ?? "").trim().isEmpty ? message : null;
 
+  String? _validatePhone(String? value) {
+    final phone = (value ?? "").trim();
+    if (phone.isEmpty) return "Enter the phone number.";
+    if (isPlaceholderPhone(phone)) return "Replace the placeholder with the real shop phone number.";
+    if (!isValidShopPhone(phone)) return "Enter a 10-digit number, like +91 98765 43210.";
+    return null;
+  }
+
+  String? _validateWhatsapp(String? value) {
+    final number = (value ?? "").trim();
+    if (number.isEmpty) return "Enter the WhatsApp number.";
+    if (isPlaceholderPhone(number)) return "Replace the placeholder with the real WhatsApp number.";
+    if (!isValidShopWhatsapp(number)) return "Enter a 10-digit number, like +91 98765 43210.";
+    return null;
+  }
+
+  /// Live preview of the customer-facing details edited above, including the
+  /// same placeholder guards the Visit page uses.
+  Widget _customerPreview() {
+    final name = _name.text.trim();
+    final phone = _phone.text.trim();
+    final whatsapp = _whatsapp.text.trim();
+    final address = _address.text.trim();
+    final hours = _hours.text.trim();
+    final upiId = _upiId.text.trim();
+    final phoneReady = isValidShopPhone(phone);
+    final whatsappReady = whatsappDialDigits(whatsapp) != null;
+    final addressReady = address.isNotEmpty && !address.toLowerCase().contains("to be confirmed");
+    final openStatus = shopOpenStatus(hours);
+    final upiReady = isValidUpiId(upiId);
+
+    String contactValue(String value, bool ready) {
+      if (ready) return value;
+      if (value.isEmpty) return "Not set";
+      return "Placeholder — replace it";
+    }
+
+    return Container(
+      key: const ValueKey("settings-preview"),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      decoration: BoxDecoration(
+        color: paper,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(color: leaf.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(11)),
+                child: const Icon(Icons.visibility_outlined, size: 18, color: leaf),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text("What customers see", style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w700, height: 1.2)),
+                    const SizedBox(height: 2),
+                    Text("Live preview of the Visit page and preorder payment.",
+                        style: const TextStyle(color: muted, fontSize: 11.5, height: 1.35)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _SettingsPreviewRow(
+            icon: Icons.storefront_rounded,
+            label: "Shop name",
+            value: name.isEmpty ? "Not set" : name,
+            note: name.isEmpty ? "Shown in the app header and UPI payee name." : "Used on the app header and as the UPI payee name.",
+            warning: name.isEmpty,
+          ),
+          _SettingsPreviewRow(
+            icon: Icons.schedule_rounded,
+            label: "Hours",
+            value: hours.isEmpty ? "Not set" : hours,
+            note: openStatus?.label ?? "Add a daily range like Daily, 8:00 AM - 9:00 PM to show Open now or Closed now on Visit.",
+            noteColor: openStatus == null ? muted : (openStatus.isOpen ? leaf : brand),
+            warning: hours.isEmpty,
+          ),
+          _SettingsPreviewRow(
+            icon: Icons.call_outlined,
+            label: "Phone",
+            value: contactValue(phone, phoneReady),
+            note: phoneReady
+                ? "Call the shop is shown on Visit."
+                : "The Call button is hidden on Visit until a real number is saved.",
+            warning: !phoneReady,
+          ),
+          _SettingsPreviewRow(
+            icon: Icons.chat_outlined,
+            label: "WhatsApp",
+            value: contactValue(whatsapp, whatsappReady),
+            note: whatsappReady
+                ? "Message on WhatsApp is shown on Visit."
+                : "The WhatsApp button is hidden on Visit.",
+            warning: !whatsappReady,
+          ),
+          _SettingsPreviewRow(
+            icon: Icons.place_outlined,
+            label: "Address",
+            value: addressReady ? address : (address.isEmpty ? "Not set" : "Shop address to be confirmed"),
+            note: addressReady
+                ? "Shown on Visit with a copy button and directions."
+                : "Visit asks customers to check at the counter for the address.",
+            warning: !addressReady,
+          ),
+          _SettingsPreviewRow(
+            icon: Icons.qr_code_2_rounded,
+            label: "UPI ID",
+            value: upiId.isEmpty ? "Not set" : upiId,
+            note: upiReady
+                ? "UPI payment is offered on preorders."
+                : "The UPI payment option is hidden on preorders.",
+            warning: upiId.isNotEmpty && !upiReady,
+            last: true,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _field({
     required Key key,
     required TextEditingController controller,
@@ -3023,11 +3152,11 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                         controller: _phone,
                         label: "Phone number",
                         hint: "+91 98765 43210",
-                        helper: "Shown on the Visit page with a tap-to-call button.",
+                        helper: "Shown on the Visit page with a tap-to-call button. Use 10 digits or +91.",
                         icon: Icons.call_outlined,
                         keyboardType: TextInputType.phone,
                         autocorrect: false,
-                        validator: (value) => _required(value, "Enter the phone number."),
+                        validator: _validatePhone,
                       ),
                       const SizedBox(height: 14),
                       _field(
@@ -3035,11 +3164,11 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                         controller: _whatsapp,
                         label: "WhatsApp number",
                         hint: "+91 98765 43210",
-                        helper: "Customers message this number to order on WhatsApp.",
+                        helper: "Customers message this number to order on WhatsApp. Use 10 digits or +91.",
                         icon: Icons.chat_outlined,
                         keyboardType: TextInputType.phone,
                         autocorrect: false,
-                        validator: (value) => _required(value, "Enter the WhatsApp number."),
+                        validator: _validateWhatsapp,
                       ),
                     ],
                   ),
@@ -3054,7 +3183,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                         controller: _address,
                         label: "Address",
                         hint: "Street, area, city, PIN",
-                        helper: "Shown on the Visit page and site footer.",
+                        helper: "Shown on Visit with a copy button and directions. Also used in the site footer.",
                         icon: Icons.place_outlined,
                         keyboardType: TextInputType.streetAddress,
                         textCapitalization: TextCapitalization.words,
@@ -3068,7 +3197,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                         controller: _hours,
                         label: "Opening hours",
                         hint: "Daily, 8:00 AM - 9:00 PM",
-                        helper: "Shown on the home screen and Visit page.",
+                        helper: "Use a daily range like Daily, 8:00 AM - 9:00 PM to show Open now or Closed now on Visit.",
                         icon: Icons.schedule_outlined,
                         validator: (value) => _required(value, "Enter the opening hours."),
                       ),
@@ -3090,6 +3219,11 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                         },
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 14),
+                  ListenableBuilder(
+                    listenable: Listenable.merge([_name, _phone, _address, _hours, _whatsapp, _upiId]),
+                    builder: (context, _) => _customerPreview(),
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 14),
@@ -3168,6 +3302,68 @@ class _SettingsSection extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingsPreviewRow extends StatelessWidget {
+  const _SettingsPreviewRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.note,
+    this.noteColor,
+    this.warning = false,
+    this.last = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String note;
+  final Color? noteColor;
+  final bool warning;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final danger = surfaceError(context);
+    final noteTint = warning ? danger : (noteColor ?? muted);
+    return Padding(
+      padding: EdgeInsets.only(bottom: last ? 0 : 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(icon, size: 16, color: warning ? danger : Theme.of(context).colorScheme.primary),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label.toUpperCase(),
+                  style: const TextStyle(color: muted, fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 1.1),
+                ),
+                const SizedBox(height: 2),
+                Text(value, style: const TextStyle(color: ink, fontSize: 13, fontWeight: FontWeight.w600, height: 1.35)),
+                const SizedBox(height: 2),
+                Text(
+                  note,
+                  style: TextStyle(
+                    color: noteTint,
+                    fontSize: 11.5,
+                    height: 1.35,
+                    fontWeight: warning ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
