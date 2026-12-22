@@ -10,10 +10,11 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 - The Visit page shows Open now / Closed now for daily hours, hides the Call
   button when no real phone is published, adds Copy address and Copy UPI ID,
   and falls back to an address map search when no map link is usable.
-- In-app updates are more reliable: the download is verified as an APK, old
-  download files are cleared, the install prompt keeps its file grant on OEM
-  package installers, and the update continues automatically when returning
-  from the "Install unknown apps" setting.
+- In-app updates now use Android's PackageInstaller session: one system update
+  prompt, no "Open with" chooser, and the app is replaced in place so the
+  Firebase session, orders and preferences stay on the phone. The download is
+  verified as an APK, old download files are cleared, and the update continues
+  automatically after the "Install unknown apps" setting.
 - Google Sign-In works in the release-signed Android app again.
 - A shopfront landing page for signed-out visitors; the app opens only after
   Firebase authentication.

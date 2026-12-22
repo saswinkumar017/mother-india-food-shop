@@ -174,6 +174,19 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
           ? "Version ${latest.versionName} is ready to install."
           : "You have version ${installed.versionName}. Version ${latest.versionName} is ready to install.",
       children: [
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            const Icon(Icons.verified_user_outlined, size: 14, color: leaf),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Text(
+                "Updates in place — you stay signed in.",
+                style: TextStyle(color: leaf, fontSize: 11.5, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
         if (updating) ...[
           const SizedBox(height: 12),
           ClipRRect(
