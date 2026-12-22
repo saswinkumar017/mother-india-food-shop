@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  google_sign_in looks up default_web_client_id by name at runtime, so the
+  release resource shrinker would otherwise strip it. Without the web client
+  ID, release builds cannot request a Google ID token for Firebase sign-in.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/default_web_client_id" />

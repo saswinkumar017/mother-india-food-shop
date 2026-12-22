@@ -4,6 +4,7 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 
 ## What's in this release
 
+- Google Sign-In works in the release-signed Android app again.
 - A shopfront landing page for signed-out visitors; the app opens only after
   Firebase authentication.
 - Email/password sign-up, sign-in, password reset and Google Sign-In.

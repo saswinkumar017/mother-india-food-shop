@@ -85,6 +85,16 @@ jobs:
           "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk
           echo "Signed with the release keystore."
 
+      - name: Verify Google Sign-In resource
+        working-directory: apps/mobile
+        run: |
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          if ! "$AAPT2" dump resources build/app/outputs/flutter-apk/app-release.apk | grep -q 'string/default_web_client_id'; then
+            echo "Release APK is missing default_web_client_id; Google Sign-In would fail." >&2
+            exit 1
+          fi
+          echo "Google Sign-In web client ID is present in the release APK."
+
       - uses: actions/upload-artifact@v4
         with:
           name: mother-india-release-apk

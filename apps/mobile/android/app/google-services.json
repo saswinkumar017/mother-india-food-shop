@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "267283807316-nglpo073v0bckq0d6t3lbhchelg1si0m.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.motherindia.foodshop.mother_india_mobile",
+            "certificate_hash": "93369b0883f86e299def58ec05c4773eea1456d1"
+          }
+        },
+        {
           "client_id": "267283807316-phuc7if3bmd74q6e1qbfleghp0o2tqdc.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {

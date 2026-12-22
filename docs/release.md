@@ -25,6 +25,11 @@ Pushing a tag such as `v0.1.0` publishes a GitHub release with the signed APK.
    keytool -list -v -keystore apps/mobile/android/app/release.keystore -alias mother-india
    ```
 
+   Release builds also shrink unused resources. `res/raw/keep.xml` keeps the
+   `default_web_client_id` string generated from `google-services.json`, because
+   `google_sign_in` reads that resource by name at runtime. The release workflow
+   fails if the built APK is missing it.
+
 3. **Add repository secrets and variables** (Settings → Secrets and variables → Actions):
 
    | Name | Kind | Value |
