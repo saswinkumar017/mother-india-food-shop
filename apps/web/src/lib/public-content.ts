@@ -5,7 +5,8 @@ import type { Campaign, MenuPayload, OffersPayload, ShopPayload } from "@/lib/ty
  * Server-only public content loader. Public pages read the shared API instead
  * of the local store; bundled seed data is a build/offline fallback.
  */
-const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8787").replace(/\/$/, "");
+const DEFAULT_WORKER_API_BASE_URL = "https://mother-india-api-dev.robertgill1604.workers.dev";
+const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL || DEFAULT_WORKER_API_BASE_URL).replace(/\/$/, "");
 const REVALIDATE_SECONDS = 60;
 
 type PublicDoc = "menu" | "shop" | "campaign" | "offers";

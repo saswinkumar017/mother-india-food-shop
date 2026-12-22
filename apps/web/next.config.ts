@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 import withSerwistInit from "@serwist/next";
 
-const apiBaseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
+const DEFAULT_WORKER_API_BASE_URL = "https://mother-india-api-dev.robertgill1604.workers.dev";
+const apiBaseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL || DEFAULT_WORKER_API_BASE_URL).replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,

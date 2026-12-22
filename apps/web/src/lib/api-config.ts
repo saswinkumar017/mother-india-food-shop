@@ -1,5 +1,7 @@
+const DEFAULT_WORKER_API_BASE_URL = "https://mother-india-api-dev.robertgill1604.workers.dev";
+
 /** Shared API boundary. Empty means the Next.js same-origin rewrite. */
-const configuredApiBase = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
+const configuredApiBase = (process.env.NEXT_PUBLIC_API_BASE_URL || DEFAULT_WORKER_API_BASE_URL).replace(/\/$/, "");
 
 /**
  * Browsers must call the same-origin `/api/v1` path so Next's rewrite proxies

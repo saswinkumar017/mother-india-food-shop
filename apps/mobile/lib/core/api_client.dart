@@ -5,14 +5,29 @@ import "package:dio/dio.dart";
 import "package:flutter/foundation.dart" show visibleForTesting;
 
 /// The shared Hono API is the only writer and the only source of live reads.
-/// The default targets the deployed Cloudflare Worker so a plain release build
-/// is usable on a physical device. Override for local work with
-/// `--dart-define=API_BASE_URL=http://10.0.2.2:8787/api/v1` (emulator) or the
-/// host machine's LAN address.
-const apiBaseUrl = String.fromEnvironment(
+/// Every build, including debug APKs, targets the deployed Cloudflare Worker.
+/// The API base URL must never point at localhost or a developer machine.
+const workerApiBaseUrl = "https://mother-india-api-dev.robertgill1604.workers.dev/api/v1";
+
+bool _isLoopbackApiBase(String value) {
+  final uri = Uri.tryParse(value);
+  if (uri == null || !uri.hasScheme || uri.host.isEmpty) return true;
+  final host = uri.host.toLowerCase();
+  return host == "localhost"
+      || host == "127.0.0.1"
+      || host == "::1"
+      || host == "0.0.0.0"
+      || host == "10.0.2.2";
+}
+
+const _configuredApiBaseUrl = String.fromEnvironment(
   "API_BASE_URL",
-  defaultValue: "https://mother-india-api-dev.robertgill1604.workers.dev/api/v1",
+  defaultValue: workerApiBaseUrl,
 );
+
+final String apiBaseUrl = _isLoopbackApiBase(_configuredApiBaseUrl)
+    ? workerApiBaseUrl
+    : _configuredApiBaseUrl;
 
 /// Remote media host. Empty by default: product photography is bundled in the
 /// APK and uploaded images arrive as absolute Cloudinary URLs in API payloads.

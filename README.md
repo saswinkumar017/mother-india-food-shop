@@ -30,7 +30,7 @@ cd apps/mobile
 flutter pub get
 flutter analyze
 flutter test
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8787/api/v1
+flutter run
 ```
 
 Verified in this workspace with Flutter 3.47.1 / Dart 3.13.1: `flutter analyze` clean, 4 tests passed.

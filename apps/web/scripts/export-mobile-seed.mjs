@@ -11,7 +11,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const api = process.env.API_BASE_URL ?? "http://127.0.0.1:3000/api/v1";
+const api = (process.env.API_BASE_URL ?? "https://mother-india-api-dev.robertgill1604.workers.dev/api/v1").replace(/\/$/, "");
 const here = dirname(fileURLToPath(import.meta.url));
 const outDir = join(here, "..", "..", "mobile", "assets", "seed");
 

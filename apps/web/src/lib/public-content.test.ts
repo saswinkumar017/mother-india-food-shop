@@ -19,7 +19,7 @@ describe("public content loader", () => {
 
     const menu = await getMenuContent();
 
-    expect(fetchMock).toHaveBeenCalledWith("http://127.0.0.1:8787/api/v1/content/menu", { next: { revalidate: 60 } });
+    expect(fetchMock).toHaveBeenCalledWith("https://mother-india-api-dev.robertgill1604.workers.dev/api/v1/content/menu", { next: { revalidate: 60 } });
     expect(menu.products[0]).toEqual({ id: "p1", name: "Laddu", pricePaise: 8200 });
   });
 
