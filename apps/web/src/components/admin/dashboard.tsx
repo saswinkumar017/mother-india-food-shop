@@ -82,7 +82,6 @@ export function Dashboard() {
                 <span aria-hidden>→</span>
               </button>
             </div>
-            <p className="mt-5 text-xs leading-relaxed text-muted">Every action writes an audit row.</p>
           </section>
         </>
       )}

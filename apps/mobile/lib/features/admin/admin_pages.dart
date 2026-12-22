@@ -23,7 +23,7 @@ Future<bool> confirmAction(
   String title,
   Future<void> Function() action, {
   String success = "Saved.",
-  String body = "This writes an audit row. Continue?",
+  String body = "Continue?",
   String confirmLabel = "Continue",
   bool destructive = false,
 }) async {
@@ -1630,8 +1630,8 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
       },
       success: active ? "Customer reactivated." : "Customer deactivated.",
       body: active
-          ? "They can sign in and place preorders again. This writes an audit row."
-          : "They can no longer sign in or place preorders. Their past orders stay on record. This writes an audit row.",
+          ? "They can sign in and place preorders again."
+          : "They can no longer sign in or place preorders. Their past orders stay on record.",
       confirmLabel: active ? "Reactivate" : "Deactivate",
       destructive: !active,
     );
@@ -2822,86 +2822,6 @@ class _CampaignDetailSheetState extends State<_CampaignDetailSheet> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class AdminAuditPage extends StatefulWidget {
-  const AdminAuditPage({super.key});
-
-  @override
-  State<AdminAuditPage> createState() => _AdminAuditPageState();
-}
-
-class _AdminAuditPageState extends State<AdminAuditPage> {
-  late Future<Map<String, dynamic>> _data = apiClient.get("/admin/audit");
-
-  Future<void> refresh() async {
-    setState(() {
-      _data = apiClient.get("/admin/audit");
-    });
-    try {
-      await _data;
-    } catch (_) {
-      // The FutureBuilder renders the error and offers a retry.
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<Map<String, dynamic>>(
-      future: _data,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
-          return Center(child: CircularProgressIndicator(color: surfaceAccent(context)));
-        }
-        if (snapshot.hasError) {
-          return _AdminEmpty(
-            icon: Icons.cloud_off_rounded,
-            title: "Audit trail unavailable",
-            body: apiErrorMessage(snapshot.error!),
-            action: OutlinedButton(onPressed: refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
-          );
-        }
-        final entries = rows(snapshot.data ?? {}, "entries");
-        return RefreshIndicator(
-          color: surfaceAccent(context),
-          onRefresh: refresh,
-          child: entries.isEmpty
-              ? ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(28),
-                  children: [
-                    const SizedBox(height: 60),
-                    Icon(Icons.history_rounded, size: 42, color: surfaceMuted(context)),
-                    const SizedBox(height: 12),
-                    Text(
-                      "No audit entries yet.",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-                    ),
-                  ],
-                )
-              : ListView.builder(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-                  itemCount: entries.length,
-                  itemBuilder: (context, index) {
-                    final entry = entries[index];
-                    final at = DateTime.tryParse(entry["at"] as String? ?? "");
-                    final onSurface = Theme.of(context).colorScheme.onSurface;
-                    return ListTile(
-                      title: Text(entry["action"] as String? ?? "", style: TextStyle(color: onSurface)),
-                      subtitle: Text(
-                        "${entry["summary"] ?? ""}${at == null ? "" : " · ${DateFormat("dd MMM · hh:mm a").format(at.toLocal())}"}",
-                        style: TextStyle(color: surfaceMuted(context)),
-                      ),
-                      trailing: Text(entry["device"] as String? ?? "", style: TextStyle(color: surfaceMuted(context), fontSize: 11)),
-                    );
-                  },
-                ),
-        );
-      },
     );
   }
 }

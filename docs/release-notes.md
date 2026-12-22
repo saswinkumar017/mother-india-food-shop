@@ -14,8 +14,8 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 - In-app customer and shop chat, so customers can ask questions and preorders
   can be coordinated without leaving the app.
 - A separate administrator console with Dashboard, Orders, Catalogue and a
-  tools tab for offers, customers, campaigns, notifications, chat, audit and
-  shop settings.
+  tools tab for offers, customers, campaigns, notifications, chat and shop
+  settings. The audit trail screen has been removed from the admin console.
 - Shop settings with the six customer-facing fields grouped under Shop details
   and Visit & payment: shop name, phone, WhatsApp number, address, opening
   hours and optional UPI ID.

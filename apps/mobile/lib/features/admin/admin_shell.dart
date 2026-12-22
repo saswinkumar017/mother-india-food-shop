@@ -259,7 +259,6 @@ class _AdminMore extends StatelessWidget {
             subtitle: "Send in-app alerts and phone pushes",
             onTap: () => onOpenTool("Notifications", const AdminNotificationsPage())),
         _ToolTile(icon: Icons.campaign_outlined, title: "Campaigns", subtitle: "Festival pages and publishing", onTap: () => onOpenTool("Campaigns", const AdminCampaignsPage())),
-        _ToolTile(icon: Icons.history_rounded, title: "Audit trail", subtitle: "Every administrative write", onTap: () => onOpenTool("Audit trail", const AdminAuditPage())),
         _ToolTile(
             icon: Icons.tune_rounded,
             title: "Shop settings",

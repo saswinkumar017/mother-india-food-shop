@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, BadgePercent, Bell, ChevronLeft, ChevronRight, ClipboardList, History, Package, Settings, Sparkles, Store, Users } from "lucide-react";
+import { BarChart3, BadgePercent, Bell, ChevronLeft, ChevronRight, ClipboardList, Package, Settings, Sparkles, Store, Users } from "lucide-react";
 import { useSession } from "@/components/session-provider";
 
 const items = [
@@ -14,7 +14,6 @@ const items = [
   { href: "/admin/offers", label: "Offers", icon: BadgePercent },
   { href: "/admin/campaigns", label: "Campaigns", icon: Sparkles },
   { href: "/admin/notifications", label: "Notify", icon: Bell },
-  { href: "/admin/audit", label: "Audit", icon: History },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 

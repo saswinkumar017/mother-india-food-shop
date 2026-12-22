@@ -154,15 +154,3 @@ export interface AdminNotification {
   failedCount: number;
   skippedCount: number;
 }
-
-export interface AuditEntry {
-  id: string;
-  actorUid: string;
-  actorName: string;
-  action: string;
-  entity: string;
-  entityId: string;
-  summary: string;
-  device: string;
-  at: string;
-}
