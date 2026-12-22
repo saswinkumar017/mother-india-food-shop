@@ -12,9 +12,10 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
   and falls back to an address map search when no map link is usable.
 - In-app updates now use Android's PackageInstaller session: one system update
   prompt, no "Open with" chooser, and the app is replaced in place so the
-  Firebase session, orders and preferences stay on the phone. The download is
-  verified as an APK, old download files are cleared, and the update continues
-  automatically after the "Install unknown apps" setting.
+  Firebase session, orders and preferences stay on the phone. The system
+  confirmation is launched reliably, the download is verified as an APK, old
+  download files are cleared, and the update continues automatically after the
+  "Install unknown apps" setting.
 - Google Sign-In works in the release-signed Android app again.
 - A shopfront landing page for signed-out visitors; the app opens only after
   Firebase authentication.

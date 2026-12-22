@@ -297,7 +297,8 @@ class AppUpdateController extends ChangeNotifier {
         _notify();
       });
       notice = "Install prompt opened. The update happens in place, so your sign-in and data stay on this phone.";
-    } catch (_) {
+    } catch (error) {
+      debugPrint("App update failed: $error");
       _waitingForPermission = false;
       notice = "Couldn't start the update automatically. Download it in your browser instead.";
       canOpenDownloadPage = true;
