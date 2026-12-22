@@ -11,7 +11,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
       <p className="eyebrow text-brand">The menu · இன்று</p>
       <h1 className="font-display mt-4 text-[clamp(2.6rem,6vw,4.75rem)] leading-none tracking-[-0.03em]">Something for <em>every craving.</em></h1>
-      <p className="mt-4 max-w-xl text-muted">Prices shown are set by the shop. Regular customers see their member prices automatically.</p>
+      <p className="mt-4 max-w-xl text-muted">Prices shown are set by the shop and are the same for every customer.</p>
       <MenuBrowser key={requested?.id ?? "all"} initialCategories={categories} initialProducts={products} initialCategory={requested?.id ?? "all"} />
     </div>
   );

@@ -1,8 +1,11 @@
+import "dart:async";
+
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
-import "../../core/auth_service.dart";
 import "../../core/cart.dart";
+import "../../core/contact.dart";
+import "../../core/contact_actions.dart";
 import "../../core/content_repository.dart";
 import "../../core/images.dart";
 import "../../core/models.dart";
@@ -10,9 +13,13 @@ import "../../core/preferences.dart";
 import "../../core/theme.dart";
 
 class MenuPage extends ConsumerStatefulWidget {
-  const MenuPage({super.key, required this.onOpenBasket});
+  const MenuPage({super.key, required this.onOpenBasket, this.active = true});
 
   final VoidCallback onOpenBasket;
+
+  /// The tab bar keeps every page mounted, so availability and price changes
+  /// from the admin sheet or another device must be fetched on activation.
+  final bool active;
 
   @override
   ConsumerState<MenuPage> createState() => _MenuPageState();
@@ -24,22 +31,67 @@ class _MenuPageState extends ConsumerState<MenuPage> {
   String _query = "";
   late Future<List<Object>> _data = _load();
 
+  @override
+  void initState() {
+    super.initState();
+    publicContentRevision.addListener(_onPublicContentChanged);
+    // Show the cached counter immediately, then replace it with the live menu.
+    // Without this, an availability change made in the admin console stays
+    // invisible to the customer until a manual pull-to-refresh.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _revalidate());
+  }
+
+  @override
+  void didUpdateWidget(covariant MenuPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.active && widget.active) unawaited(_revalidate());
+  }
+
+  void _onPublicContentChanged() {
+    if (!mounted) return;
+    unawaited(_reloadFromRepository());
+  }
+
+  Future<void> _reloadFromRepository() async {
+    try {
+      final fresh = await _load();
+      if (!mounted) return;
+      setState(() {
+        _data = Future.value(fresh);
+      });
+    } catch (_) {
+      // Keep the counter on screen; pull-to-refresh can retry.
+    }
+  }
+
+  Future<void> _revalidate() async {
+    try {
+      final fresh = await _load(refresh: true);
+      if (!mounted) return;
+      setState(() {
+        _data = Future.value(fresh);
+      });
+    } catch (_) {
+      // Keep the cached menu; pull-to-refresh can retry.
+    }
+  }
+
   Future<List<Object>> _load({bool refresh = false}) async {
     final menu = await contentRepository.menu(refresh: refresh);
-    final prices = await contentRepository.prices(
-      refresh: refresh,
-      uid: authService.current.value?.uid ?? "",
-    );
+    final prices = await contentRepository.prices(refresh: refresh);
     return [menu, prices];
   }
 
   Future<void> _refresh() async {
-    setState(() => _data = _load(refresh: true));
+    setState(() {
+        _data = _load(refresh: true);
+      });
     await _data;
   }
 
   @override
   void dispose() {
+    publicContentRevision.removeListener(_onPublicContentChanged);
     _search.dispose();
     super.dispose();
   }
@@ -56,7 +108,8 @@ class _MenuPageState extends ConsumerState<MenuPage> {
             tooltip: "Basket",
             icon: Badge(
               isLabelVisible: cartCount > 0,
-              backgroundColor: brand,
+              backgroundColor: surfaceAccent(context),
+              textColor: readableTextOn(surfaceAccent(context)),
               label: Text("$cartCount"),
               child: const Icon(Icons.shopping_basket_outlined),
             ),
@@ -68,8 +121,8 @@ class _MenuPageState extends ConsumerState<MenuPage> {
           ? null
           : FloatingActionButton.extended(
               onPressed: widget.onOpenBasket,
-              backgroundColor: maroon,
-              foregroundColor: paper,
+              backgroundColor: surfaceAccent(context),
+              foregroundColor: readableTextOn(surfaceAccent(context)),
               icon: const Icon(Icons.shopping_basket_rounded),
               label: Text("$cartCount · Basket"),
             ),
@@ -77,7 +130,7 @@ class _MenuPageState extends ConsumerState<MenuPage> {
         future: _data,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator(color: brand));
+            return Center(child: CircularProgressIndicator(color: surfaceAccent(context)));
           }
           if (snapshot.hasError) {
             return Center(
@@ -86,11 +139,11 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.wifi_off_rounded, size: 40, color: muted),
+                    Icon(Icons.wifi_off_rounded, size: 40, color: surfaceMuted(context)),
                     const SizedBox(height: 12),
-                    const Text("The counter is out of reach right now.", style: TextStyle(color: muted)),
+                    Text("The counter is out of reach right now.", style: TextStyle(color: surfaceMuted(context))),
                     const SizedBox(height: 16),
-                    OutlinedButton(onPressed: _refresh, child: const Text("Try again")),
+                    OutlinedButton(onPressed: _refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
                   ],
                 ),
               ),
@@ -106,7 +159,7 @@ class _MenuPageState extends ConsumerState<MenuPage> {
           }).toList();
 
           return RefreshIndicator(
-            color: brand,
+            color: surfaceAccent(context),
             onRefresh: _refresh,
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -118,7 +171,7 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                       valueListenable: tamilEnabled,
                       builder: (context, tamil, _) => Text(
                         tamil ? "இனிப்பு, ஹல்வா, முறுக்கு, பேக்கரி" : "Sweets, halwa, savouries and hot bakery",
-                        style: const TextStyle(color: muted, fontSize: 13),
+                        style: TextStyle(color: surfaceMuted(context), fontSize: 13),
                       ),
                     ),
                   ),
@@ -165,9 +218,9 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                   ),
                 ),
                 if (visible.isEmpty)
-                  const SliverFillRemaining(
+                  SliverFillRemaining(
                     hasScrollBody: false,
-                    child: Center(child: Text("Nothing matches that search.", style: TextStyle(color: muted))),
+                    child: Center(child: Text("Nothing matches that search.", style: TextStyle(color: surfaceMuted(context)))),
                   )
                 else
                   SliverPadding(
@@ -249,7 +302,7 @@ class _CategoryChip extends StatelessWidget {
         selected: selected,
         onSelected: (_) => onTap(),
         showCheckmark: false,
-        labelStyle: TextStyle(color: selected ? paper : ink, fontSize: 13, fontWeight: FontWeight.w600),
+        labelStyle: TextStyle(color: selected ? Theme.of(context).colorScheme.onPrimary : ink, fontSize: 13, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -272,7 +325,7 @@ class _ProductCard extends StatelessWidget {
         final label = product.label(tamil);
         return Semantics(
           button: available,
-          label: "${product.label(tamilEnabled.value)}, ${formatPaise(price)}${available ? "" : ", sold out"}",
+          label: "${product.label(tamilEnabled.value)}, ${formatPaise(price)}${available ? "" : ", ${product.availabilityLabel.toLowerCase()}"}",
           child: GestureDetector(
             onTap: onTap,
             child: Column(
@@ -289,7 +342,7 @@ class _ProductCard extends StatelessWidget {
                       if (!available)
                         Container(
                           decoration: BoxDecoration(
-                            color: maroon.withValues(alpha: 0.45),
+                            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.45),
                             borderRadius: BorderRadius.circular(18),
                           ),
                           alignment: Alignment.center,
@@ -307,14 +360,14 @@ class _ProductCard extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: available ? ink : muted),
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: available ? Theme.of(context).colorScheme.onSurface : surfaceMuted(context, alpha: 0.6)),
                 ),
                 if (tamil && product.nameTa.isNotEmpty)
                   Text(
                     product.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: muted, fontSize: 11.5),
+                    style: TextStyle(color: surfaceMuted(context), fontSize: 11.5),
                   ),
                 const SizedBox(height: 2),
                 Row(
@@ -322,7 +375,7 @@ class _ProductCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         formatPaise(price),
-                        style: TextStyle(color: available ? brand : muted, fontWeight: FontWeight.w700, fontSize: 13),
+                        style: TextStyle(color: available ? surfaceAccent(context) : surfaceMuted(context, alpha: 0.6), fontWeight: FontWeight.w700, fontSize: 13),
                       ),
                     ),
                     if (available && onQuickAdd != null)
@@ -341,8 +394,8 @@ class _ProductCard extends StatelessWidget {
                               child: Container(
                                 width: 36,
                                 height: 36,
-                                decoration: const BoxDecoration(color: maroon, shape: BoxShape.circle),
-                                child: const Icon(Icons.add_rounded, color: paper, size: 20),
+                                decoration: BoxDecoration(color: surfaceAccent(context), shape: BoxShape.circle),
+                                child: Icon(Icons.add_rounded, color: readableTextOn(surfaceAccent(context)), size: 20),
                               ),
                             ),
                           ),
@@ -371,6 +424,7 @@ class _ProductSheet extends ConsumerStatefulWidget {
 
 class _ProductSheetState extends ConsumerState<_ProductSheet> {
   int _qty = 1;
+  late final Future<Shop> _shop = contentRepository.shop();
 
   @override
   Widget build(BuildContext context) {
@@ -419,14 +473,14 @@ class _ProductSheetState extends ConsumerState<_ProductSheet> {
                   ],
                   if (!product.isAvailable) ...[
                     const SizedBox(height: 8),
-                    const Text("Sold out at the counter", style: TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                    Text(product.availabilityNote, style: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 12.5)),
                   ],
                   const SizedBox(height: 12),
                   Text(product.description, style: const TextStyle(color: muted, fontSize: 13.5, height: 1.5)),
                   const SizedBox(height: 18),
                   Row(
                     children: [
-                      Text(formatPaise(widget.price), style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: brand)),
+                      Text(formatPaise(widget.price), style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
                       const Spacer(),
                       _Stepper(
                         qty: _qty,
@@ -465,7 +519,26 @@ class _ProductSheetState extends ConsumerState<_ProductSheet> {
                             Navigator.pop(context, true);
                           }
                         : null,
-                    child: Text(product.isAvailable ? "Add $_qty · ${formatPaise(widget.price * _qty)}" : "Sold out"),
+                    child: Text(product.isAvailable ? "Add $_qty · ${formatPaise(widget.price * _qty)}" : product.availabilityLabel),
+                  ),
+                  FutureBuilder<Shop>(
+                    future: _shop,
+                    builder: (context, snapshot) {
+                      final number = snapshot.data?.whatsappNumber ?? "";
+                      if (whatsappTargetDigits(number) == null) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: WhatsAppAction(
+                          number: number,
+                          message: "Hi, I have a question about ${product.name}",
+                          label: "Ask about this item on WhatsApp",
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Theme.of(context).colorScheme.primary,
+                            side: BorderSide(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35)),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),

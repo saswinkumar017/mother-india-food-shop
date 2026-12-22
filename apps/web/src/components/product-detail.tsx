@@ -25,12 +25,12 @@ export function ProductDetail({ product }: { product: Product }) {
 
   return (
     <div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr]">
-      <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-line bg-card shadow-warm">
+      <div className="relative aspect-square overflow-hidden rounded-[2rem] border border-line bg-card shadow-warm">
         <Image src={product.imageUrl} alt={product.name} fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" priority />
       </div>
       <div className="flex flex-col justify-center">
-        <Link href="/menu" className="eyebrow text-brand">← Back to menu</Link>
-        <p className="font-tamil mt-8 text-sm text-brand">{product.nameTa}</p>
+        <Link href="/menu" className="eyebrow text-brand inline-flex min-h-11 w-fit items-center">← Back to menu</Link>
+        <p className="font-tamil mt-4 text-sm text-brand">{product.nameTa}</p>
         <h1 className="font-display mt-2 text-[clamp(2.8rem,6vw,4.5rem)] leading-[0.98] tracking-[-0.03em]">{product.name}</h1>
         <p className="mt-5 max-w-lg text-base leading-relaxed text-muted">{product.description}</p>
         <p className="font-tamil mt-3 text-sm text-muted">{product.descriptionTa}</p>

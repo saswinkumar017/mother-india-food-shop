@@ -14,7 +14,7 @@ export function AuditPanel() {
       <h2 className="font-display text-2xl">Audit log</h2>
       <p className="mt-2 text-sm text-muted">Read-only. Every admin mutation is recorded with an actor and a device.</p>
       <select value={entity} onChange={(e) => setEntity(e.target.value)} aria-label="Filter by entity" className="mt-5 min-h-11 rounded-xl border border-line bg-card px-3">
-        <option value="">All entities</option>{["product", "offer", "campaign", "customer", "order", "ledger", "settings"].map((item) => <option key={item} value={item}>{item}</option>)}
+        <option value="">All entities</option>{["product", "offer", "campaign", "customer", "order", "settings"].map((item) => <option key={item} value={item}>{item}</option>)}
       </select>
       {state === "loading" && <div className="mt-5 h-40 animate-pulse rounded-2xl bg-sand" />}
       {state === "ready" && (

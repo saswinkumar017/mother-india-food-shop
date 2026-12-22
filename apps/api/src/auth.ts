@@ -7,7 +7,6 @@ export interface Session {
   uid: string;
   name: string;
   role: Role;
-  isRegular: boolean;
   isAdmin: boolean;
   isActive: boolean;
   device: string;
@@ -19,6 +18,10 @@ const FRESH_AUTH_WINDOW_MS = 15 * 60 * 1000;
 
 const DEV_UID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 const JWKS_TTL_MS = 5 * 60 * 1000;
+const FIREBASE_ISSUER_PREFIX = "https://securetoken.google.com/";
+const GOOGLE_SECURE_TOKEN_JWKS_URL =
+  "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+const FRESH_SIGN_IN_PROVIDERS = new Set(["password", "google.com"]);
 
 interface Jwk {
   kty: string;
@@ -63,12 +66,10 @@ function sessionFromCustomer(
   authTimeMs: number | null = null,
 ): Session {
   const isAdmin = customer.role === "admin" && customer.isActive;
-  const isRegular = (customer.role === "regular" || customer.role === "admin") && customer.isActive;
   return {
     uid: customer.uid,
     name: customer.name,
-    role: isAdmin ? "admin" : isRegular ? "regular" : "guest",
-    isRegular,
+    role: isAdmin ? "admin" : customer.isActive ? "regular" : "guest",
     isAdmin,
     isActive: customer.isActive,
     device: auth === "dev" ? "dev" : "web",
@@ -77,14 +78,26 @@ function sessionFromCustomer(
   };
 }
 
-async function fetchJwks(env: Env): Promise<Jwk[]> {
-  if (!env.SUPABASE_URL && !env.SUPABASE_JWKS_URL) {
+function firebaseProjectId(env: Env): string {
+  const projectId = env.FIREBASE_PROJECT_ID?.trim();
+  if (!projectId) {
     throw new ApiError(500, "auth_misconfigured", "Identity provider is not configured");
   }
-  const url =
-    env.SUPABASE_JWKS_URL ??
-    `${env.SUPABASE_URL!.replace(/\/$/, "")}/auth/v1/.well-known/jwks.json`;
-  if (cachedJwks && cachedJwks.url === url && Date.now() - cachedJwks.fetchedAt < JWKS_TTL_MS) {
+  return projectId;
+}
+
+function jwksUrl(env: Env): string {
+  return env.FIREBASE_JWKS_URL?.trim() || GOOGLE_SECURE_TOKEN_JWKS_URL;
+}
+
+async function fetchJwks(env: Env, forceRefresh = false): Promise<Jwk[]> {
+  const url = jwksUrl(env);
+  if (
+    !forceRefresh &&
+    cachedJwks &&
+    cachedJwks.url === url &&
+    Date.now() - cachedJwks.fetchedAt < JWKS_TTL_MS
+  ) {
     return cachedJwks.keys;
   }
   const response = await fetch(url, { headers: { accept: "application/json" } });
@@ -97,25 +110,30 @@ async function fetchJwks(env: Env): Promise<Jwk[]> {
   return body.keys;
 }
 
+/** Visible for tests: forget cached signing keys so a new key set is fetched. */
+export function clearJwksCache(): void {
+  cachedJwks = null;
+}
+
 async function verifyJwt(token: string, env: Env): Promise<Session> {
   const parts = token.split(".");
   if (parts.length !== 3) throw new ApiError(401, "invalid_token", "Malformed identity token");
   const header = decodeSegment(parts[0]);
   const payload = decodeSegment(parts[1]);
-  const algorithm = String(header.alg ?? "");
-  if (algorithm !== "RS256" && algorithm !== "ES256") {
+  // Firebase ID tokens are signed with RS256 only. Reject algorithm switching
+  // before any claim or key lookup.
+  if (String(header.alg ?? "") !== "RS256") {
     throw new ApiError(401, "invalid_token", "Unsupported token algorithm");
   }
 
-  if (!env.SUPABASE_ISSUER || !env.SUPABASE_AUDIENCE) {
-    throw new ApiError(500, "auth_misconfigured", "Identity issuer/audience is not configured");
-  }
-  if (payload.iss !== env.SUPABASE_ISSUER) throw new ApiError(401, "invalid_token", "Wrong issuer");
+  const projectId = firebaseProjectId(env);
+  const issuer = `${FIREBASE_ISSUER_PREFIX}${projectId}`;
+  if (payload.iss !== issuer) throw new ApiError(401, "invalid_token", "Wrong issuer");
   const audience = payload.aud;
   const audienceOk =
     typeof audience === "string"
-      ? audience === env.SUPABASE_AUDIENCE
-      : Array.isArray(audience) && audience.includes(env.SUPABASE_AUDIENCE);
+      ? audience === projectId
+      : Array.isArray(audience) && audience.includes(projectId);
   if (!audienceOk) throw new ApiError(401, "invalid_token", "Wrong audience");
 
   const now = Math.floor(Date.now() / 1000);
@@ -123,38 +141,48 @@ async function verifyJwt(token: string, env: Env): Promise<Session> {
   if (typeof exp !== "number" || !Number.isFinite(exp) || exp <= now) {
     throw new ApiError(401, "invalid_token", "Token expired");
   }
+  const iat = payload.iat;
+  if (typeof iat !== "number" || !Number.isFinite(iat) || iat > now) {
+    throw new ApiError(401, "invalid_token", "Token issued in the future");
+  }
   if (typeof payload.nbf === "number" && payload.nbf > now) {
     throw new ApiError(401, "invalid_token", "Token not yet valid");
   }
   const subject = payload.sub;
-  if (typeof subject !== "string" || subject.length === 0 || subject.length > 256) {
+  if (typeof subject !== "string" || subject.length === 0 || subject.length > 128) {
     throw new ApiError(401, "invalid_token", "Missing subject");
   }
 
-  const keys = await fetchJwks(env);
-  const expectedKty = algorithm === "RS256" ? "RSA" : "EC";
-  const jwk = keys.find(
-    (key) =>
-      key.kty === expectedKty &&
-      (key.use === undefined || key.use === "sig") &&
-      (typeof header.kid !== "string" || key.kid === header.kid),
-  );
+  const findMatchingKey = (keys: Jwk[]) =>
+    keys.find(
+      (key) =>
+        key.kty === "RSA" &&
+        (key.use === undefined || key.use === "sig") &&
+        (typeof header.kid !== "string" || key.kid === header.kid),
+    );
+  let jwk = findMatchingKey(await fetchJwks(env));
+  if (!jwk) {
+    // Google may have rotated signing keys before our cache TTL elapsed.
+    jwk = findMatchingKey(await fetchJwks(env, true));
+  }
   if (!jwk) throw new ApiError(401, "invalid_token", "No matching signing key");
 
-  let publicKey: CryptoKey;
   let verified: boolean;
   try {
-    // WebCrypto algorithm parameter shapes are runtime-defined; the two
-    // branches are validated by the `alg` check above.
-    const importAlgorithm: Parameters<typeof crypto.subtle.importKey>[2] =
-      algorithm === "RS256"
-        ? { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }
-        : ({ name: "ECDSA", namedCurve: "P-256" } as Parameters<typeof crypto.subtle.importKey>[2]);
-    const verifyAlgorithm: Parameters<typeof crypto.subtle.verify>[0] =
-      algorithm === "RS256"
-        ? { name: "RSASSA-PKCS1-v1_5" }
-        : ({ name: "ECDSA", hash: "SHA-256" } as Parameters<typeof crypto.subtle.verify>[0]);
-    publicKey = await crypto.subtle.importKey("jwk", jwk as JsonWebKey, importAlgorithm, false, ["verify"]);
+    const importAlgorithm: Parameters<typeof crypto.subtle.importKey>[2] = {
+      name: "RSASSA-PKCS1-v1_5",
+      hash: "SHA-256",
+    };
+    const verifyAlgorithm: Parameters<typeof crypto.subtle.verify>[0] = {
+      name: "RSASSA-PKCS1-v1_5",
+    };
+    const publicKey = await crypto.subtle.importKey(
+      "jwk",
+      jwk as JsonWebKey,
+      importAlgorithm,
+      false,
+      ["verify"],
+    );
     verified = await crypto.subtle.verify(
       verifyAlgorithm,
       publicKey,
@@ -166,8 +194,7 @@ async function verifyJwt(token: string, env: Env): Promise<Session> {
   }
   if (!verified) throw new ApiError(401, "invalid_token", "Signature verification failed");
 
-  // Role and approval always come from D1. Provider claims never grant admin.
-  const issuer = String(payload.iss);
+  // Role and active status always come from D1. Provider claims never grant admin.
   const existing = await env.DB.prepare(
     "SELECT uid FROM identities WHERE issuer = ? AND subject = ?",
   )
@@ -186,8 +213,8 @@ async function verifyJwt(token: string, env: Env): Promise<Session> {
         ).bind(newId("idt"), uid, issuer, subject, at),
         env.DB.prepare(
           `INSERT INTO customers
-             (uid, name, phone, role, is_active, must_change_password, balance_paise, oldest_unpaid_at, created_at, updated_at)
-           VALUES (?, ?, '', 'regular', 0, 0, 0, NULL, ?, ?)`,
+             (uid, name, phone, role, is_active, must_change_password, created_at, updated_at)
+           VALUES (?, ?, '', 'regular', 1, 0, ?, ?)`,
         ).bind(uid, name, at, at),
         auditStatement(
           env.DB,
@@ -197,7 +224,7 @@ async function verifyJwt(token: string, env: Env): Promise<Session> {
             action: "customer.register",
             entity: "customer",
             entityId: uid,
-            summary: "Registered and awaiting approval",
+            summary: "Registered account",
           },
           at,
         ),
@@ -214,22 +241,24 @@ async function verifyJwt(token: string, env: Env): Promise<Session> {
     }
   }
 
-  // Supabase records the method that produced this session in `amr`. A fresh
-  // password/Google authentication is required for sensitive money actions;
-  // token refresh alone never moves this timestamp forward.
+  // Firebase records the credential sign-in time in `auth_time` (seconds) and
+  // the method in `firebase.sign_in_provider`. Only a password or Google
+  // sign-in counts for sensitive money actions; email-link, anonymous,
+  // custom-token and other provider sessions never become fresh this way.
+  // Token refresh keeps the original auth_time and never resets it.
   let authTimeMs: number | null = null;
-  const methods = Array.isArray(payload.amr) ? payload.amr : [];
-  for (const entry of methods) {
-    if (typeof entry !== "object" || entry === null) continue;
-    const method = (entry as Record<string, unknown>).method;
-    const timestamp = (entry as Record<string, unknown>).timestamp;
-    if (
-      (method === "password" || method === "google" || method === "oauth") &&
-      typeof timestamp === "number" &&
-      Number.isFinite(timestamp)
-    ) {
-      authTimeMs = Math.max(authTimeMs ?? 0, timestamp * 1000);
-    }
+  const firebaseClaim = payload.firebase;
+  const provider =
+    typeof firebaseClaim === "object" && firebaseClaim !== null
+      ? (firebaseClaim as Record<string, unknown>).sign_in_provider
+      : undefined;
+  if (
+    typeof provider === "string" &&
+    FRESH_SIGN_IN_PROVIDERS.has(provider) &&
+    typeof payload.auth_time === "number" &&
+    Number.isFinite(payload.auth_time)
+  ) {
+    authTimeMs = payload.auth_time * 1000;
   }
 
   const customer = await getCustomer(env.DB, uid);
@@ -260,7 +289,6 @@ export async function authenticate(request: Request, env: Env): Promise<Session>
     uid: "",
     name: "Guest",
     role: "guest",
-    isRegular: false,
     isAdmin: false,
     isActive: false,
     device: "web",
@@ -278,12 +306,6 @@ export async function requireAuth(request: Request, env: Env): Promise<Session> 
 export async function requireAdmin(request: Request, env: Env): Promise<Session> {
   const session = await requireAuth(request, env);
   if (!session.isAdmin) throw new ApiError(403, "forbidden_admin", "Admin only");
-  return session;
-}
-
-export async function requireRegular(request: Request, env: Env): Promise<Session> {
-  const session = await requireAuth(request, env);
-  if (!session.isRegular) throw new ApiError(403, "forbidden_regular", "Regular customers only");
   return session;
 }
 

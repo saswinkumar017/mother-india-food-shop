@@ -1,4 +1,4 @@
-﻿/* Shared shop chrome for the (site) tree.
+/* Shared shop chrome for the (site) tree.
    Scoped under .mi-chrome so the landing's global selectors never reach shop,
    account, login or admin pages. Geometry mirrors the reference header. */
 
@@ -17,6 +17,25 @@
   --mi-line: #430b122e;
   --mi-pad: 7.2vw;
   --mi-head: clamp(82px, 6.7vw, 102px);
+}
+
+/* The sticky shop header covers in-page anchors (skip link, #main) unless the
+   scroll container reserves its height. */
+html {
+  scroll-padding-top: calc(var(--mi-head) + 12px);
+}
+
+/* Keep fixed and sticky surfaces clear of notches and home indicators. */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+body > footer {
+  margin-left: calc(env(safe-area-inset-left) * -1);
+  margin-right: calc(env(safe-area-inset-right) * -1);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 .mi-chrome,
@@ -83,11 +102,13 @@
   display: flex;
   width: calc(100% - var(--mi-pad) * 2);
   max-width: 1472px;
-  height: calc(var(--mi-head) - 1px);
+  min-height: calc(var(--mi-head) - 1px);
   margin-inline: auto;
+  padding-block: 10px;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 6px 18px;
 }
 
 .mi-chrome .mi-chrome-logo {
@@ -113,7 +134,10 @@
   align-items: center;
   justify-content: space-between;
   color: var(--mi-red);
-  font: 700 0.405em / 1 Sans, Tamil, sans-serif;
+  font-family: Sans, Tamil, sans-serif;
+  font-size: max(9px, 0.405em);
+  font-weight: 700;
+  line-height: 1;
   letter-spacing: 0.34em;
 }
 
@@ -252,7 +276,7 @@
   .mi-chrome-nav a { font-size: 0.94rem; }
 }
 
-@media (max-width: 960px) {
+@media (max-width: 61em) {
   :root { --mi-pad: 5.2vw; --mi-head: 75px; }
 
   .mi-chrome .mi-chrome-burger {
@@ -316,7 +340,7 @@
   }
 
   .mi-chrome .mi-chrome-logo small {
-    font-size: 0.43em;
+    font-size: max(9px, 0.43em);
   }
 
   .mi-chrome .mi-chrome-sign {
@@ -422,6 +446,13 @@
 @media (max-width: 373px) {
   .mi-chrome .mi-chrome-logo { font-size: 1.03rem; }
   .mi-chrome-utilities { gap: 3px; }
+}
+
+/* Very narrow screens: tighten gaps so the wordmark, sign-in and burger fit
+   without widening the viewport; sign-in also lives in the navigation panel. */
+@media (max-width: 319px) {
+  .mi-chrome-head { gap: 6px 8px; }
+  .mi-chrome .mi-chrome-logo { gap: 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

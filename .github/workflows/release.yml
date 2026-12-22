@@ -15,6 +15,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Verify release version consistency
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pubver=$(awk '/^version:/ {print $2}' apps/mobile/pubspec.yaml)
+          name="${pubver%%+*}"
+          code="${pubver##*+}"
+          if [ "$pubver" = "$name" ] || ! printf '%s' "$code" | grep -Eq '^[0-9]+$'; then
+            echo "pubspec.yaml version must be X.Y.Z+N, found '$pubver'." >&2
+            exit 1
+          fi
+          if [ "$tag" != "$name" ]; then
+            echo "Tag v$tag does not match pubspec version $pubver (expected v$name)." >&2
+            exit 1
+          fi
+          if ! grep -q "\"LATEST_APP_VERSION_NAME\": \"$name\"" apps/api/wrangler.jsonc; then
+            echo "Set LATEST_APP_VERSION_NAME to \"$name\" in apps/api/wrangler.jsonc." >&2
+            exit 1
+          fi
+          if ! grep -q "\"LATEST_APP_VERSION_CODE\": \"$code\"" apps/api/wrangler.jsonc; then
+            echo "Set LATEST_APP_VERSION_CODE to \"$code\" in apps/api/wrangler.jsonc." >&2
+            exit 1
+          fi
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

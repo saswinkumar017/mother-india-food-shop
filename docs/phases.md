@@ -1,5 +1,7 @@
 # Phase Details — Phase 1 Build
 
+> **Superseded product rules (19 Dec 2026):** Customer privileges — privilege card, credit balance/ledger/statements, settlements, adjustments, member pricing, regular-only offers, approval queues and regular-only campaign sections — have been **removed** from the product. Every active customer has identical access and pays at the counter; notifications and Android FCM push are implemented. References to removed features below are historical Phase 1 milestones only.
+
 Companion to [plan.md](./plan.md) and [feature-map.md](./feature-map.md). Implementation status: [implementation.md](./implementation.md).
 
 **Scope:** These phases define the original Firebase build milestones and product exit demos. Use the demos as acceptance references; unchecked tasks and estimates are not the migration backlog. The [migration draft](./plans/firebase-migration/draft.md) is awaiting owner approval.

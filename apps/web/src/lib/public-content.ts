@@ -1,5 +1,5 @@
 import { seedCampaign, seedCategories, seedOffers, seedProducts, seedShop } from "@/lib/seed";
-import type { Campaign, MenuPayload, OffersPayload, Product, ShopPayload } from "@/lib/types";
+import type { Campaign, MenuPayload, OffersPayload, ShopPayload } from "@/lib/types";
 
 /**
  * Server-only public content loader. Public pages read the shared API instead
@@ -10,15 +10,10 @@ const REVALIDATE_SECONDS = 60;
 
 type PublicDoc = "menu" | "shop" | "campaign" | "offers";
 
-/** Regular/member prices are authoritative data and never leave in public props. */
-function publicProduct(product: Product): Product {
-  return { ...product, regularPricePaise: null };
-}
-
 function seedMenu(): MenuPayload {
   return {
     categories: seedCategories.map((category) => ({ ...category })),
-    products: seedProducts.map(publicProduct),
+    products: seedProducts.map((product) => ({ ...product })),
   };
 }
 
@@ -27,10 +22,9 @@ function seedCampaignContent(): Campaign | null {
 }
 
 /**
- * The content snapshot filters offers by audience only, not by schedule.
- * Expired or inactive offers must never reach the landing page, so the
- * loader re-checks the window here (the API-side fix is recorded in the
- * landing redesign report).
+ * The content snapshot does not filter offers by schedule.
+ * Expired or inactive offers must never reach public pages, so the
+ * loader re-checks the window here.
  */
 function isLiveOffer(offer: OffersPayload["offers"][number]): boolean {
   return offer.isActive !== false && isWithinSchedule(offer.startsAt, offer.endsAt);
@@ -46,10 +40,8 @@ export function isWithinSchedule(startsAt: string, endsAt: string, now: number =
 }
 
 function seedOffersContent(): OffersPayload {
-  const live = seedOffers.filter(isLiveOffer);
   return {
-    offers: live.filter((offer) => offer.audience === "public"),
-    memberOfferCount: live.filter((offer) => offer.audience === "regular").length,
+    offers: seedOffers.filter(isLiveOffer),
   };
 }
 
@@ -66,7 +58,7 @@ async function fetchPublicContent<T>(doc: PublicDoc, fallback: () => T): Promise
     if (doc === "menu") {
       const menu = payload as MenuPayload | null;
       if (!menu || !Array.isArray(menu.categories) || !Array.isArray(menu.products)) return fallback();
-      return { ...menu, products: menu.products.map(publicProduct) } as unknown as T;
+      return menu as T;
     }
     if (doc === "shop") {
       const shop = payload as ShopPayload | null;
@@ -75,17 +67,7 @@ async function fetchPublicContent<T>(doc: PublicDoc, fallback: () => T): Promise
     if (doc === "offers") {
       const offers = payload as OffersPayload | null;
       if (!offers || !Array.isArray(offers.offers)) return fallback();
-      // The snapshot filters by audience only loosely; re-check schedule AND
-      // keep regular-only offers out of the public list (seed path parity).
-      const live = offers.offers.filter(isLiveOffer);
-      const memberCount = live.filter((offer) => offer.audience === "regular").length;
-      return {
-        offers: live.filter((offer) => offer.audience !== "regular"),
-        // Prefer the schedule-filtered count computed here; the snapshot
-        // count is unfiltered server-side, so only use it when the snapshot
-        // carried no regular offers at all to count from.
-        memberOfferCount: memberCount > 0 ? memberCount : (offers.memberOfferCount ?? 0),
-      } as unknown as T;
+      return { offers: offers.offers.filter(isLiveOffer) } as unknown as T;
     }
     return payload as T;
   } catch {

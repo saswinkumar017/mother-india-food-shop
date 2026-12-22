@@ -30,6 +30,7 @@ export const viewport: Viewport = {
   themeColor: "#fbf4e6",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 const LANGUAGE_SCRIPT = `try{if(localStorage.getItem("mi-language")==="ta"){document.documentElement.lang="ta"}}catch(e){}`;

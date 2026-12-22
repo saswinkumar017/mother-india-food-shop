@@ -1,6 +1,7 @@
 /* Brand canvas for the account access screen. Layout comes from Tailwind. */
 .mi-auth-surface {
   min-height: calc(100vh - var(--mi-head));
+  min-height: calc(100dvh - var(--mi-head));
   background:
     radial-gradient(circle at 12% 18%, rgba(230, 164, 28, 0.18), transparent 38%),
     radial-gradient(circle at 88% 82%, rgba(165, 18, 31, 0.18), transparent 42%),

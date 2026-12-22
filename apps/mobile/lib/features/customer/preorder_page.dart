@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:intl/intl.dart";
@@ -5,8 +7,10 @@ import "package:intl/intl.dart";
 import "../../core/api_client.dart";
 import "../../core/auth_service.dart";
 import "../../core/cart.dart";
+import "../../core/contact_actions.dart";
 import "../../core/content_repository.dart";
 import "../../core/images.dart";
+import "../../core/models.dart";
 import "../../core/theme.dart";
 import "pickup_slots.dart";
 
@@ -20,13 +24,31 @@ class PreorderPage extends ConsumerStatefulWidget {
   ConsumerState<PreorderPage> createState() => _PreorderPageState();
 }
 
-class _PreorderPageState extends ConsumerState<PreorderPage> {
+String _availabilityLabel(String status) => switch (status) {
+      "sold_out" => "Sold out",
+      "temporarily_unavailable" => "Temporarily unavailable",
+      "removed" => "No longer on the menu",
+      _ => "Unavailable",
+    };
+
+String _availabilityPhrase(String status) => switch (status) {
+      "sold_out" => "sold out",
+      "temporarily_unavailable" => "temporarily unavailable",
+      "removed" => "no longer on the menu",
+      _ => "unavailable",
+    };
+
+class _PreorderPageState extends ConsumerState<PreorderPage> with WidgetsBindingObserver {
   DateTime _pickup = nextPickupSlot(DateTime.now());
   final _note = TextEditingController();
   bool _sending = false;
   String? _error;
   Map<String, dynamic>? _placed;
-  int _discountBps = 0;
+
+  /// Product ids whose live status blocks checkout, mapped to the server
+  /// status (`sold_out`, `temporarily_unavailable`, `removed`). Lines stay in
+  /// the basket so the customer can see what changed and remove only those.
+  Map<String, String> _lineStatus = const {};
 
   /// One key per submission intent. Retrying the same basket after a timeout
   /// reuses it, so the server can return the order it already committed. Any
@@ -36,17 +58,79 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
   @override
   void initState() {
     super.initState();
-    // The settlement rate is shop data. Until it loads, the copy does not
-    // claim a percentage.
-    contentRepository.shop().then((shop) {
-      if (mounted && shop.discountRateBps > 0) setState(() => _discountBps = shop.discountRateBps);
+    WidgetsBinding.instance.addObserver(this);
+    // Check the live menu when the basket opens so a line that sold out while
+    // the basket was closed is explained before checkout.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_refreshAvailability());
     });
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) unawaited(_refreshAvailability());
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _note.dispose();
     super.dispose();
+  }
+
+  Future<bool> _refreshAvailability() async {
+    try {
+      final menu = await contentRepository.menu(refresh: true, requireLive: true);
+      if (!mounted) return false;
+      final statuses = _statusesFor(menu, ref.read(cartProvider));
+      setState(() {
+        _lineStatus = statuses;
+      });
+      return true;
+    } catch (_) {
+      // Offline keeps the last check; the server still rejects stale items.
+      return false;
+    }
+  }
+
+  Map<String, String> _statusesFor(MenuContent menu, List<CartLine> lines) {
+    final byId = {for (final product in menu.products) product.id: product};
+    final statuses = <String, String>{};
+    for (final line in lines) {
+      final product = byId[line.productId];
+      if (product == null) {
+        statuses[line.productId] = "removed";
+      } else if (!product.isAvailable || product.availability != "available") {
+        statuses[line.productId] =
+            product.availability == "available" ? "sold_out" : product.availability;
+      }
+    }
+    return statuses;
+  }
+
+  String _blockedMessage(List<CartLine> blocked) {
+    if (blocked.length == 1) {
+      final line = blocked.single;
+      final phrase = _availabilityPhrase(_lineStatus[line.productId] ?? "unavailable");
+      return "${line.name} is $phrase. Remove it to place the rest of your basket.";
+    }
+    final parts = blocked
+        .map((line) => "${line.name} (${_availabilityPhrase(_lineStatus[line.productId] ?? "unavailable")})")
+        .toList();
+    return "${blocked.length} items in your basket are unavailable: ${parts.join(", ")}. Remove them to place the rest of your basket.";
+  }
+
+  Future<void> _checkAvailability() async {
+    final ok = await _refreshAvailability();
+    if (!mounted) return;
+    final blocked = ref.read(cartProvider).where((line) => _lineStatus.containsKey(line.productId)).toList();
+    if (!ok && blocked.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Could not check the live menu. Check the connection and try again.")),
+      );
+    } else if (blocked.isEmpty && _error != null) {
+      setState(() => _error = null);
+    }
   }
 
   void _setQty(CartLine line, int qty) {
@@ -55,12 +139,14 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
       if (qty <= 0) return state.where((item) => item.productId != line.productId).toList();
       return state.map((item) => item.productId == line.productId ? item.copyWith(qty: qty) : item).toList();
     });
+    if (_error != null) setState(() => _error = null);
   }
 
   void _remove(CartLine line) {
     _submitKey = null;
     final index = ref.read(cartProvider).indexWhere((item) => item.productId == line.productId);
     ref.read(cartProvider.notifier).update((state) => state.where((item) => item.productId != line.productId).toList());
+    if (_error != null) setState(() => _error = null);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -68,12 +154,37 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
           content: Text("${line.name} removed"),
           action: SnackBarAction(
             label: "Undo",
-            textColor: marigold,
+            textColor: readableTextOn(Theme.of(context).colorScheme.primary, preferred: Theme.of(context).colorScheme.secondary),
             onPressed: () {
               final next = [...ref.read(cartProvider)];
               next.insert(index.clamp(0, next.length), line);
               ref.read(cartProvider.notifier).state = next;
             },
+          ),
+        ),
+      );
+  }
+
+  /// Removes only the unavailable lines; every other basket line and its
+  /// quantity stay untouched so the customer can check out the rest.
+  void _removeUnavailable() {
+    final blocked = ref.read(cartProvider).where((line) => _lineStatus.containsKey(line.productId)).toList();
+    if (blocked.isEmpty) return;
+    _submitKey = null;
+    final ids = blocked.map((line) => line.productId).toSet();
+    ref.read(cartProvider.notifier).update((state) => state.where((line) => !ids.contains(line.productId)).toList());
+    setState(() {
+      _error = null;
+      _lineStatus = Map<String, String>.from(_lineStatus)..removeWhere((key, _) => ids.contains(key));
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            blocked.length == 1
+                ? "${blocked.single.name} removed. The rest of your basket is ready."
+                : "${blocked.length} unavailable items removed. The rest of your basket is ready.",
           ),
         ),
       );
@@ -91,7 +202,8 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
     }
   }
 
-  Future<void> _place(List<CartLine> lines) async {
+  Future<void> _place() async {
+    if (_sending) return;
     final user = authService.current.value;
     if (user == null) {
       setState(() => _error = "Your session expired. Sign in again to place the order.");
@@ -101,33 +213,44 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
       setState(() => _error = "Choose a pickup slot at least 30 minutes from now.");
       return;
     }
-    // The API authorizes the order against the customer id from /me, which is
-    // not the Supabase identity id. Resolve it if the session lookup at
-    // sign-in did not succeed.
-    var apiUid = user.apiUid;
-    if (apiUid == null) {
-      try {
-        final me = await apiClient.get("/me");
-        apiUid = (me["session"] as Map?)?["uid"] as String?;
-      } catch (_) {
-        apiUid = null;
-      }
-    }
-    if (apiUid == null) {
-      setState(() => _error = "Your session expired. Sign in again to place the order.");
-      return;
-    }
     setState(() {
       _sending = true;
       _error = null;
     });
-    _submitKey ??= newIdempotencyKey();
     try {
+      // The API authorizes the order against the customer id from /me, which
+      // is not the Firebase identity id. Resolve it if the session lookup at
+      // sign-in did not succeed.
+      var apiUid = user.apiUid;
+      if (apiUid == null) {
+        try {
+          final me = await apiClient.get("/me");
+          apiUid = (me["session"] as Map?)?["uid"] as String?;
+        } catch (_) {
+          apiUid = null;
+        }
+      }
+      if (apiUid == null) {
+        if (mounted) setState(() => _error = "Your session expired. Sign in again to place the order.");
+        return;
+      }
+
+      // Check the live menu before sending so a stale line is explained and
+      // the rest of the basket stays intact. If this check is offline, the
+      // server still authorizes and rejects stale lines authoritatively.
+      await _refreshAvailability();
+      if (!mounted) return;
+      final current = ref.read(cartProvider);
+      if (current.isEmpty) return;
+      final blocked = current.where((line) => _lineStatus.containsKey(line.productId)).toList();
+      if (blocked.isNotEmpty) return;
+
+      _submitKey ??= newIdempotencyKey();
       final response = await apiClient.post(
         "/orders",
         {
           "userId": apiUid,
-          "items": lines.map((line) => {"productId": line.productId, "qty": line.qty}).toList(),
+          "items": current.map((line) => {"productId": line.productId, "qty": line.qty}).toList(),
           "pickupAt": _pickup.toUtc().toIso8601String(),
           "note": _note.text.trim(),
         },
@@ -135,9 +258,25 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
       );
       _submitKey = null;
       ref.read(cartProvider.notifier).state = const [];
-      if (mounted) setState(() => _placed = (response["order"] as Map?)?.cast<String, dynamic>() ?? const {});
+      if (!mounted) return;
+      setState(() {
+        _lineStatus = const {};
+        _placed = (response["order"] as Map?)?.cast<String, dynamic>() ?? const {};
+      });
     } catch (error) {
-      setState(() => _error = apiErrorMessage(error));
+      if (!mounted) return;
+      final details = productUnavailableDetails(error);
+      final productId = details?["productId"];
+      if (productId is String && productId.isNotEmpty) {
+        final availability = details?["availability"] is String ? details!["availability"] as String : "unavailable";
+        setState(() {
+          _lineStatus = {..._lineStatus, productId: availability};
+        });
+        // A stale cart can also hold other lines that changed; refresh the rest.
+        unawaited(_refreshAvailability());
+      } else {
+        setState(() => _error = apiErrorMessage(error));
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -146,6 +285,7 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
   @override
   Widget build(BuildContext context) {
     final lines = ref.watch(cartProvider);
+    final scheme = Theme.of(context).colorScheme;
     if (_placed != null) return _Placed(order: _placed!, pickup: _pickup);
     if (lines.isEmpty) {
       return Scaffold(
@@ -159,20 +299,21 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
                 Container(
                   width: 76,
                   height: 76,
-                  decoration: BoxDecoration(color: marigold.withValues(alpha: 0.18), shape: BoxShape.circle),
-                  child: const Icon(Icons.shopping_basket_outlined, color: brand, size: 34),
+                  decoration: BoxDecoration(color: scheme.secondary.withValues(alpha: 0.18), shape: BoxShape.circle),
+                  child: Icon(Icons.shopping_basket_outlined, color: surfaceAccent(context), size: 34),
                 ),
                 const SizedBox(height: 18),
-                Text("Your basket is empty", style: Theme.of(context).textTheme.headlineSmall),
+                Text("Your basket is empty", style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   "Pick a sweet or a hot bun from the counter and it will wait here for you.",
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: muted, fontSize: 13, height: 1.5),
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72), fontSize: 13, height: 1.5),
                 ),
                 const SizedBox(height: 22),
                 FilledButton(
                   onPressed: widget.onBrowse ?? () => Navigator.pop(context),
+                  style: surfaceFilledButtonStyle(context),
                   child: const Text("Browse the menu"),
                 ),
               ],
@@ -182,23 +323,44 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
       );
     }
 
-    final total = cartTotal(lines);
+    final blocked = lines.where((line) => _lineStatus.containsKey(line.productId)).toList();
+    final hasBlocked = blocked.isNotEmpty;
+    final total = cartTotal(
+      lines.where((line) => !_lineStatus.containsKey(line.productId)).toList(),
+    );
     final count = lines.fold<int>(0, (sum, line) => sum + line.qty);
     return Scaffold(
       appBar: AppBar(
         title: const Text("Your basket"),
         actions: [
+          IconButton(
+            key: const Key("refresh-basket-availability"),
+            tooltip: "Check availability",
+            onPressed: _sending ? null : () => unawaited(_checkAvailability()),
+            icon: const Icon(Icons.refresh_rounded),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(
-              child: Text("$count ${count == 1 ? "item" : "items"}", style: const TextStyle(color: muted, fontSize: 12.5)),
+              child: Text("$count ${count == 1 ? "item" : "items"}", style: TextStyle(color: surfaceMuted(context), fontSize: 12.5)),
             ),
           ),
         ],
       ),
-      body: ListView(
+      body: RefreshIndicator(
+        color: surfaceAccent(context),
+        onRefresh: _checkAvailability,
+        child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 30),
         children: [
+          if (hasBlocked) ...[
+            _AvailabilityNotice(
+              message: _blockedMessage(blocked),
+              onRemove: _removeUnavailable,
+            ),
+            const SizedBox(height: 12),
+          ],
           for (final line in lines)
             Dismissible(
               key: ValueKey(line.productId),
@@ -220,8 +382,10 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
               onDismissed: (_) => _remove(line),
               child: _BasketLine(
                 item: line,
+                issue: _lineStatus[line.productId],
                 onMinus: () => _setQty(line, line.qty - 1),
                 onPlus: () => _setQty(line, line.qty + 1),
+                onRemove: () => _remove(line),
               ),
             ),
           const SizedBox(height: 4),
@@ -229,12 +393,13 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               onPressed: widget.onBrowse ?? () => Navigator.pop(context),
+              style: surfaceTextButtonStyle(context),
               icon: const Icon(Icons.add_rounded, size: 18),
               label: const Text("Add something else"),
             ),
           ),
           const SizedBox(height: 14),
-          Text("Pickup", style: Theme.of(context).textTheme.titleLarge),
+          Text("Pickup", style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 8),
           InkWell(
             borderRadius: BorderRadius.circular(18),
@@ -247,8 +412,8 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
                   Container(
                     width: 44,
                     height: 44,
-                    decoration: BoxDecoration(color: marigold.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(13)),
-                    child: const Icon(Icons.schedule_rounded, color: brand, size: 21),
+                    decoration: BoxDecoration(color: scheme.secondary.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(13)),
+                    child: Icon(Icons.schedule_rounded, color: scheme.primary, size: 21),
                   ),
                   const SizedBox(width: 13),
                   Expanded(
@@ -261,13 +426,13 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
                       ],
                     ),
                   ),
-                  const Icon(Icons.edit_calendar_rounded, color: brand, size: 20),
+                  Icon(Icons.edit_calendar_rounded, color: scheme.primary, size: 20),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 20),
-          Text("A note for the counter", style: Theme.of(context).textTheme.titleLarge),
+          Text("A note for the counter", style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 8),
           TextField(
             controller: _note,
@@ -284,21 +449,18 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: maroon,
+              color: scheme.primary,
               borderRadius: BorderRadius.circular(22),
             ),
             child: Column(
               children: [
                 _SummaryRow(label: "Subtotal", value: formatPaise(total)),
                 const SizedBox(height: 10),
-                const _SummaryRow(label: "Charged now", value: "₹0.00", highlight: true),
+                const _SummaryRow(label: "Payment", value: "At the counter", highlight: true),
                 const SizedBox(height: 6),
                 Text(
-                  _discountBps > 0
-                      ? "The counter adds this order to your card when you collect it. Settle the full card at the shop to receive the "
-                          "${(_discountBps / 100).toStringAsFixed(_discountBps % 100 == 0 ? 0 : 1)}% discount."
-                      : "The counter adds this order to your card when you collect it. The settlement discount is calculated at the counter.",
-                  style: const TextStyle(color: Color(0xFFD8BFA9), fontSize: 11, height: 1.5),
+                  "Pay at the counter when you collect your preorder. No payment is taken in the app.",
+                  style: TextStyle(color: scheme.onPrimary.withValues(alpha: 0.72), fontSize: 11, height: 1.5),
                 ),
                 const SizedBox(height: 16),
                 if (_error != null) ...[
@@ -311,17 +473,72 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
                   const SizedBox(height: 12),
                 ],
                 FilledButton(
-                  onPressed: _sending ? null : () => _place(lines),
+                  key: const Key("place-preorder"),
+                  onPressed: _sending || hasBlocked ? null : _place,
                   style: FilledButton.styleFrom(
-                    backgroundColor: marigold,
-                    foregroundColor: maroon,
+                    backgroundColor: scheme.secondary,
+                    foregroundColor: readableTextOn(scheme.secondary, preferred: scheme.primary),
                     minimumSize: const Size.fromHeight(54),
                   ),
                   child: _sending
-                      ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: maroon))
-                      : Text("Place preorder · ${formatPaise(total)}", style: const TextStyle(fontWeight: FontWeight.w700)),
+                      ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: readableTextOn(scheme.secondary, preferred: scheme.primary)))
+                      : Text(
+                          hasBlocked
+                              ? "Remove unavailable items to continue"
+                              : "Place preorder · ${formatPaise(total)}",
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+      ),
+    );
+  }
+}
+
+class _AvailabilityNotice extends StatelessWidget {
+  const _AvailabilityNotice({required this.message, required this.onRemove});
+
+  final String message;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key("basket-availability-notice"),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+      decoration: BoxDecoration(
+        color: brand.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: brand.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.error_outline_rounded, color: brand, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  message,
+                  key: const Key("basket-availability-message"),
+                  style: const TextStyle(color: ink, fontSize: 12.5, height: 1.4),
+                ),
+              ),
+            ],
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              key: const Key("remove-unavailable-items"),
+              onPressed: onRemove,
+              style: TextButton.styleFrom(foregroundColor: brand),
+              child: const Text("Remove unavailable items"),
             ),
           ),
         ],
@@ -331,45 +548,90 @@ class _PreorderPageState extends ConsumerState<PreorderPage> {
 }
 
 class _BasketLine extends StatelessWidget {
-  const _BasketLine({required this.item, required this.onMinus, required this.onPlus});
+  const _BasketLine({
+    required this.item,
+    required this.onMinus,
+    required this.onPlus,
+    this.issue,
+    this.onRemove,
+  });
 
   final CartLine item;
   final VoidCallback onMinus;
   final VoidCallback onPlus;
+  final String? issue;
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
+    final unavailable = issue != null;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
+      decoration: BoxDecoration(
+        color: paper,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: unavailable ? brand.withValues(alpha: 0.4) : line),
+      ),
       child: Row(
         children: [
-          SizedBox(
-            width: 62,
-            height: 62,
-            child: CounterImage(path: item.imageUrl, radius: 13),
+          Opacity(
+            opacity: unavailable ? 0.45 : 1,
+            child: SizedBox(
+              width: 62,
+              height: 62,
+              child: CounterImage(path: item.imageUrl, radius: 13),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, height: 1.25)),
+                Text(
+                  item.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13.5,
+                    height: 1.25,
+                    color: unavailable ? muted : null,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text(formatPaise(item.pricePaise), style: const TextStyle(color: muted, fontSize: 12)),
+                if (unavailable)
+                  Text(
+                    _availabilityLabel(issue!),
+                    key: ValueKey("basket-unavailable-${item.productId}"),
+                    style: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 12),
+                  )
+                else
+                  Text(formatPaise(item.pricePaise), style: const TextStyle(color: muted, fontSize: 12)),
+                if (unavailable) ...[
+                  const SizedBox(height: 2),
+                  Text(formatPaise(item.pricePaise), style: const TextStyle(color: muted, fontSize: 11.5)),
+                ],
               ],
             ),
           ),
           const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(formatPaise(item.pricePaise * item.qty), style: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 13)),
-              const SizedBox(height: 6),
-              _QtyStepper(qty: item.qty, onMinus: onMinus, onPlus: onPlus),
-            ],
-          ),
+          if (unavailable)
+            TextButton(
+              key: ValueKey("basket-remove-${item.productId}"),
+              onPressed: onRemove,
+              style: TextButton.styleFrom(foregroundColor: brand),
+              child: const Text("Remove"),
+            )
+          else
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(formatPaise(item.pricePaise * item.qty), style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700, fontSize: 13)),
+                const SizedBox(height: 6),
+                _QtyStepper(qty: item.qty, onMinus: onMinus, onPlus: onPlus),
+              ],
+            ),
         ],
       ),
     );
@@ -400,7 +662,7 @@ class _QtyStepper extends StatelessWidget {
               child: SizedBox(
                 width: 48,
                 height: 48,
-                child: Icon(qty == 1 ? Icons.delete_outline_rounded : Icons.remove_rounded, size: 17, color: maroon),
+                child: Icon(qty == 1 ? Icons.delete_outline_rounded : Icons.remove_rounded, size: 17, color: Theme.of(context).colorScheme.primary),
               ),
             ),
           ),
@@ -411,7 +673,7 @@ class _QtyStepper extends StatelessWidget {
             child: InkWell(
               onTap: onPlus,
               borderRadius: const BorderRadius.horizontal(right: Radius.circular(999)),
-              child: const SizedBox(width: 48, height: 48, child: Icon(Icons.add_rounded, size: 17, color: maroon)),
+              child: SizedBox(width: 48, height: 48, child: Icon(Icons.add_rounded, size: 17, color: Theme.of(context).colorScheme.primary)),
             ),
           ),
         ],
@@ -429,13 +691,16 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final onCard = scheme.onPrimary;
+    final accentOnCard = readableTextOn(scheme.primary, preferred: scheme.secondary);
     return Row(
       children: [
-        Text(label, style: const TextStyle(color: Color(0xFFD8BFA9), fontSize: 12)),
+        Text(label, style: TextStyle(color: onCard.withValues(alpha: 0.72), fontSize: 12)),
         const Spacer(),
         Text(
           value,
-          style: TextStyle(color: highlight ? marigold : cream, fontWeight: FontWeight.w700, fontSize: highlight ? 13 : 15),
+          style: TextStyle(color: highlight ? accentOnCard : onCard, fontWeight: FontWeight.w700, fontSize: highlight ? 13 : 15),
         ),
       ],
     );
@@ -487,6 +752,7 @@ class _PickupSheetState extends State<_PickupSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: EdgeInsets.fromLTRB(22, 10, 22, 22 + MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
@@ -503,7 +769,7 @@ class _PickupSheetState extends State<_PickupSheet> {
           const SizedBox(height: 18),
           Text("When should it be ready?", style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 4),
-          const Text("Choose a day and a counter slot.", style: TextStyle(color: muted, fontSize: 12.5)),
+          Text("Choose a day and a counter slot.", style: const TextStyle(color: muted, fontSize: 12.5)),
           const SizedBox(height: 18),
           Row(
             children: [
@@ -520,15 +786,15 @@ class _PickupSheetState extends State<_PickupSheet> {
                       constraints: const BoxConstraints(minHeight: 44),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       decoration: BoxDecoration(
-                        color: _day == offset ? maroon : paper,
+                        color: _day == offset ? scheme.primary : paper,
                         borderRadius: BorderRadius.circular(13),
-                        border: Border.all(color: _day == offset ? maroon : line),
+                        border: Border.all(color: _day == offset ? scheme.primary : line),
                       ),
                       child: Text(
                         _dayLabel(offset),
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: _day == offset ? paper : ink,
+                          color: _day == offset ? scheme.onPrimary : ink,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -551,7 +817,7 @@ class _PickupSheetState extends State<_PickupSheet> {
                   selected: _hour == hour,
                   onSelected: (_) => setState(() => _hour = hour),
                   showCheckmark: false,
-                  labelStyle: TextStyle(color: _hour == hour ? paper : ink, fontSize: 12, fontWeight: FontWeight.w600),
+                  labelStyle: TextStyle(color: _hour == hour ? Theme.of(context).colorScheme.onPrimary : ink, fontSize: 12, fontWeight: FontWeight.w600),
                 ),
             ],
           ),
@@ -587,45 +853,60 @@ class _Placed extends StatelessWidget {
     final number = (order["id"] as String? ?? "").split("-").last.toUpperCase();
     return Scaffold(
       body: SafeArea(
-        child: Padding(
+        child: ListView(
           padding: const EdgeInsets.all(28),
-          child: Column(
-            children: [
-              const Spacer(),
-              Container(
+          children: [
+            const SizedBox(height: 40),
+            Center(
+              child: Container(
                 width: 96,
                 height: 96,
-                decoration: BoxDecoration(color: leaf.withValues(alpha: 0.12), shape: BoxShape.circle),
-                child: const Icon(Icons.check_rounded, color: leaf, size: 46),
+                decoration: BoxDecoration(color: surfaceAccent(context).withValues(alpha: 0.12), shape: BoxShape.circle),
+                child: Icon(Icons.check_rounded, color: surfaceAccent(context), size: 46),
               ),
-              const SizedBox(height: 24),
-              Text("With the counter.", style: Theme.of(context).textTheme.displayMedium, textAlign: TextAlign.center),
-              const SizedBox(height: 10),
-              const Text(
-                "Your preorder is placed. Pay when you collect it — the counter adds it to your card.",
-                textAlign: TextAlign.center,
-                style: TextStyle(color: muted, fontSize: 14, height: 1.55),
+            ),
+            const SizedBox(height: 24),
+            Text("With the counter.", style: Theme.of(context).textTheme.displayMedium?.copyWith(color: Theme.of(context).colorScheme.onSurface), textAlign: TextAlign.center),
+            const SizedBox(height: 10),
+            Text(
+              "Your preorder is placed. Pay at the counter when you collect it.",
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72), fontSize: 14, height: 1.55),
+            ),
+            const SizedBox(height: 24),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)),
+              child: Column(
+                children: [
+                  if (number.isNotEmpty) _PlacedRow(label: "Order", value: "#$number"),
+                  _PlacedRow(label: "Pickup", value: DateFormat("d MMM yyyy · hh:mm a").format(pickup)),
+                  const _PlacedRow(label: "Payment", value: "At the counter"),
+                ],
               ),
-              const SizedBox(height: 24),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)),
-                child: Column(
-                  children: [
-                    if (number.isNotEmpty) _PlacedRow(label: "Order", value: "#$number"),
-                    _PlacedRow(label: "Pickup", value: DateFormat("EEE, dd MMM · hh:mm a").format(pickup)),
-                    const _PlacedRow(label: "Payment", value: "At settlement"),
-                  ],
-                ),
-              ),
-              const Spacer(),
-              FilledButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text("Back to the shop"),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 16),
+            FutureBuilder<Shop>(
+              future: contentRepository.shop(),
+              builder: (context, snapshot) {
+                final shop = snapshot.data;
+                final upiId = shop?.upiId ?? "";
+                if (upiId.isEmpty) return const SizedBox.shrink();
+                return UpiPayAction(
+                  upiId: upiId,
+                  payeeName: shop?.name ?? "Mother India Food Shop",
+                  note: number.isEmpty ? "Preorder" : "Preorder #$number",
+                );
+              },
+            ),
+            const SizedBox(height: 28),
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              style: surfaceFilledButtonStyle(context),
+              child: const Text("Back to the shop"),
+            ),
+          ],
         ),
       ),
     );

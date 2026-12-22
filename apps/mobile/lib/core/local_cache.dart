@@ -17,8 +17,8 @@ class CacheEntry {
 /// purged on the next clear.
 ///
 /// Public content is stored under the `public` scope so guests can browse
-/// offline. `/me` and member offers are stored under `me.<uid>` and removed on
-/// sign-out, account switch and role change.
+/// offline. `/me` and the customer's own orders are stored under `me.<uid>`
+/// and removed on sign-out, account switch and role change.
 class LocalCache {
   static const schemaVersion = 3;
   static const publicScope = "public";

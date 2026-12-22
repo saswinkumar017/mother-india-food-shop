@@ -10,7 +10,6 @@ function offer(overrides: Partial<Offer> = {}): Offer {
     title: "Festival sweetness",
     titleTa: "பண்டிகை இனிப்பு",
     description: "10% off our sweet counter.",
-    audience: "public",
     kind: "percent",
     percentBps: 1000,
     flatOffPaise: null,
@@ -44,11 +43,11 @@ describe("promo windows", () => {
     expect(cleanCopy("   ")).toBe(false);
   });
 
-  it("shows only active, public, in-window rows with clean copy", () => {
+  it("shows only active, in-window rows with clean copy", () => {
     const rows = publicPromoRows(
       [
         offer(),
-        offer({ id: "member", audience: "regular" }),
+        offer({ id: "public", title: "Festival sweets" }),
         offer({ id: "inactive", isActive: false }),
         offer({ id: "expired", endsAt: "2026-12-01T00:00:00.000Z" }),
         offer({ id: "future", startsAt: "2027-01-01T00:00:00.000Z" }),
@@ -61,6 +60,13 @@ describe("promo windows", () => {
       {
         id: "o1",
         title: "Festival sweetness",
+        description: "10% off our sweet counter.",
+        startsAt: "2026-12-01T00:00:00.000Z",
+        endsAt: "2026-12-31T23:59:59.000Z",
+      },
+      {
+        id: "public",
+        title: "Festival sweets",
         description: "10% off our sweet counter.",
         startsAt: "2026-12-01T00:00:00.000Z",
         endsAt: "2026-12-31T23:59:59.000Z",

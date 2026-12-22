@@ -18,15 +18,15 @@ const customers = [
   ["dev-admin-2", "Second Admin", "9000000002", "admin", 1, 0],
   ["dev-regular-a", "Anand", "9000000003", "regular", 1, 0],
   ["dev-regular-b", "Bhavani", "9000000004", "regular", 1, 0],
-  ["dev-pending", "Pending Member", "9000000005", "regular", 0, 1],
+  ["dev-pending", "Inactive Customer", "9000000005", "regular", 0, 1],
 ] as const;
 
 await env.DB.batch([
   ...customers.map(([uid, name, phone, role, active, mustChange]) =>
     env.DB.prepare(
       `INSERT OR IGNORE INTO customers
-         (uid, name, phone, role, is_active, must_change_password, balance_paise, oldest_unpaid_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 0, NULL, ?, ?)`,
+         (uid, name, phone, role, is_active, must_change_password, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(uid, name, phone, role, active, mustChange, at, at),
   ),
   ...customers.slice(0, 4).map(([uid]) =>

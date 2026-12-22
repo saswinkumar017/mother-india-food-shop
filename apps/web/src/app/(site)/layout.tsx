@@ -30,13 +30,13 @@ const socialImage = siteUrl ? new URL("/images/hero-festive-sweets.jpg", siteUrl
 export const metadata: Metadata = {
   metadataBase: siteUrl,
   title: { default: "Mother India Food Shop", template: "%s · Mother India Food Shop" },
-  description: "Fresh halwa, mysore pak, murukku and bakery sweets. A privilege card for our regulars.",
+  description: "Fresh halwa, mysore pak, murukku and bakery sweets. Preorder for pickup at the counter.",
   applicationName: "Mother India Food Shop",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/images/logo.png", apple: "/images/logo.png" },
   openGraph: {
     title: "Mother India Food Shop",
-    description: "Made fresh at the counter. Preorder, collect, and settle monthly with your privilege card.",
+    description: "Made fresh at the counter. Preorder for pickup at the counter in Woraiyur, Tiruchirappalli.",
     type: "website",
     ...(socialImage ? { images: [socialImage] } : {}),
   },
@@ -46,6 +46,7 @@ export const viewport: Viewport = {
   themeColor: "#fbf4e6",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -62,7 +63,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   // is the cost of keeping the reference landing chrome out of shop/admin pages.
   return (
     <html lang="en" className={`${editorial.variable} ${copy.variable} ${tamil.variable} ${mono.variable} ${baloo.variable}`} style={themeStyle}>
-      <body className="min-h-screen bg-cream text-ink">
+      <body className="min-h-dvh bg-cream text-ink">
         <BrandSprite />
         <ScrollProgress />
         <OfflineBanner />

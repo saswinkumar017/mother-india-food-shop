@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand background shown by the Android window before Flutter draws. -->
+    <color name="brand_launch">#430B12</color>
+</resources>

@@ -67,41 +67,64 @@ void main() {
       expect(customerRoleLabel(admin), "ADMIN");
     });
 
-    test("active regulars are regulars and inactive rows are pending", () {
+    test("active customers are labelled customers and inactive rows inactive", () {
       expect(customerRoleOf({"role": "regular", "isActive": true}), "regular");
-      expect(customerRoleOf({"role": "regular", "isActive": false}), "pending");
-      expect(customerRoleOf({"role": "regular"}), "pending");
-      expect(customerRoleLabel({"role": "regular", "isActive": true}), "REGULAR");
-      expect(customerRoleLabel({"role": "regular", "isActive": false}), "PENDING");
+      expect(customerRoleOf({"role": "regular", "isActive": false}), "inactive");
+      expect(customerRoleOf({"role": "regular"}), "inactive");
+      expect(customerRoleLabel({"role": "regular", "isActive": true}), "CUSTOMER");
+      expect(customerRoleLabel({"role": "regular", "isActive": false}), "INACTIVE");
     });
   });
 
-  group("campaign audiences", () {
+  group("campaign sections", () {
     final Map<String, dynamic> campaign = {
       "sections": [
         {"type": "productCarousel", "title": "From the counter"},
-        {"type": "regularOffers", "title": "Extra for regulars"},
         {"type": "textBlock", "title": "A note"},
+        {"type": "futureBlock", "title": "Preserved"},
       ],
     };
 
-    test("guests never see the member-offer block", () {
-      final guest = campaignSectionsFor(campaign, asMember: false);
-      expect(guest.map((section) => section["type"]), ["productCarousel", "textBlock"]);
-    });
-
-    test("members see every section", () {
-      final member = campaignSectionsFor(campaign, asMember: true);
-      expect(member.length, 3);
-      expect(member.last["type"], "textBlock");
+    test("every section is returned in order for every customer", () {
+      final sections = campaignSectionsFor(campaign);
+      expect(sections.map((section) => section["type"]), ["productCarousel", "textBlock", "futureBlock"]);
     });
 
     test("status and section labels are human readable", () {
       expect(campaignStatusOf({"status": "published"}), "live");
       expect(campaignStatusOf({"status": "draft"}), "draft");
-      expect(campaignSectionLabel("regularOffers"), "Member offers");
-      expect(campaignSectionLabel("productCarousel"), "Product carousel");
+      expect(campaignSectionLabel("productCarousel"), "Product row");
+      expect(campaignSectionLabel("offerGrid"), "Offers");
+      expect(campaignSectionLabel("textBlock"), "Text");
+      expect(campaignSectionLabel("banner"), "Photo banner");
+      expect(campaignSectionLabel("splash"), "Opening screen");
       expect(campaignSectionLabel("unknown"), "Section");
+    });
+
+    test("maps stored links to friendly destinations", () {
+      expect(campaignDestinationChoiceFor("/menu"), "/menu");
+      expect(campaignDestinationChoiceFor("/offers"), "/offers");
+      expect(campaignDestinationChoiceFor("/visit"), "/visit");
+      expect(campaignDestinationChoiceFor("/menu", allowNone: true), "/menu");
+      expect(campaignDestinationChoiceFor("", allowNone: true), "");
+      expect(campaignDestinationChoiceFor(""), campaignCustomDestination);
+      expect(campaignDestinationChoiceFor("https://example.com"), campaignCustomDestination);
+      expect(campaignDestinationLabel("/menu"), "Menu");
+      expect(campaignDestinationLabel("/offers"), "Offers");
+      expect(campaignDestinationLabel("/visit"), "Visit us");
+      expect(campaignDestinationLabel(""), "No link");
+      expect(campaignDestinationLabel("https://example.com"), "https://example.com");
+    });
+  });
+
+  group("adminDiscountLabel", () {
+    test("describes no discount, whole-menu discounts and scoped discounts", () {
+      expect(adminDiscountLabel({}), "No discount");
+      expect(adminDiscountLabel({"discountPercent": 0, "discountProductIds": ["a"]}), "No discount");
+      expect(adminDiscountLabel({"discountPercent": 10}), "10% off - whole menu");
+      expect(adminDiscountLabel({"discountPercent": 15, "discountCategoryIds": ["cat-a", "cat-b"]}), "15% off - 2 categories");
+      expect(adminDiscountLabel({"discountPercent": 5, "discountProductIds": ["p-1"]}), "5% off - 1 product");
+      expect(adminDiscountLabel({"discountPercent": 200}), "100% off - whole menu");
     });
   });
 
@@ -141,15 +164,15 @@ void main() {
         description: " Fresh ",
         categoryId: "cat-sweets",
         pricePaise: 12000,
-        regularPricePaise: null,
         imageUrl: "",
-        isAvailable: true,
+        availability: "available",
       );
       expect(payload["slug"], "qa-halwa");
       expect(payload["name"], "QA Halwa");
       expect(payload["nameTa"], "ஹல்வா");
       expect(payload["description"], "Fresh");
-      expect(payload["regularPricePaise"], isNull);
+      expect(payload["pricePaise"], 12000);
+      expect(payload.containsKey("regularPricePaise"), isFalse);
       expect(payload["sortOrder"], 99);
     });
 
@@ -161,14 +184,14 @@ void main() {
         description: "",
         categoryId: "cat-sweets",
         pricePaise: 14000,
-        regularPricePaise: 16000,
         imageUrl: "/images/new.jpg",
-        isAvailable: false,
+        availability: "temporarily_unavailable",
       );
       expect(payload.containsKey("slug"), isFalse);
       expect(payload["pricePaise"], 14000);
-      expect(payload["regularPricePaise"], 16000);
+      expect(payload.containsKey("regularPricePaise"), isFalse);
       expect(payload["isAvailable"], isFalse);
+      expect(payload["availability"], "temporarily_unavailable");
       expect(payload["sortOrder"], 4);
     });
   });
@@ -181,7 +204,6 @@ void main() {
         title: " Diwali ",
         titleTa: "",
         description: "",
-        audience: "public",
         kind: "percent",
         percentBps: 1200,
         flatOffPaise: null,
@@ -195,6 +217,7 @@ void main() {
       expect(payload["endsAt"], "2099-12-31T23:59:59+05:30");
       expect(payload["isActive"], isTrue);
       expect(payload["productIds"], isEmpty);
+      expect(payload.containsKey("audience"), isFalse);
     });
 
     test("editing preserves the schedule, banner and product list", () {
@@ -210,7 +233,6 @@ void main() {
         title: "Paused offer",
         titleTa: "",
         description: "",
-        audience: "regular",
         kind: "flat",
         percentBps: null,
         flatOffPaise: 5000,
@@ -226,6 +248,7 @@ void main() {
       expect(payload["percentBps"], isNull);
       expect(payload["flatOffPaise"], 5000);
       expect(payload["isActive"], isFalse);
+      expect(payload.containsKey("audience"), isFalse);
     });
   });
 }

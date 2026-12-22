@@ -8,7 +8,7 @@
 :root{--wine:#430B12;--red:#A5121F;--gold:#E6A41C;--cream:#FBF4E6;--line:#430b122e;--faint:#fbf4e6a8;--display:Shop,Tamil,Georgia,serif;--head:clamp(80px,6.15vw,98px);--pad:6.1vw}
 *{box-sizing:border-box}
 html{scroll-padding-top:calc(var(--head) + 14px);scroll-behavior:smooth}
-body{margin:0;font:1rem/1.5 Sans,Tamil,Arial,sans-serif;color:var(--wine);background:var(--cream)}
+body{margin:0;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);font:1rem/1.5 Sans,Tamil,Arial,sans-serif;color:var(--wine);background:var(--cream)}
 h1,h2,h3,p,address{margin:0}
 h1,h2,h3{font:400 clamp(2.5rem,4vw,4.75rem)/1.03 var(--display);letter-spacing:-.051em;text-wrap:balance}
 h1{font-size:clamp(3.25rem,6.1vw,6.8rem)}
@@ -26,14 +26,14 @@ a:hover,button:hover{text-decoration-thickness:2px}
 .skip:focus{left:8px}
 .icon{width:1.33em;height:1.33em;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .wrap{width:calc(100% - var(--pad)*2);max-width:1472px;margin-inline:auto}
-footer{color:var(--cream);background:var(--wine)}
+footer{margin-left:calc(env(safe-area-inset-left)*-1);margin-right:calc(env(safe-area-inset-right)*-1);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);color:var(--cream);background:var(--wine)}
 header{position:sticky;top:0;z-index:10;border-bottom:1px solid #e6a41c50}
 .head,.logo,.utilities,nav,.base,.credit,.base>div,.visit-actions,.hero-actions,.filters,.finder,.app-strip,.strip .wrap,.strip span,.kicker,.promos .wrap{display:flex;align-items:center}
 .head,.base,.credit,.finder,.app-strip,.strip .wrap,.promos .wrap{justify-content:space-between;gap:18px}
-.head{height:calc(var(--head) - 1px)}
+.head{min-height:calc(var(--head) - 1px);padding-block:10px;flex-wrap:wrap;gap:6px 18px}
 .logo{font:700 clamp(1.5rem,1.98vw,2.1rem)/1 var(--display);flex:none;gap:12px;letter-spacing:-.052em}
 .logo img{width:clamp(47px,3.96vw,62px);height:auto;border-radius:50%;box-shadow:0 0 0 1px var(--gold)}
-.logo small{margin-top:.65em;font:700 .405em/1 Sans;letter-spacing:.34em;display:flex;align-items:center;justify-content:space-between;color:var(--gold)}
+.logo small{margin-top:.65em;font-family:Sans;font-size:max(9px,.405em);font-weight:700;line-height:1;letter-spacing:.34em;display:flex;align-items:center;justify-content:space-between;color:var(--gold)}
 .logo small:before,.logo small:after{content:"";width:16%;height:1px;background:currentColor}
 nav{gap:clamp(18px,2.63vw,47px)}
 nav a{position:relative;font-weight:700;font-size:1rem}
@@ -100,7 +100,7 @@ nav a[aria-current]::after{content:"";height:2px;background:currentColor;left:6%
 .strip .wrap>.icon{color:var(--red);width:25px;height:25px}
 .strip a:hover{text-decoration:underline;text-underline-offset:4px}
 .section{padding-block:clamp(68px,6.5vw,130px)}
-.discovery,.duo,.ledger,.detail{display:grid;grid-template-columns:40fr 60fr;gap:9%;align-items:center}
+.discovery,.duo,.detail{display:grid;grid-template-columns:40fr 60fr;gap:9%;align-items:center}
 .discovery{align-items:start}
 .section p,.standalone p,address{font-style:normal;font-size:clamp(1.07rem,1.26vw,1.32rem);line-height:1.62;max-width:42ch;margin:18px 0 24px}
 .solid{background:var(--wine);color:var(--cream)}
@@ -125,12 +125,6 @@ nav a[aria-current]::after{content:"";height:2px;background:currentColor;left:6%
 .still img:first-child{border-radius:49% 49% 2px 2px}
 .still img+img{width:49%;height:58%;bottom:0;right:0;box-shadow:-8px -8px var(--wine)}
 .story .product:hover .pair{color:var(--gold)}
-.ledger{grid-template-columns:1.2fr 1fr;padding-inline:4%}
-.card-art{width:100%;max-width:430px;border-radius:17px;aspect-ratio:1.74;transform:rotate(-5deg);background:radial-gradient(ellipse at 90% 10%,var(--red),var(--wine) 72%);color:var(--cream);padding:7%;outline:1px solid var(--gold);outline-offset:-10px;box-shadow:0 20px 33px #430b1224;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
-.card-art div{font:700 1.45rem var(--display);letter-spacing:-.045em;display:flex;align-items:center;gap:10px}
-.card-art .icon{color:var(--gold)}
-.card-art b{font:400 clamp(3rem,5.7vw,6rem)/1.2 var(--display);color:var(--gold)}
-.card-art span{font-size:1.05rem}
 .promos{border-block:1px solid var(--line);padding-block:42px}
 .promos p{font-size:1.1rem}
 .visit{position:relative;isolation:isolate;text-align:center;overflow:hidden;padding-bottom:max(14%,125px)}
@@ -190,14 +184,14 @@ html[lang=ta] .hero-actions{gap:14px}
  .strip .wrap>.icon{width:18px;height:18px}
  .strip .wrap{font-size:.96rem}
  .strip a,.strip span{gap:7px}
- .discovery,.duo,.ledger,.detail{gap:6%}
+ .discovery,.duo,.detail{gap:6%}
  html[lang=ta] nav{gap:15px}
  html[lang=ta] nav a{font-size:.94rem}
  html[lang=ta] .sign{padding:0;width:46px}
  html[lang=ta] .sign span{position:absolute;clip-path:inset(50%);width:1px;height:1px}
  html[lang=ta] .strip .wrap>.icon{display:none}
 }
-@media(max-width:960px){
+@media(max-width:61em){
  :root{--head:74px}
  .burger{display:flex;margin-right:-9px}
  .head nav{display:none;position:absolute;top:100%;left:0;right:0;background:var(--wine);border-block:1px solid #e6a41c60;box-shadow:0 15px 28px #430b1226;padding:12px var(--pad) 28px;max-height:calc(100dvh - var(--head));overflow:auto}
@@ -229,7 +223,6 @@ html[lang=ta] .hero-actions{gap:14px}
  .discovery{grid-template-columns:38fr 62fr}
  .product{gap:10px;grid-template-columns:1fr auto minmax(48px,auto) 20px}
  .base{flex-direction:column;align-items:flex-start}
- .ledger{padding-inline:0}
  .results{grid-template-columns:1fr}
  html[lang=ta] .rate-index button{grid-template-columns:32px 1fr auto 14px;gap:7px}
  html[lang=ta] .cat-label strong{font-size:1.1rem}
@@ -239,7 +232,7 @@ html[lang=ta] .hero-actions{gap:14px}
  :root{--pad:5.9vw;--head:69px}
  .logo{font-size:clamp(1.13rem,4.6vw,1.55rem);gap:8px}
  .logo img{width:clamp(39px,9vw,49px)}
- .logo small{font-size:.43em}
+ .logo small{font-size:max(9px,.43em)}
  .sign{padding:0;width:44px;height:44px;min-height:44px;background:none;color:var(--cream);border:1px solid #fbf4e66b}
  .sign:hover{color:var(--wine)}
  .sign span{position:absolute;clip-path:inset(50%);width:1px;height:1px}
@@ -266,7 +259,7 @@ html[lang=ta] .hero-actions{gap:14px}
  .strip .wrap{grid-template-columns:100%;gap:0;padding-block:12px;justify-items:start}
  .strip span,.strip a{gap:12px;min-height:44px;font-size:1rem}
  .section{padding-block:52px}
- .discovery,.duo,.ledger,.detail{grid-template-columns:100%;gap:31px}
+ .discovery,.duo,.detail{grid-template-columns:100%;gap:31px}
  .section p,address{font-size:1.03rem}
  .discovery>div:first-child .action{display:none}
  .discovery p{margin-bottom:0}
@@ -275,9 +268,6 @@ html[lang=ta] .hero-actions{gap:14px}
  .base>div{gap:0 24px}
  .base{padding-block:35px}
  .credit{font-size:.86rem;gap:6px}
- .card-art{width:88%;margin:10px auto;padding:8%}
- .card-art div{font-size:1.2rem}
- .card-art span{font-size:.96rem}
  .visit{padding-bottom:26%}
  .visit img{width:155%;max-width:none;height:auto;left:-15%}
  .detail .dish,.category-art{max-height:38vh}
@@ -329,7 +319,6 @@ html[lang=ta] .hero-actions{gap:14px}
 .sign span{overflow:hidden}
 .cat-label i{margin-inline:1px}
 .cat-label>span{word-spacing:-.015em}
-:lang(ta) .ledger h2{overflow-wrap:anywhere}
 @media(min-width:736px) and (max-width:960px){
  .rate-index button{grid-template-columns:38px 1fr auto 15px;gap:8px}
  .strip .wrap{grid-template-columns:1.12fr .94fr 1.3fr;gap:16px;padding:13px 0}
@@ -359,7 +348,6 @@ html[lang=ta] .hero-actions{gap:14px}
  .feature{aspect-ratio:1.225}
  .caption{bottom:9%}
 
- .card-art{aspect-ratio:1.6}
  .visit-actions a{font-size:1rem}
  :lang(ta) .hero h1{font-size:clamp(1.83rem,8.2vw,2.75rem)}
  .logo small{letter-spacing:.29em}
@@ -373,11 +361,11 @@ html[lang=ta] .hero-actions{gap:14px}
 }
 
 /* Welcome illustration from the Woraiyur preview */
-.welcome-btn{position:relative;justify-content:center;padding:.8em 1.32em;line-height:1.15;border-radius:100px;background:var(--red);color:#fff9e9;font-weight:700;border:1.5px solid var(--red);transition:color .18s,transform .18s,background .18s,border-color .18s}
+.welcome-btn{position:relative;justify-content:center;padding:.8em 1.32em;line-height:1.25;border-radius:100px;background:var(--red);color:#fff9e9;font-weight:700;border:1.5px solid var(--red);transition:color .18s,transform .18s,background .18s,border-color .18s}
 .welcome{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse 60% 110% at 80% 42%,#ffe9ad 0%,#fff0cfa8 56%,transparent 100%),linear-gradient(#fff7e5,#fff1d0)}
 .welcome::before{position:absolute;content:'';inset:0;pointer-events:none;background:url(/images/grain.svg);opacity:.32;mix-blend-mode:multiply;z-index:-1}
 .stage{display:flex;align-items:center;position:relative;padding-block:clamp(64px,5.2vw,86px) clamp(104px,9.8vw,158px);min-height:clamp(530px,44vw,700px)}
-.sky{pointer-events:none;width:100%;height:clamp(114px,10.7vw,190px);position:absolute;bottom:-3px;opacity:.44;z-index:-1}
+.sky{pointer-events:none;width:100%;height:clamp(114px,10.7vw,190px);object-fit:cover;object-position:center bottom;position:absolute;bottom:-3px;opacity:.44;z-index:-1}
 .intro{position:relative;z-index:3;width:49%}
 #welcome{font-size:clamp(4.45rem,7.03vw,7rem);line-height:.988;letter-spacing:-.043em;position:relative;-webkit-text-stroke:.007em}
 #welcome>span{display:block;width:max-content}
@@ -516,7 +504,7 @@ html[lang=ta] #welcome{letter-spacing:-.04em;line-height:1.4}
  .head .utilities{gap:1rem}
 }
 @media(max-width:1050px){.head .logo{font-size:1.4rem}nav a{font-size:.94rem}}
-@media(max-width:960px){
+@media(max-width:61em){
  :root{--pad:5.2vw;--head:75px}
  .head nav{background:var(--cream);border-color:var(--line)}
  .head nav a{border-color:var(--line)}
@@ -547,6 +535,13 @@ html[lang=ta] #welcome{letter-spacing:-.04em;line-height:1.4}
  .head .logo{font-size:1.03rem}
  .head .utilities{gap:3px}
  .intro .welcome-btn{padding-inline:.98em}
+}
+/* Very narrow screens: sign-in lives in the opened navigation panel so the
+   language toggle, burger and wordmark fit without horizontal overflow. */
+@media(max-width:319px){
+ .head{gap:6px 8px}
+ .logo{gap:6px}
+ .head .sign{display:none}
 }
 
 

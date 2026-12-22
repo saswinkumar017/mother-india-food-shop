@@ -12,7 +12,6 @@ function product(overrides: Partial<Product> = {}): Product {
     descriptionTa: "",
     categoryId: "c1",
     pricePaise: 12500,
-    regularPricePaise: null,
     imageUrl: "",
     isAvailable: true,
     sortOrder: 0,

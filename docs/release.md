@@ -14,11 +14,12 @@ Pushing a tag such as `v0.1.0` publishes a GitHub release with the signed APK.
    The script writes `apps/mobile/android/app/release.keystore` (git-ignored)
    and prints the base64 value and passwords. Store them somewhere safe.
 
-2. **Register the release SHA-1 only if native Google Sign-In is added.** The
-   current Supabase OAuth flow completes in the browser, so it does not depend
-   on the APK certificate. A future native Firebase/Google Sign-In build would
-   need the fingerprint below in Firebase Console → Project settings → Your
-   apps → Android app → Fingerprints.
+2. **Register the release SHA-1 on the Firebase Android app.** Google Sign-In now
+   uses native Firebase Authentication on Android, so release APKs must be signed
+   by a certificate registered on the `mother-india-food-shop` Android app. Add
+   the fingerprint below in Firebase Console → Project settings → Your apps →
+   Android app → Fingerprints. The debug build uses the pinned
+   `android/debug.keystore`, whose SHA-1 is already registered.
 
    ```powershell
    keytool -list -v -keystore apps/mobile/android/app/release.keystore -alias mother-india
@@ -36,19 +37,51 @@ Pushing a tag such as `v0.1.0` publishes a GitHub release with the signed APK.
    | `ASSET_BASE_URL` | Variable | Leave unset. Menu photography ships inside the APK. |
 
 4. **Deploy the API and PWA host** before distributing the APK. The Flutter app
-   reads public content from Firestore with bundled fallbacks, but writes
-   (preorders, settlements, admin mutations) require a reachable `/api/v1`.
+   reads public content from the API with bundled fallbacks, but writes
+   (preorders and admin mutations) require a reachable `/api/v1`.
 
 ## Publishing
 
-```powershell
-git tag v0.1.0
-git push origin v0.1.0
-```
+Keep the tag, the APK version and the update endpoint in step:
 
-The workflow builds a signed APK, verifies its certificate with `apksigner`,
-uploads it as an artifact and attaches it to the GitHub release. Release notes
-live in `docs/release-notes.md`; update them for each version.
+1. Bump `version:` in `apps/mobile/pubspec.yaml`. Use `X.Y.Z+N`, where the
+   version name increases (for example `0.2.0`) and the integer build number
+   always goes up (for example `+2`).
+2. Set the same values in `apps/api/wrangler.jsonc`:
+   `LATEST_APP_VERSION_NAME` = `X.Y.Z` and `LATEST_APP_VERSION_CODE` = `N`.
+3. Update `docs/release-notes.md` for the new version.
+4. Commit, then tag and push the matching version name:
+
+   ```powershell
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+
+The workflow checks that the tag, `pubspec.yaml` and the update vars in
+`apps/api/wrangler.jsonc` agree, then builds a signed APK, verifies its
+certificate with `apksigner`, uploads it as an artifact and attaches it to the
+GitHub release. The asset is published as `app-release.apk`.
+
+5. Once the GitHub release is live, deploy the API Worker so
+   `GET /api/v1/app/version` advertises the new version. Deploy after the
+   release exists, otherwise older installs would see an update whose download
+   URL still points at the previous APK.
+
+## In-app updates
+
+The customer **Profile** page and the admin **Shop settings** page share a
+single update card that calls `GET /api/v1/app/version` (public). It compares
+the installed Android `versionCode` with `LATEST_APP_VERSION_CODE`:
+
+- **Green** — installed build is the latest (or newer); no action needed.
+- **Red** — a newer build exists; **Update now** downloads the `apkUrl` and
+  opens the system package installer. If the phone has not allowed installs
+  from this app yet, the card opens the Android unknown-apps setting first.
+  If the in-app install cannot start, the card offers **Download in browser**.
+
+The card also shows the real installed version on Profile's About tile and
+dialog. The phone must be able to install the APK over the current build, so
+every published APK must use the same release signing key.
 
 ## Download link
 

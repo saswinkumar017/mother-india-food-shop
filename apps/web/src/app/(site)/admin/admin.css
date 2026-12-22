@@ -2,3 +2,10 @@
 nav[aria-label="Admin sections"] a[aria-current="page"] {
   color: var(--cream);
 }
+
+/* Fixed quick links must clear home indicators and side notches. */
+.admin-quick-nav {
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+  padding-left: max(0.5rem, env(safe-area-inset-left));
+  padding-right: max(0.5rem, env(safe-area-inset-right));
+}

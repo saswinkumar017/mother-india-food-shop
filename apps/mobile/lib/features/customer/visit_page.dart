@@ -1,6 +1,8 @@
 import "package:flutter/material.dart";
 import "package:url_launcher/url_launcher.dart";
 
+import "../../core/contact.dart";
+import "../../core/contact_actions.dart";
 import "../../core/content_repository.dart";
 import "../../core/images.dart";
 import "../../core/models.dart";
@@ -31,11 +33,16 @@ class _VisitPageState extends State<VisitPage> {
       future: _shop,
       builder: (context, snapshot) {
         final shop = snapshot.data ?? Shop.fallback;
+        final phoneIsReal = !isPlaceholderPhone(shop.phone);
+        final scheme = Theme.of(context).colorScheme;
+        final onHero = readableTextOn(scheme.primary, preferred: scheme.onSurface);
         return Scaffold(
           body: RefreshIndicator(
-            color: brand,
+            color: surfaceAccent(context),
             onRefresh: () async {
-              setState(() => _shop = contentRepository.shop(refresh: true));
+              setState(() {
+                _shop = contentRepository.shop(refresh: true);
+              });
               await _shop;
             },
             child: CustomScrollView(
@@ -44,10 +51,10 @@ class _VisitPageState extends State<VisitPage> {
                 SliverAppBar(
                   pinned: true,
                   expandedHeight: 260,
-                  backgroundColor: maroon,
-                  foregroundColor: cream,
+                  backgroundColor: scheme.primary,
+                  foregroundColor: onHero,
                   surfaceTintColor: Colors.transparent,
-                  title: const Text("Visit the shop", style: TextStyle(color: cream)),
+                  title: Text("Visit the shop", style: TextStyle(color: onHero)),
                   flexibleSpace: const FlexibleSpaceBar(background: _Shopfront()),
                 ),
                 SliverList(
@@ -74,14 +81,16 @@ class _VisitPageState extends State<VisitPage> {
                               icon: Icons.place_outlined,
                               label: "Address",
                               value: shop.address.isEmpty ? "Ask the counter for the exact address." : shop.address,
-                              accent: brand,
+                              accent: scheme.primary,
                             ),
                             const Divider(height: 26),
                             _InfoRow(
                               icon: Icons.call_outlined,
                               label: "Phone",
                               value: shop.phone.isEmpty ? "Not published yet" : shop.phone,
-                              accent: marigold,
+                              // This info card is cream paper, so the phone icon
+                              // uses the dark campaign primary, not the gold accent.
+                              accent: scheme.primary,
                             ),
                           ],
                         ),
@@ -93,7 +102,8 @@ class _VisitPageState extends State<VisitPage> {
                         children: [
                           Expanded(
                             child: FilledButton.icon(
-                              onPressed: shop.phone.isEmpty ? null : () => _open("tel:${shop.phone.replaceAll(RegExp(r"[^\d+]"), "")}"),
+                              onPressed: phoneIsReal ? () => _open("tel:${shop.phone.replaceAll(RegExp(r"[^\d+]"), "")}") : null,
+                              style: surfaceFilledButtonStyle(context),
                               icon: const Icon(Icons.call_rounded, size: 18),
                               label: const Text("Call the shop"),
                             ),
@@ -102,6 +112,7 @@ class _VisitPageState extends State<VisitPage> {
                           Expanded(
                             child: OutlinedButton.icon(
                               onPressed: () => _open(shop.mapUrl),
+                              style: surfaceOutlinedButtonStyle(context),
                               icon: const Icon(Icons.map_outlined, size: 18),
                               label: const Text("Open map"),
                             ),
@@ -109,21 +120,20 @@ class _VisitPageState extends State<VisitPage> {
                         ],
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                      child: OutlinedButton.icon(
-                        onPressed: shop.whatsappNumber.isEmpty
-                            ? null
-                            : () => _open("https://wa.me/${shop.whatsappNumber.replaceAll(RegExp(r"[^\d]"), "")}"),
-                        icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-                        label: const Text("Message on WhatsApp"),
-                        style: OutlinedButton.styleFrom(foregroundColor: leaf),
+                    if (whatsappTargetDigits(shop.whatsappNumber) != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                        child: WhatsAppAction(
+                          number: shop.whatsappNumber,
+                          message: "Hello Mother India Food Shop — I have a question.",
+                          label: "Message on WhatsApp",
+                          style: surfaceOutlinedButtonStyle(context),
+                        ),
                       ),
-                    ),
                     const SizedBox(height: 26),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Text("At the counter", style: Theme.of(context).textTheme.titleLarge),
+                      child: Text("At the counter", style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
                     ),
                     const SizedBox(height: 10),
                     Padding(
@@ -136,15 +146,6 @@ class _VisitPageState extends State<VisitPage> {
                             body: "Puffs, buns and halwa are refreshed morning and evening. Call ahead for a large order.",
                           ),
                           const SizedBox(height: 10),
-                          _Note(
-                            icon: Icons.workspace_premium_outlined,
-                            title: "Your privilege card works here",
-                            body: shop.discountRateBps > 0
-                                ? "Show the card at the counter. Settle the full outstanding balance to receive the "
-                                    "${(shop.discountRateBps / 100).toStringAsFixed(shop.discountRateBps % 100 == 0 ? 0 : 1)}% discount."
-                                : "Show the card at the counter. The settlement discount is calculated there.",
-                          ),
-                          const SizedBox(height: 10),
                           const _Note(
                             icon: Icons.cake_outlined,
                             title: "Festival preorders",
@@ -154,12 +155,12 @@ class _VisitPageState extends State<VisitPage> {
                       ),
                     ),
                     const SizedBox(height: 30),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 20),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: Text(
                         "Mother India Food Shop · the family counter",
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: muted, fontSize: 11),
+                        style: TextStyle(color: surfaceMuted(context, alpha: 0.6), fontSize: 11),
                       ),
                     ),
                     const SizedBox(height: 28),
@@ -179,17 +180,19 @@ class _Shopfront extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final onHero = readableTextOn(scheme.primary, preferred: scheme.onSurface);
     return Stack(
       fit: StackFit.expand,
       children: [
         const CounterImage(path: "/images/shop-counter.jpg", radius: 0, scrim: false),
-        const DecoratedBox(
+        DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0x66000000), Color(0x11000000), Color(0xCC430B12)],
-              stops: [0, 0.45, 1],
+              colors: [const Color(0x66000000), const Color(0x11000000), scheme.primary.withValues(alpha: 0.8)],
+              stops: const [0, 0.45, 1],
             ),
           ),
         ),
@@ -200,9 +203,9 @@ class _Shopfront extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text("MOTHER INDIA", style: TextStyle(color: marigold, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 3)),
+              Text("MOTHER INDIA", style: TextStyle(color: scheme.secondary, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 3)),
               const SizedBox(height: 4),
-              Text("Come to the counter.", style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: cream)),
+              Text("Come to the counter.", style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: onHero)),
             ],
           ),
         ),
@@ -265,7 +268,7 @@ class _Note extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: maroon, size: 20),
+          Icon(icon, color: Theme.of(context).colorScheme.primary, size: 20),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

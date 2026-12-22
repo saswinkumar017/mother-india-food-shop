@@ -1,14 +1,17 @@
 import "dart:async";
 
 import "package:dio/dio.dart";
+import "package:firebase_auth/firebase_auth.dart";
 import "package:flutter/foundation.dart";
+import "package:flutter/services.dart" show PlatformException;
+import "package:google_sign_in/google_sign_in.dart";
 import "package:shared_preferences/shared_preferences.dart";
-import "package:supabase_flutter/supabase_flutter.dart";
 
 import "api_client.dart";
+import "chat.dart";
 import "content_repository.dart";
+import "firebase_config.dart";
 import "local_cache.dart";
-import "supabase_config.dart";
 
 class AuthFailure implements Exception {
   const AuthFailure(this.message);
@@ -16,6 +19,60 @@ class AuthFailure implements Exception {
   @override
   String toString() => message;
 }
+
+/// Maps Firebase Auth error codes and Google Sign-In failures to counter
+/// language. Kept pure so error copy stays covered without a network call.
+String authErrorMessage(Object error) {
+  if (error is FirebaseAuthException) {
+    return firebaseAuthErrorMessage(error.code);
+  }
+  if (error is PlatformException) {
+    switch (error.code) {
+      case GoogleSignIn.kSignInCanceledError:
+        return "Google sign-in was cancelled.";
+      case GoogleSignIn.kNetworkError:
+        return "Could not reach the sign-in service.";
+      case GoogleSignIn.kSignInFailedError:
+      case GoogleSignIn.kSignInRequiredError:
+        return "Google sign-in failed. Try again.";
+    }
+  }
+  final text = error.toString().toLowerCase();
+  if (text.contains("invalid login credentials") || text.contains("invalid-credential")) {
+    return "Email or password is incorrect.";
+  }
+  if (text.contains("email not confirmed")) return "Confirm your email first.";
+  if (text.contains("weak password")) return "Use a stronger password.";
+  if (text.contains("user already registered") || text.contains("already exists")) {
+    return "That email already has an account. Sign in instead.";
+  }
+  if (text.contains("network") || text.contains("socket")) {
+    return "Could not reach the sign-in service.";
+  }
+  if (text.contains("cancel")) return "Google sign-in was cancelled.";
+  return "Sign-in failed. Try again.";
+}
+
+/// Maps Firebase Auth error codes to counter language.
+String firebaseAuthErrorMessage(String code) => switch (code) {
+      "invalid-credential" ||
+      "wrong-password" ||
+      "user-not-found" ||
+      "invalid-login-credentials" =>
+        "Email or password is incorrect.",
+      "email-already-in-use" => "That email already has an account. Sign in instead.",
+      "credential-already-in-use" => "That Google account is already linked to another account.",
+      "account-exists-with-different-credential" => "That email already uses another sign-in method.",
+      "weak-password" => "Use a stronger password.",
+      "invalid-email" || "missing-email" => "Enter a valid email address.",
+      "user-disabled" => "This account has been disabled.",
+      "too-many-requests" => "Too many attempts. Wait a minute and try again.",
+      "network-request-failed" => "Could not reach the sign-in service.",
+      "popup-closed-by-user" || "cancelled-popup-request" => "Google sign-in was cancelled.",
+      "operation-not-allowed" => "This sign-in method is not enabled.",
+      "requires-recent-login" => "Sign in again to continue.",
+      _ => "Sign-in failed. Try again.",
+    };
 
 class AuthUser {
   const AuthUser({
@@ -28,21 +85,21 @@ class AuthUser {
     this.apiUid,
   });
 
-  /// Supabase identity id.
+  /// Firebase Authentication uid.
   final String uid;
   final String email;
   final String name;
   final String token;
 
   /// The shop role from `/me`: `admin`, `regular`, `pending` or `unknown`.
-  /// `pending` means identity exists but the shop has no active customer;
-  /// `unknown` means the role could not be read. Neither may render member
-  /// pricing, credit or the customer shell.
+  /// `regular` means any active authenticated customer; `pending` means the
+  /// identity has no active customer record; `unknown` means the role could not
+  /// be read. Neither may render the customer shell.
   final String role;
   final String photoUrl;
 
   /// Customer id assigned by the Worker (D1), taken from `/me`. The API
-  /// authorizes writes against this id, not the Supabase identity id.
+  /// authorizes writes against this id, not the Firebase identity id.
   final String? apiUid;
 
   bool get isAdmin => role == "admin";
@@ -59,107 +116,164 @@ class AuthUser {
       );
 }
 
-/// Supabase owns identity. The Worker owns the authoritative shop role, read
-/// from `/me` on every app start. No client-supplied role header exists.
+/// Firebase Authentication owns identity. The Worker owns the authoritative
+/// shop role, read from `/me` on every app start. No client-supplied role
+/// header exists.
 class AuthService {
   final ValueNotifier<AuthUser?> current = ValueNotifier<AuthUser?>(null);
   SharedPreferences? _prefs;
+  StreamSubscription<User?>? _authSubscription;
+  GoogleSignIn? _googleSignIn;
+  bool _suppressAuthEvents = false;
+  int _epoch = 0;
+
+  /// Optional hook run before the session token is cleared, so a signed-out
+  /// device can unregister its push token while the API still authorizes it.
+  Future<void> Function()? beforeSignOut;
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
-    apiClient.tokenProvider = () async => Supabase.instance.client.auth.currentSession?.accessToken;
+    apiClient.tokenProvider = () async {
+      final user = _authOrNull?.currentUser;
+      if (user == null) return null;
+      try {
+        return await user.getIdToken();
+      } catch (error) {
+        debugPrint("Session token unavailable: $error");
+        return null;
+      }
+    };
     apiClient.refreshToken = refreshSessionToken;
-    if (hasSupabaseConfig) {
-      Supabase.instance.client.auth.onAuthStateChange.listen((event) {
-        if (event.session == null) {
+    final auth = _authOrNull;
+    if (auth != null) {
+      await _authSubscription?.cancel();
+      _authSubscription = auth.authStateChanges().listen((user) {
+        if (_suppressAuthEvents) return;
+        if (user == null) {
           unawaited(_clearStored());
           return;
         }
-        unawaited(_adoptSession(event.session!));
+        unawaited(_adoptUser(user));
       });
     }
     await _restore();
   }
 
   Future<void> _restore() async {
-    if (!hasSupabaseConfig) {
+    final user = _authOrNull?.currentUser;
+    if (user == null) {
       await _clearStored();
       return;
     }
-    final session = Supabase.instance.client.auth.currentSession;
-    if (session == null) {
-      await _clearStored();
-      return;
-    }
-    await _adoptSession(session);
+    await _adoptUser(user);
   }
 
   Future<bool> signUp({required String email, required String password, required String name}) async {
-    _ensureConfigured();
+    final auth = _requireAuth();
+    _suppressAuthEvents = true;
     try {
-      final response = await Supabase.instance.client.auth.signUp(
+      final response = await auth.createUserWithEmailAndPassword(
         email: email.trim(),
         password: password,
-        data: {"name": name.trim()},
       );
-      if (response.session != null) {
-        await _adoptSession(response.session!);
-        return true;
+      final user = response.user;
+      if (user == null) throw const AuthFailure("Sign-in failed. Try again.");
+      final displayName = name.trim();
+      if (displayName.isNotEmpty) {
+        await user.updateDisplayName(displayName);
       }
-      // Supabase requires email confirmation before it issues a session.
-      return false;
+      // Email verification is best-effort: Firebase keeps the account signed
+      // in immediately, so a mail error must not strand the new customer.
+      try {
+        await user.sendEmailVerification();
+      } catch (error) {
+        debugPrint("Verification email failed: $error");
+      }
+      // Refresh the ID token so the display name is present when the Worker
+      // provisions the customer record on the first /me request.
+      try {
+        await user.getIdToken(true);
+      } catch (error) {
+        debugPrint("Token refresh after sign-up failed: $error");
+      }
+      await _adoptUser(user);
+      return true;
     } on AuthFailure {
       rethrow;
     } catch (error) {
-      throw AuthFailure(_message(error));
+      throw AuthFailure(authErrorMessage(error));
+    } finally {
+      _suppressAuthEvents = false;
     }
   }
 
   Future<void> signIn({required String email, required String password}) async {
-    _ensureConfigured();
+    final auth = _requireAuth();
     try {
-      final response = await Supabase.instance.client.auth.signInWithPassword(
+      final response = await auth.signInWithEmailAndPassword(
         email: email.trim(),
         password: password,
       );
-      await _adoptSession(response.session!);
+      final user = response.user;
+      if (user == null) throw const AuthFailure("Sign-in failed. Try again.");
+      await _adoptUser(user);
+    } on AuthFailure {
+      rethrow;
     } catch (error) {
-      throw AuthFailure(_message(error));
+      throw AuthFailure(authErrorMessage(error));
     }
   }
 
   Future<void> resetPassword(String email) async {
-    _ensureConfigured();
+    final auth = _requireAuth();
     try {
-      await Supabase.instance.client.auth.resetPasswordForEmail(email.trim(), redirectTo: authRedirect);
+      await auth.sendPasswordResetEmail(email: email.trim());
+    } on AuthFailure {
+      rethrow;
     } catch (error) {
-      throw AuthFailure(_message(error));
+      throw AuthFailure(authErrorMessage(error));
     }
   }
 
   Future<void> signInWithGoogle() async {
-    _ensureConfigured();
+    final auth = _requireAuth();
     try {
-      await Supabase.instance.client.auth.signInWithOAuth(
-        OAuthProvider.google,
-        redirectTo: authRedirect,
+      final google = _googleSignIn ??= GoogleSignIn(scopes: const ["email"]);
+      final account = await google.signIn();
+      if (account == null) {
+        throw const AuthFailure("Google sign-in was cancelled.");
+      }
+      final authentication = await account.authentication;
+      final idToken = authentication.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw const AuthFailure("Google sign-in failed. Try again.");
+      }
+      final credential = GoogleAuthProvider.credential(
+        idToken: idToken,
+        accessToken: authentication.accessToken,
       );
+      final response = await auth.signInWithCredential(credential);
+      final user = response.user;
+      if (user == null) throw const AuthFailure("Sign-in failed. Try again.");
+      await _adoptUser(user);
+    } on AuthFailure {
+      rethrow;
     } catch (error) {
-      throw AuthFailure(_message(error));
+      throw AuthFailure(authErrorMessage(error));
     }
   }
 
   Future<void> refresh() => _restore();
 
-  /// Forces Supabase to refresh the access token after a 401. Returns true when
-  /// a new token is available so the failed request can be replayed.
+  /// Forces Firebase to refresh the ID token after a 401. Returns true when a
+  /// new token is available so the failed request can be replayed.
   Future<bool> refreshSessionToken() async {
-    if (!hasSupabaseConfig) return false;
+    final user = _authOrNull?.currentUser;
+    if (user == null) return false;
     try {
-      final response = await Supabase.instance.client.auth.refreshSession();
-      final session = response.session;
-      if (session == null) return false;
-      apiClient.setAccessToken(session.accessToken);
+      final token = await user.getIdToken(true);
+      if (token == null || token.isEmpty) return false;
+      apiClient.setAccessToken(token);
       return true;
     } catch (error) {
       debugPrint("Session refresh failed: $error");
@@ -167,32 +281,41 @@ class AuthService {
     }
   }
 
-  Future<void> _adoptSession(Session session) async {
-    final user = session.user;
-    final token = session.accessToken;
-    apiClient.setAccessToken(token);
+  Future<void> _adoptUser(User user) async {
+    final epoch = _epoch;
+    var token = "";
+    try {
+      token = await user.getIdToken() ?? "";
+    } catch (error) {
+      debugPrint("Session token unavailable: $error");
+    }
+    if (epoch != _epoch || _authOrNull?.currentUser?.uid != user.uid) return;
+    apiClient.setAccessToken(token.isEmpty ? null : token);
     final previous = current.value;
     final lookup = await _lookupRole();
-    final metadata = user.userMetadata ?? const <String, dynamic>{};
-    // A token refresh must not demote a confirmed member just because /me was
+    if (epoch != _epoch || _authOrNull?.currentUser?.uid != user.uid) return;
+    // A token refresh must not demote a confirmed customer just because /me was
     // briefly unreachable. A failed lookup keeps the last confirmed role for
     // this same identity; a fresh sign-in starts at `unknown`, never `regular`.
-    final keepPrevious = lookup.role == null && previous != null && previous.uid == user.id;
+    final keepPrevious = lookup.role == null && previous != null && previous.uid == user.uid;
+    final email = user.email ?? "";
+    final displayName = user.displayName?.trim();
+    final fallbackName = email.isNotEmpty ? email.split("@").first : "Customer";
     final authUser = AuthUser(
-      uid: user.id,
-      email: user.email ?? "",
-      name: (metadata["name"] as String?) ?? user.email?.split("@").first ?? "Customer",
+      uid: user.uid,
+      email: email,
+      name: displayName != null && displayName.isNotEmpty ? displayName : fallbackName,
       token: token,
       role: lookup.role ?? (keepPrevious ? previous.role : "unknown"),
-      photoUrl: (metadata["avatar_url"] as String?) ?? "",
+      photoUrl: user.photoURL ?? "",
       apiUid: lookup.role != null ? lookup.apiUid : (keepPrevious ? previous.apiUid : null),
     );
     await _persist(authUser);
   }
 
-  /// Reads the authoritative role from `/me`. A 401 with a live Supabase
-  /// session means D1 has no active customer for that identity (pending or
-  /// revoked). Transport errors leave the role unknown instead of guessing.
+  /// Reads the authoritative role from `/me`. A 401 with a live Firebase
+  /// session means D1 has no active customer for that identity (inactive or
+  /// deactivated). Transport errors leave the role unknown instead of guessing.
   Future<({String? role, String? apiUid})> _lookupRole() async {
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
@@ -215,42 +338,56 @@ class AuthService {
   }
 
   /// Re-reads the role when the app returns to the foreground or the customer
-  /// asks again. Approval and revocation take effect without a reinstall, and
-  /// a network failure keeps the last confirmed role rather than downgrading.
+  /// asks again. Activation and deactivation take effect without a reinstall,
+  /// and a network failure keeps the last confirmed role rather than downgrading.
   Future<void> refreshRole() async {
     final user = current.value;
     if (user == null) return;
+    final epoch = _epoch;
     final lookup = await _lookupRole();
     if (lookup.role == null) return;
+    if (epoch != _epoch || current.value?.uid != user.uid) return;
     if (lookup.role == user.role && lookup.apiUid == user.apiUid) return;
     final next = user.copyWith(
       role: lookup.role,
       apiUid: lookup.apiUid,
       clearApiUid: lookup.role == "pending" || lookup.role == "unknown",
     );
-    // Drop cached private data: a role change can remove member pricing,
-    // member offers and card data from this device.
+    // Drop cached private data when the account is deactivated or changes.
     contentRepository.reset();
+    await chatStore.clearAll();
     await _prefs?.setString("role", next.role);
     current.value = next;
   }
 
   Future<void> _persist(AuthUser user) async {
+    // Capture the persisted account first: a routine app restart has no
+    // in-memory previous user, and its chat history must survive. Only a real
+    // account switch or role change purges private local chat.
+    final storedUid = _prefs?.getString("uid");
+    final storedRole = _prefs?.getString("role");
     await _prefs?.setString("uid", user.uid);
     await _prefs?.setString("email", user.email);
     await _prefs?.setString("name", user.name);
     await _prefs?.setString("role", user.role);
     final previous = current.value;
+    final accountChanged = storedUid != null && storedUid != user.uid;
+    final roleChanged = (storedUid == user.uid && storedRole != null && storedRole != user.role) ||
+        (previous != null && previous.uid == user.uid && previous.role != user.role);
     // A routine token refresh keeps the same account and role; clearing the
     // catalogue then would blank the menu for no reason. Account or role
     // changes drop cached private data instead.
     if (previous == null || previous.uid != user.uid || previous.role != user.role) {
       contentRepository.reset();
     }
+    if (accountChanged || roleChanged) {
+      await chatStore.clearAll();
+    }
     current.value = user;
   }
 
   Future<void> _clearStored() async {
+    _epoch++;
     await _prefs?.remove("uid");
     await _prefs?.remove("email");
     await _prefs?.remove("name");
@@ -258,37 +395,44 @@ class AuthService {
     await _prefs?.remove("role");
     apiClient.setAccessToken(null);
     await localCache.clearPrivate();
+    await chatStore.clearAll();
     contentRepository.reset();
     current.value = null;
   }
 
   Future<void> signOut() async {
+    try {
+      await beforeSignOut?.call();
+    } catch (error) {
+      debugPrint("Pre-sign-out cleanup failed: $error");
+    }
     await _clearStored();
-    if (hasSupabaseConfig) {
+    final auth = _authOrNull;
+    if (auth != null) {
       try {
-        await Supabase.instance.client.auth.signOut();
+        await auth.signOut();
       } catch (error) {
-        debugPrint("Supabase sign-out failed: $error");
+        debugPrint("Firebase sign-out failed: $error");
+      }
+    }
+    final google = _googleSignIn;
+    if (google != null) {
+      try {
+        await google.signOut();
+      } catch (error) {
+        debugPrint("Google sign-out failed: $error");
       }
     }
   }
 
-  void _ensureConfigured() {
-    if (!hasSupabaseConfig) {
+  FirebaseAuth? get _authOrNull => firebaseAuth;
+
+  FirebaseAuth _requireAuth() {
+    final auth = _authOrNull;
+    if (auth == null) {
       throw const AuthFailure("Sign-in is not configured in this build.");
     }
-  }
-
-  String _message(Object error) {
-    final text = error.toString().toLowerCase();
-    if (text.contains("invalid login credentials") || text.contains("invalid-credential")) {
-      return "Email or password is incorrect.";
-    }
-    if (text.contains("email not confirmed")) return "Confirm your email first.";
-    if (text.contains("weak password")) return "Use a stronger password.";
-    if (text.contains("user already registered")) return "That email already has an account. Sign in instead.";
-    if (text.contains("network") || text.contains("socket")) return "Could not reach the sign-in service.";
-    return "Sign-in failed. Try again.";
+    return auth;
   }
 }
 

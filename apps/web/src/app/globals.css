@@ -57,6 +57,17 @@ html {
   overflow-x: clip;
 }
 
+/* Mobile browsers auto-zoom into text controls below 16px, which then leaves
+   the page horizontally offset. Keep controls at 16px on small screens while
+   preserving the compact 14px treatment on desktop. */
+@media (max-width: 640px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 body {
   margin: 0;
   overflow-x: clip;
@@ -150,9 +161,8 @@ body {
   font-family: var(--font-baloo), var(--font-tamil), ui-sans-serif, sans-serif;
 }
 
-/* Landing redesign (2026-12-13): a printed counter rate card. Hero rows rise
-   once on load; the ledger page carries faint ruling. All motion is
-   decorative and collapses under prefers-reduced-motion. */
+/* Landing motion: hero rows rise once on load. All motion is decorative
+   and collapses under prefers-reduced-motion. */
 @keyframes rise-in {
   from {
     opacity: 0;
@@ -168,15 +178,6 @@ body {
   animation: rise-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-.ledger-paper {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent 31px,
-    rgb(67 11 18 / 0.045) 31px,
-    rgb(67 11 18 / 0.045) 32px
-  );
-}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

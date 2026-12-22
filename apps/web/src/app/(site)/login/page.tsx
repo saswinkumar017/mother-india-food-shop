@@ -15,18 +15,48 @@ const googleMark = (
 );
 
 function friendlyAuthError(error: unknown) {
+  const code = typeof error === "object" && error !== null && "code" in error
+    ? String((error as { code?: unknown }).code ?? "")
+    : "";
   const message = error instanceof Error ? error.message : "";
-  if (/invalid login credentials/i.test(message)) return "Email or password is incorrect.";
-  if (/email not confirmed/i.test(message)) return "Confirm your email from the link we sent, then sign in.";
-  if (/already registered|already exists/i.test(message)) return "That email already has an account. Sign in instead.";
-  if (/password should be at least|weak password/i.test(message)) return "Use at least 6 characters for your password.";
-  if (/rate limit|too many/i.test(message)) return "Too many attempts. Wait a minute and try again.";
-  if (/popup|closed/i.test(message)) return "Google sign-in was cancelled.";
+  if (
+    code === "auth/invalid-credential" ||
+    code === "auth/wrong-password" ||
+    code === "auth/user-not-found" ||
+    code === "auth/invalid-login-credentials" ||
+    /invalid login credentials/i.test(message)
+  ) {
+    return "Email or password is incorrect.";
+  }
+  if (code === "auth/email-already-in-use" || /already registered|already exists/i.test(message)) {
+    return "That email already has an account. Sign in instead.";
+  }
+  if (code === "auth/weak-password" || /password should be at least|weak password/i.test(message)) {
+    return "Use at least 6 characters for your password.";
+  }
+  if (code === "auth/invalid-email" || /invalid email/i.test(message)) {
+    return "Enter a valid email address.";
+  }
+  if (code === "auth/user-disabled") return "This account has been disabled.";
+  if (code === "auth/too-many-requests" || /rate limit|too many/i.test(message)) {
+    return "Too many attempts. Wait a minute and try again.";
+  }
+  if (
+    code === "auth/popup-closed-by-user" ||
+    code === "auth/cancelled-popup-request" ||
+    code === "auth/popup-blocked" ||
+    /popup|closed/i.test(message)
+  ) {
+    return "Google sign-in was cancelled.";
+  }
+  if (code === "auth/network-request-failed" || /network/i.test(message)) {
+    return "Could not reach the sign-in service.";
+  }
   return "Could not sign in. Check your details and try again.";
 }
 
 export default function LoginPage() {
-  const { signIn, signInWithGoogle, signUp, isSupabase } = useSession();
+  const { signIn, signInWithGoogle, signUp, isFirebase } = useSession();
   const router = useRouter();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [name, setName] = useState("");
@@ -67,7 +97,7 @@ export default function LoginPage() {
       <div className="mx-auto grid max-w-7xl items-stretch gap-6 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.04fr_0.96fr]">
         <section className="rounded-[2rem] border border-line bg-card p-6 shadow-warm sm:p-9 lg:p-10">
           <div>
-            <p className="eyebrow text-brand">Your privilege card</p>
+            <p className="eyebrow text-brand">Your account</p>
             <h1 className="font-display mt-4 text-[clamp(2.2rem,5vw,3.4rem)] leading-[0.95] tracking-[-0.03em] text-ink">
               {mode === "signin" ? "Welcome back." : "Join the counter."}
             </h1>
@@ -84,7 +114,7 @@ export default function LoginPage() {
                 role="tab"
                 aria-selected={mode === option}
                 onClick={() => { setMode(option); setMessage(""); }}
-                className={`min-h-10 rounded-full px-4 text-sm font-semibold transition ${mode === option ? "bg-maroon text-cream shadow-sm" : "text-muted hover:text-ink"}`}
+                className={`min-h-11 whitespace-nowrap rounded-full px-2 text-[13px] font-semibold transition sm:px-4 sm:text-sm ${mode === option ? "bg-maroon text-cream shadow-sm" : "text-muted hover:text-ink"}`}
               >
                 {option === "signin" ? "Sign in" : "Create account"}
               </button>
@@ -121,7 +151,7 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {isSupabase && <p className="mt-3 text-[11px] text-muted">Secured by Supabase. Your card is visible only after the shop approves you.</p>}
+          {isFirebase && <p className="mt-3 text-[11px] text-muted">Secured by Firebase. New accounts are ready to use as soon as you sign in.</p>}
         </section>
 
         <aside className="mi-auth-hero relative hidden overflow-hidden rounded-[2rem] border border-maroon/20 p-9 lg:flex lg:flex-col lg:justify-between">
@@ -130,9 +160,9 @@ export default function LoginPage() {
             <h2 className="font-display mt-4 max-w-sm text-[clamp(2.4rem,4vw,3.6rem)] leading-[0.98] tracking-[-0.03em] text-cream">A reason to smile.</h2>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-cream/75">Sweets, halwa and hot bakery from our family counter in Tiruchirappalli.</p>
             <ul className="mt-8 space-y-4 text-sm text-cream/85">
-              <li className="flex items-center gap-3"><BadgeCheck size={18} className="text-marigold" aria-hidden />Member prices at the counter and in the app</li>
-              <li className="flex items-center gap-3"><Clock3 size={18} className="text-marigold" aria-hidden />Preorder, collect, settle when it suits you</li>
-              <li className="flex items-center gap-3"><ShieldCheck size={18} className="text-marigold" aria-hidden />Every charge and payment stays on your statement</li>
+              <li className="flex items-center gap-3"><BadgeCheck size={18} className="text-marigold" aria-hidden />Fresh sweets, halwa and bakery from our counter</li>
+              <li className="flex items-center gap-3"><Clock3 size={18} className="text-marigold" aria-hidden />Preorder for pickup when it suits you</li>
+              <li className="flex items-center gap-3"><ShieldCheck size={18} className="text-marigold" aria-hidden />Your orders and details stay under your account</li>
             </ul>
           </div>
           <div className="relative z-10 mt-10 overflow-hidden rounded-2xl border border-cream/15">

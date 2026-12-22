@@ -1,4 +1,5 @@
 import "dart:math";
+import "dart:typed_data";
 
 import "package:dio/dio.dart";
 import "package:flutter/foundation.dart" show visibleForTesting;
@@ -20,10 +21,19 @@ const assetBaseUrl = String.fromEnvironment("ASSET_BASE_URL", defaultValue: "");
 
 String mediaUrl(String path) {
   if (path.startsWith("http://") || path.startsWith("https://")) return path;
-  if (assetBaseUrl.isEmpty) return path;
-  final base = assetBaseUrl.replaceFirst(RegExp(r"/+$"), "");
-  final relative = path.replaceFirst(RegExp(r"^/+"), "");
-  return "$base/$relative";
+  if (assetBaseUrl.isNotEmpty) {
+    final base = assetBaseUrl.replaceFirst(RegExp(r"/+$"), "");
+    final relative = path.replaceFirst(RegExp(r"^/+"), "");
+    return "$base/$relative";
+  }
+  // Root-relative paths such as `/api/v1/media/<id>` are served by the same
+  // origin as the API, so uploaded campaign images resolve without branding
+  // the URL to a single tunnel hostname.
+  if (path.startsWith("/")) {
+    final origin = Uri.tryParse(apiBaseUrl)?.origin ?? "";
+    if (origin.isNotEmpty && origin != "null") return "$origin$path";
+  }
+  return path;
 }
 
 class ApiClient {
@@ -39,9 +49,9 @@ class ApiClient {
 
   Dio get dio => _dio;
 
-  /// Supabase owns the session and refreshes tokens itself. Reading it at
-  /// request time keeps every call on the current access token; no identity is
-  /// ever taken from a client-supplied header.
+  /// Firebase Authentication owns the session. Reading the token at request
+  /// time keeps every call authenticated; no identity is ever taken from a
+  /// client-supplied header.
   Future<String?> Function()? tokenProvider;
 
   /// Called once when the API rejects a request as unauthenticated (401).
@@ -49,7 +59,7 @@ class ApiClient {
   /// replayed instead of surfacing "Sign in to continue" to a signed-in user.
   Future<bool> Function()? refreshToken;
 
-  /// A fixed token for callers that do not have a Supabase session (tests and
+  /// A fixed token for callers that do not have a Firebase session (tests and
   /// tooling). Cleared on sign-out so a guest request is never authorized.
   void setAccessToken(String? token) => _accessToken = token;
 
@@ -80,6 +90,20 @@ class ApiClient {
     return response.data ?? <String, dynamic>{};
   }
 
+  /// Uploads raw image bytes (JPEG/PNG/WebP) to the admin media endpoint.
+  Future<Map<String, dynamic>> uploadImage(List<int> bytes, {required String contentType}) async {
+    final options = Options(
+      contentType: contentType,
+      headers: {"Idempotency-Key": newIdempotencyKey()},
+    );
+    final response = await _dio.post<Map<String, dynamic>>(
+      "/admin/media",
+      data: Uint8List.fromList(bytes),
+      options: options,
+    );
+    return response.data ?? <String, dynamic>{};
+  }
+
   Future<Map<String, dynamic>> delete(String path, {String? idempotencyKey}) async {
     final options = Options(headers: {"Idempotency-Key": idempotencyKey ?? newIdempotencyKey()});
     final response = await _dio.delete<Map<String, dynamic>>(path, options: options);
@@ -97,20 +121,22 @@ String apiErrorMessage(Object error) {
       final code = data["error"] is String ? data["error"] as String : "";
       final message = data["message"];
       final mapped = switch (code) {
-        "product_unavailable" => "One of these items is sold out. Remove it and try again.",
+        "product_unavailable" => message is String && message.isNotEmpty && !RegExp(r"^[a-z0-9_]+$").hasMatch(message)
+            ? message
+            : "One of these items is sold out. Remove it and try again.",
         "product_not_found" => "An item is no longer on the counter. Refresh the menu and try again.",
         "fresh_auth_required" => "Sign out and sign in again, then retry. The server only accepts this action within 15 minutes of sign-in.",
         "forbidden_admin" => "This account no longer has admin access.",
-        "forbidden_regular" => "The counter has not approved this account for regular pricing.",
         "unauthorized" => "Sign in again to continue.",
-        "balance_already_zero" => "This card has nothing outstanding.",
-        "invalid_partial_amount" => "Enter an amount between ₹0.01 and the full balance.",
         "empty_order" => "The basket is empty.",
         "invalid_quantity" => "Choose a quantity between 1 and 20.",
         "conflict" => "That record already exists.",
         "invalid_transition" => "That order has already moved on. Refresh and try again.",
         "order_not_found" => "That order is no longer at the counter.",
         "customer_not_found" => "That customer record is no longer available.",
+        "media_too_large" => "That image is too large. Choose a smaller photo.",
+        "unsupported_media" => "Choose a JPEG, PNG or WebP image.",
+        "empty_media" => "Choose an image to upload.",
         "not_found" => "That record is no longer available.",
         _ => message is String && message.isNotEmpty && !RegExp(r"^[a-z0-9_]+$").hasMatch(message) ? message : "",
       };
@@ -126,6 +152,17 @@ String apiErrorMessage(Object error) {
     if (status != null) return "The counter rejected the request ($status). Try again.";
   }
   return "Something went wrong. Try again.";
+}
+
+/// Details attached to a `product_unavailable` rejection, such as the item id,
+/// name and current availability, or null when the response carries none.
+Map<String, dynamic>? productUnavailableDetails(Object error) {
+  if (error is! DioException) return null;
+  final data = error.response?.data;
+  if (data is! Map || data["error"] != "product_unavailable") return null;
+  final details = data["details"];
+  if (details is! Map) return null;
+  return Map<String, dynamic>.from(details);
 }
 
 /// The API requires an Idempotency-Key on every command request. Callers that

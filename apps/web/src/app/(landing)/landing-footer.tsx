@@ -20,10 +20,6 @@ export function LandingFooter() {
               <span className="lang-ta">{item.ta}</span>
             </a>
           ))}
-          <a href="/account/card">
-            <span className="lang-en">Privilege card</span>
-            <span className="lang-ta">சலுகை அட்டை</span>
-          </a>
         </div>
       </div>
       <div className="wrap credit">

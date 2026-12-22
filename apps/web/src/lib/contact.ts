@@ -12,6 +12,15 @@ export function isPlaceholderPhone(phone: string | null | undefined): boolean {
   return /0{6,}$/.test(digits);
 }
 
+/**
+ * Dial digits for WhatsApp. Indian numbers stored without a country code get
+ * `91` prefixed; numbers that already carry one are left alone.
+ */
+export function whatsappDialDigits(whatsappNumber: string | null | undefined): string {
+  const digits = (whatsappNumber || "").replace(/\D/g, "");
+  return digits.length === 10 ? `91${digits}` : digits;
+}
+
 export interface ContactActions {
   phoneIsReal: boolean;
   whatsappIsReal: boolean;
@@ -30,7 +39,7 @@ export function contactActions(
   whatsappNumber: string | null | undefined,
 ): ContactActions {
   const phoneIsReal = !isPlaceholderPhone(phone);
-  const whatsappDigits = (whatsappNumber || "").replace(/\D/g, "");
+  const whatsappDigits = whatsappDialDigits(whatsappNumber);
   const whatsappIsReal = whatsappDigits.length >= 11 && !isPlaceholderPhone(whatsappNumber);
   return {
     phoneIsReal,

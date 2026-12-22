@@ -21,7 +21,7 @@ export function PreorderFlow() {
   const total = lines.reduce((sum, line) => sum + line.pricePaise * line.qty, 0);
 
   const submit = useCallback(async () => {
-    if (role === "guest") { setMessage("Sign in as a regular customer to preorder."); return; }
+    if (role === "guest") { setMessage("Sign in to preorder."); return; }
     if (!pickupAt) { setMessage("Choose a pickup slot first."); return; }
     setState("sending");
     setMessage("");
@@ -75,26 +75,26 @@ export function PreorderFlow() {
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1.3fr_0.7fr]">
-      <div className="space-y-4">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.3fr_0.7fr]">
+      <div className="min-w-0 space-y-4">
         {lines.map((line) => (
-          <div key={line.productId} className="flex items-center gap-4 rounded-[1.5rem] border border-line bg-card p-4">
+          <div key={line.productId} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[1.5rem] border border-line bg-card p-4">
             <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl">
               <Image src={line.imageUrl} alt="" fill sizes="80px" className="object-cover" />
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-[8rem] flex-1">
               <p className="font-display text-lg text-ink">{line.name}</p>
               <p className="font-mono text-sm text-brand">{formatINR(line.pricePaise * line.qty)}</p>
             </div>
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={() => setQty(line.productId, line.qty - 1)} aria-label={`Remove one ${line.name}`} className="h-10 w-10 rounded-full border border-line">−</button>
+            <div className="ml-auto flex items-center gap-2">
+              <button type="button" onClick={() => setQty(line.productId, line.qty - 1)} aria-label={`Remove one ${line.name}`} className="h-11 w-11 rounded-full border border-line">−</button>
               <span className="w-6 text-center font-mono text-sm">{line.qty}</span>
-              <button type="button" onClick={() => setQty(line.productId, line.qty + 1)} aria-label={`Add one ${line.name}`} className="h-10 w-10 rounded-full border border-line">+</button>
+              <button type="button" onClick={() => setQty(line.productId, line.qty + 1)} aria-label={`Add one ${line.name}`} className="h-11 w-11 rounded-full border border-line">+</button>
             </div>
           </div>
         ))}
       </div>
-      <aside className="h-fit rounded-[1.75rem] border border-line bg-sand p-6">
+      <aside className="h-fit min-w-0 rounded-[1.75rem] border border-line bg-sand p-6">
         <p className="eyebrow text-brand">Pickup & confirm</p>
         <label className="mt-5 block text-sm font-medium">Pickup slot
           <input type="datetime-local" value={pickupAt} onChange={(event) => setPickupAt(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm" />
@@ -110,7 +110,7 @@ export function PreorderFlow() {
           {state === "sending" ? "Placing order…" : "Confirm preorder"}
         </button>
         {message && <p role="alert" className="mt-3 text-sm text-brand">{message}</p>}
-        <p className="mt-4 text-xs text-muted">Nothing is charged now. Completed orders are added to your tab.</p>
+        <p className="mt-4 text-xs text-muted">Nothing is charged now. Pay at the counter when you collect your order.</p>
       </aside>
     </div>
   );

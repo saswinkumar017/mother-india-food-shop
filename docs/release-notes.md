@@ -7,19 +7,29 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 - A shopfront landing page for signed-out visitors; the app opens only after
   Firebase authentication.
 - Email/password sign-up, sign-in, password reset and Google Sign-In.
-- A customer shell with Home, Menu, Privilege Card, Orders and Profile.
-- A separate administrator console with Dashboard, Orders, Settlement,
-  Catalogue and a tools tab for offers, customers, campaigns, audit and shop
-  settings.
-- Preorders with pickup slots, basket gestures, server-side pricing and
-  settlement rules.
+- A customer shell with Home, Menu, Orders and Profile, plus a notification
+  center with an unread bell badge.
+- Phone alerts on Android (Firebase Cloud Messaging), turned on from the
+  notification center.
+- In-app customer and shop chat, so customers can ask questions and preorders
+  can be coordinated without leaving the app.
+- A separate administrator console with Dashboard, Orders, Catalogue and a
+  tools tab for offers, customers, campaigns, notifications, chat, audit and
+  shop settings.
+- Shop settings with the six customer-facing fields grouped under Shop details
+  and Visit & payment: shop name, phone, WhatsApp number, address, opening
+  hours and optional UPI ID.
+- Preorders with pickup slots, basket gestures and server-set prices. Every
+  customer sees the same menu, prices and offers and pays at the counter.
 - Offers and festival campaigns, Tamil/English product names, shop hours and
   directions.
+- In-app update card in Profile and Shop settings: green when the app is on the
+  latest version, red with an Update now button when a newer APK is available.
 - Offline-friendly catalogue with bundled product photography.
 
 ## Before installing
 
-The app needs an internet connection for sign-in and for orders/settlements.
+The app needs an internet connection for sign-in, orders and notifications.
 Public content is cached on the device, so the menu stays browsable offline.
 
 ## Support

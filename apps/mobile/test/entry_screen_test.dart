@@ -1,0 +1,102 @@
+import "package:flutter/material.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:mother_india_mobile/core/models.dart";
+import "package:mother_india_mobile/features/landing/entry_screen.dart";
+
+Campaign _campaign(String slug, {List<CampaignSection> sections = const []}) => Campaign(
+      id: "camp-$slug",
+      name: slug,
+      slug: slug,
+      theme: null,
+      hero: CampaignHero.empty,
+      sections: sections,
+      version: 1,
+      updatedAt: DateTime.utc(2026, 12, 20),
+    );
+
+Widget _host(Widget child, {bool reducedMotion = false, Size size = const Size(390, 844)}) {
+  return MediaQuery(
+    data: MediaQueryData(size: size, disableAnimations: reducedMotion),
+    child: MaterialApp(home: child),
+  );
+}
+
+void main() {
+  testWidgets("default design renders the heritage artwork and one entry button", (tester) async {
+    await tester.pumpWidget(_host(EntryScreen(onEnter: () {})));
+    expect(find.text("Enter Shop"), findsOneWidget);
+    expect(find.byKey(const ValueKey("snow")), findsNothing);
+  });
+
+  testWidgets("the Christmas campaign selects the winter design with snow", (tester) async {
+    await tester.pumpWidget(_host(EntryScreen(onEnter: () {}, campaign: _campaign("christmas-at-the-counter"))));
+    expect(find.text("Enter Shop"), findsOneWidget);
+    expect(find.byKey(const ValueKey("snow")), findsOneWidget);
+    expect(find.byKey(const ValueKey("snow-on")), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets("reduced motion hides the snow", (tester) async {
+    await tester.pumpWidget(_host(
+      EntryScreen(onEnter: () {}, campaign: _campaign("christmas-at-the-counter")),
+      reducedMotion: true,
+    ));
+    expect(find.byKey(const ValueKey("snow-off")), findsOneWidget);
+    expect(find.byKey(const ValueKey("snow-on")), findsNothing);
+  });
+
+  testWidgets("a double tap enters only once", (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(_host(EntryScreen(onEnter: () => taps++)));
+    await tester.tap(find.text("Enter Shop"));
+    await tester.tap(find.text("Enter Shop"), warnIfMissed: false);
+    expect(taps, 1);
+  });
+
+  testWidgets("the artwork covers the whole screen", (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(_host(EntryScreen(onEnter: () {}), size: const Size(360, 800)));
+    final size = tester.getSize(find.byType(Image));
+    expect(size, const Size(360, 800));
+  });
+
+  testWidgets("an uploaded splash image overrides the bundled artwork while keeping the design style", (tester) async {
+    final campaign = _campaign(
+      "christmas-at-the-counter",
+      sections: const [
+        CampaignSection(
+          type: "splash",
+          title: "Launch screen",
+          body: "",
+          imageUrl: "/api/v1/media/media-splash",
+          href: "",
+        ),
+      ],
+    );
+    await tester.pumpWidget(_host(EntryScreen(onEnter: () {}, campaign: campaign)));
+    final image = tester.widget<Image>(find.byKey(const ValueKey("splash-custom-artwork")));
+    expect(image.fit, BoxFit.cover);
+    final provider = image.image as NetworkImage;
+    expect(provider.url, endsWith("/api/v1/media/media-splash"));
+    expect(find.byKey(const ValueKey("splash-bundled-artwork")), findsNothing);
+    expect(find.byKey(const ValueKey("snow")), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets("a splash section without an image keeps the bundled artwork", (tester) async {
+    final campaign = _campaign(
+      "christmas-at-the-counter",
+      sections: const [
+        CampaignSection(type: "splash", title: "Launch screen", body: "", imageUrl: "", href: ""),
+      ],
+    );
+    await tester.pumpWidget(_host(EntryScreen(onEnter: () {}, campaign: campaign)));
+    expect(find.byKey(const ValueKey("splash-custom-artwork")), findsNothing);
+    final image = tester.widget<Image>(find.byKey(const ValueKey("splash-bundled-artwork")));
+    expect((image.image as AssetImage).assetName, "assets/campaigns/christmas-splash.webp");
+    expect(campaign.splashImageUrl, isEmpty);
+  });
+}

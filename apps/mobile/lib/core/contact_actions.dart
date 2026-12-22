@@ -1,0 +1,199 @@
+import "package:flutter/material.dart";
+import "package:flutter/services.dart";
+import "package:url_launcher/url_launcher.dart";
+
+import "contact.dart";
+import "theme.dart";
+
+typedef LaunchUri = Future<bool> Function(Uri uri);
+typedef CanLaunchUri = Future<bool> Function(Uri uri);
+
+Future<bool> _launch(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
+Future<bool> _canLaunch(Uri uri) => canLaunchUrl(uri);
+
+/// Opens [uri] when a handler exists. Otherwise shows [fallback] so the
+/// customer still gets the number or UPI ID to copy. Injected launchers keep
+/// the widgets testable without a platform.
+///
+/// [checkCanLaunch] is for intents that must be probed first (UPI). Plain
+/// https links are attempted directly: Android package visibility can make
+/// `canLaunchUrl` report false even when WhatsApp or a browser is installed.
+Future<void> _openOrFallback(
+  BuildContext context,
+  Uri uri, {
+  required WidgetBuilder fallback,
+  LaunchUri launch = _launch,
+  CanLaunchUri canLaunch = _canLaunch,
+  bool checkCanLaunch = false,
+}) async {
+  var opened = false;
+  try {
+    if (!checkCanLaunch || await canLaunch(uri)) opened = await launch(uri);
+  } catch (_) {
+    opened = false;
+  }
+  if (opened || !context.mounted) return;
+  await showModalBottomSheet<void>(context: context, showDragHandle: true, builder: fallback);
+}
+
+class _CopySheet extends StatelessWidget {
+  const _CopySheet({required this.title, required this.value, required this.label, required this.body});
+
+  final String title;
+  final String value;
+  final String label;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            Text(body, style: const TextStyle(color: muted, fontSize: 13, height: 1.5)),
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
+              child: SelectableText(value, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                await Clipboard.setData(ClipboardData(text: value));
+                if (!context.mounted) return;
+                Navigator.pop(context);
+                messenger.showSnackBar(SnackBar(content: Text("$label copied.")));
+              },
+              icon: const Icon(Icons.copy_rounded),
+              label: Text("Copy $label"),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens a WhatsApp chat with the shop. The prefilled [message] must stay
+/// free of personal data (no names, phone numbers or amounts).
+class WhatsAppAction extends StatelessWidget {
+  const WhatsAppAction({
+    super.key,
+    required this.number,
+    this.message,
+    this.label = "WhatsApp",
+    this.style,
+    this.launch,
+    this.canLaunch,
+  });
+
+  final String number;
+  final String? message;
+  final String label;
+  final ButtonStyle? style;
+  final LaunchUri? launch;
+  final CanLaunchUri? canLaunch;
+
+  @override
+  Widget build(BuildContext context) {
+    final digits = whatsappTargetDigits(number);
+    if (digits == null) return const SizedBox.shrink();
+    final link = whatsappContactLink(number, message: message);
+    return OutlinedButton.icon(
+      onPressed: () => _openOrFallback(
+        context,
+        Uri.parse(link),
+        launch: launch ?? _launch,
+        canLaunch: canLaunch ?? _canLaunch,
+        fallback: (context) => _CopySheet(
+          title: "WhatsApp",
+          value: "+$digits",
+          label: "number",
+          body: "WhatsApp could not be opened on this device. Copy the number and message the shop.",
+        ),
+      ),
+      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+      label: Text(label),
+      style: style,
+    );
+  }
+}
+
+/// Shows who will be paid, then opens the UPI chooser. It never claims the
+/// payment succeeded: confirmation stays with the counter staff.
+class UpiPayAction extends StatelessWidget {
+  const UpiPayAction({
+    super.key,
+    required this.upiId,
+    required this.payeeName,
+    this.note = "",
+    this.launch,
+    this.canLaunch,
+  });
+
+  final String upiId;
+  final String payeeName;
+  final String note;
+  final LaunchUri? launch;
+  final CanLaunchUri? canLaunch;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isValidUpiId(upiId)) return const SizedBox.shrink();
+    final uri = Uri.parse(upiPayUri(upiId: upiId, payeeName: payeeName, note: note));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "PAY AT THE COUNTER",
+                style: TextStyle(color: muted, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+              ),
+              const SizedBox(height: 6),
+              Text(payeeName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+              const SizedBox(height: 2),
+              Text(upiId, style: const TextStyle(color: muted, fontSize: 12.5)),
+              const SizedBox(height: 8),
+              const Text(
+                "After paying, show the payment screen to staff at the counter.",
+                style: TextStyle(color: muted, fontSize: 12, height: 1.45),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: () => _openOrFallback(
+            context,
+            uri,
+            launch: launch ?? _launch,
+            canLaunch: canLaunch ?? _canLaunch,
+            checkCanLaunch: true,
+            fallback: (context) => _CopySheet(
+              title: "UPI",
+              value: upiId,
+              label: "UPI ID",
+              body: "No UPI app was found on this device. Copy the UPI ID and pay from any UPI app.",
+            ),
+          ),
+          icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+          label: const Text("Open UPI app"),
+          style: surfaceOutlinedButtonStyle(context),
+        ),
+      ],
+    );
+  }
+}

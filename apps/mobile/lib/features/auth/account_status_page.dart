@@ -3,9 +3,9 @@ import "package:flutter/material.dart";
 import "../../core/auth_service.dart";
 import "../../core/theme.dart";
 
-/// Shown when a Supabase identity is signed in but the shop has not confirmed
-/// it as a regular member. It deliberately renders no prices, credit, offers or
-/// ordering controls: pending and unknown roles are not customers yet.
+/// Shown when a Firebase identity is signed in but the shop has no active
+/// customer record for it. It deliberately renders no prices, offers or
+/// ordering controls: inactive and unknown roles are not customers yet.
 class AccountStatusPage extends StatefulWidget {
   const AccountStatusPage({super.key, required this.user});
 
@@ -19,7 +19,7 @@ class _AccountStatusPageState extends State<AccountStatusPage> {
   bool _checking = false;
   String? _message;
 
-  bool get _pending => widget.user.role == "pending";
+  bool get _inactive => widget.user.role == "pending";
 
   Future<void> _check() async {
     setState(() {
@@ -28,11 +28,17 @@ class _AccountStatusPageState extends State<AccountStatusPage> {
     });
     await authService.refreshRole();
     if (!mounted) return;
-    setState(() => _checking = false);
     final user = authService.current.value;
-    if (user != null && !user.isMember) {
-      setState(() => _message = "The shop still has not approved this account.");
-    }
+    setState(() {
+      _checking = false;
+      // Only a confirmed inactive account gets the inactive wording; a failed
+      // lookup leaves the role unknown and keeps the connection guidance.
+      if (user?.role == "pending") {
+        _message = "This account is still inactive.";
+      } else if (user != null && !user.isMember) {
+        _message = "Still cannot reach the shop. Check the connection and try again.";
+      }
+    });
   }
 
   Future<void> _signOut() => authService.signOut();
@@ -40,8 +46,9 @@ class _AccountStatusPageState extends State<AccountStatusPage> {
   @override
   Widget build(BuildContext context) {
     final email = widget.user.email;
+    final scheme = Theme.of(context).colorScheme;
+    final titleStyle = Theme.of(context).textTheme.headlineMedium?.copyWith(color: scheme.onSurface);
     return Scaffold(
-      backgroundColor: cream,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -58,24 +65,24 @@ class _AccountStatusPageState extends State<AccountStatusPage> {
                 ),
                 const SizedBox(height: 22),
                 Text(
-                  _pending ? "Waiting for the counter" : "Access not confirmed",
+                  _inactive ? "Account inactive" : "Access not confirmed",
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineMedium,
+                  style: titleStyle,
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  _pending
-                      ? "This account is signed in, but the shop has not approved it for regular access yet. Ask at the counter to approve the account"
+                  _inactive
+                      ? "This account is signed in, but it is not active. Ask at the counter to reactivate the account"
                       : "We could not confirm this account with the shop. Check the connection and try again",
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: muted, fontSize: 13.5, height: 1.55),
+                  style: TextStyle(color: surfaceMuted(context), fontSize: 13.5, height: 1.55),
                 ),
                 if (email.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Text(
                     email,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: ink, fontWeight: FontWeight.w600, fontSize: 13),
+                    style: TextStyle(color: scheme.onSurface, fontWeight: FontWeight.w600, fontSize: 13),
                   ),
                 ],
                 const SizedBox(height: 22),
@@ -84,11 +91,15 @@ class _AccountStatusPageState extends State<AccountStatusPage> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: marigold.withValues(alpha: 0.16),
+                      color: scheme.secondary.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: marigold.withValues(alpha: 0.5)),
+                      border: Border.all(color: scheme.secondary.withValues(alpha: 0.5)),
                     ),
-                    child: Text(_message!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5)),
+                    child: Text(
+                      _message!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12.5, color: readableTextOn(scheme.surface, preferred: scheme.onSurface)),
+                    ),
                   ),
                   const SizedBox(height: 14),
                 ],
@@ -96,14 +107,20 @@ class _AccountStatusPageState extends State<AccountStatusPage> {
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: _checking ? null : _check,
+                    style: surfaceFilledButtonStyle(context),
                     child: _checking
-                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: paper))
+                        ? SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: surfaceFilledForeground(context)),
+                          )
                         : const Text("Check again"),
                   ),
                 ),
                 const SizedBox(height: 6),
                 TextButton(
                   onPressed: _checking ? null : _signOut,
+                  style: surfaceTextButtonStyle(context),
                   child: const Text("Sign out"),
                 ),
               ],

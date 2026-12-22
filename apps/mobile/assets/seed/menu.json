@@ -1,978 +1,978 @@
 {
-    "categories":  [
-                       {
-                           "id":  "cat-sweets",
-                           "slug":  "sweets",
-                           "name":  "Sweets",
-                           "nameTa":  "à®à®©à®¿à®ªà¯à®ªà¯à®à®³à¯",
-                           "sortOrder":  1,
-                           "isActive":  true
-                       },
-                       {
-                           "id":  "cat-halwa",
-                           "slug":  "halwa",
-                           "name":  "Halwa Family",
-                           "nameTa":  "à®\u0085à®²à¯à®µà®¾ à®µà®à¯à®à®³à¯",
-                           "sortOrder":  2,
-                           "isActive":  true
-                       },
-                       {
-                           "id":  "cat-savouries",
-                           "slug":  "savouries",
-                           "name":  "Murukku \u0026 Savouries",
-                           "nameTa":  "à®®à¯à®±à¯à®à¯à®à¯ \u0026 à®à®¾à®° à®µà®à¯à®à®³à¯",
-                           "sortOrder":  3,
-                           "isActive":  true
-                       },
-                       {
-                           "id":  "cat-bakery",
-                           "slug":  "bakery",
-                           "name":  "Bakery",
-                           "nameTa":  "à®ªà¯à®à¯à®à®°à®¿",
-                           "sortOrder":  4,
-                           "isActive":  true
-                       }
-                   ],
-    "products":  [
-                     {
-                         "id":  "sweet-bread-320",
-                         "slug":  "sweet-bread-320",
-                         "name":  "Sweet Bread 320 g",
-                         "nameTa":  "à®à®©à®¿à®ªà¯à®ªà¯ à®ªà®¿à®°à¯à®à¯ 320 à®à®¿",
-                         "description":  "Soft, lightly sweet milk bread baked each morning.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  5500,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/bread-loaf.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  1,
-                         "tags":  [
-                                      "bread"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "wheat-bread-320",
-                         "slug":  "wheat-bread-320",
-                         "name":  "Wheat Bread 320 g",
-                         "nameTa":  "à®à¯à®¤à¯à®®à¯ à®ªà®¿à®°à¯à®à¯ 320 à®à®¿",
-                         "description":  "Whole wheat sandwich bread with a soft crumb.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  5500,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/wheat-bread.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  2,
-                         "tags":  [
-                                      "bread"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "salt-bread-320",
-                         "slug":  "salt-bread-320",
-                         "name":  "Salt Bread 320 g",
-                         "nameTa":  "à®à®ªà¯à®ªà¯ à®ªà®¿à®°à¯à®à¯ 320 à®à®¿",
-                         "description":  "Savoury pull-apart bread for tea and breakfast.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  5500,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/bread-loaf.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  3,
-                         "tags":  [
-                                      "bread"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "coconut-bun-300",
-                         "slug":  "coconut-bun-300",
-                         "name":  "Coconut Bun 300 g",
-                         "nameTa":  "à®¤à¯à®à¯à®à®¾à®¯à¯ à®ªà®©à¯ 300 à®à®¿",
-                         "description":  "Pillowy buns filled with fresh coconut and cardamom.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  6500,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/coconut-bun.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  4,
-                         "tags":  [
-                                      "bun"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "badam-butter-biscuit",
-                         "slug":  "badam-butter-biscuit",
-                         "name":  "Badam Butter Biscuit",
-                         "nameTa":  "à®ªà®¾à®¤à®¾à®®à¯ à®µà¯à®£à¯à®£à¯à®¯à¯ à®ªà®¿à®¸à¯à®à®à¯",
-                         "description":  "Crumbly butter biscuit studded with roasted almonds.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  13000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/butter-biscuits.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  5,
-                         "tags":  [
-                                      "biscuit"
-                                  ],
-                         "isFeatured":  true
-                     },
-                     {
-                         "id":  "pista-butter-biscuit",
-                         "slug":  "pista-butter-biscuit",
-                         "name":  "Pista Butter Biscuit",
-                         "nameTa":  "à®ªà®¿à®¸à¯à®¤à®¾ à®µà¯à®£à¯à®£à¯à®¯à¯ à®ªà®¿à®¸à¯à®à®à¯",
-                         "description":  "Butter biscuit with pistachio and a pinch of salt.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  13000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/butter-biscuits.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  6,
-                         "tags":  [
-                                      "biscuit"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "ghee-biscuit",
-                         "slug":  "ghee-biscuit",
-                         "name":  "Ghee Biscuit",
-                         "nameTa":  "à®¨à¯à®¯à¯ à®ªà®¿à®¸à¯à®à®à¯",
-                         "description":  "Short, rich biscuit made with pure ghee.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  13000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/butter-biscuits.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  7,
-                         "tags":  [
-                                      "biscuit"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "butter-coconut-biscuit",
-                         "slug":  "butter-coconut-biscuit",
-                         "name":  "Butter Coconut Biscuit",
-                         "nameTa":  "à®µà¯à®£à¯à®£à¯à®¯à¯ à®¤à¯à®à¯à®à®¾à®¯à¯ à®ªà®¿à®¸à¯à®à®à¯",
-                         "description":  "Butter biscuit with toasted coconut through the dough.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  13000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/butter-biscuits.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  8,
-                         "tags":  [
-                                      "biscuit"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "special-coconut-biscuit",
-                         "slug":  "special-coconut-biscuit",
-                         "name":  "Special Coconut Biscuit",
-                         "nameTa":  "à®¸à¯à®ªà¯à®·à®²à¯ à®¤à¯à®à¯à®à®¾à®¯à¯ à®ªà®¿à®¸à¯à®à®à¯",
-                         "description":  "The counter favourite: crisp edges, coconut centre.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  12000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/cookies.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  9,
-                         "tags":  [
-                                      "biscuit"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "butter-salt-biscuit",
-                         "slug":  "butter-salt-biscuit",
-                         "name":  "Butter Salt Biscuit",
-                         "nameTa":  "à®µà¯à®£à¯à®£à¯à®¯à¯ à®à®ªà¯à®ªà¯ à®ªà®¿à®¸à¯à®à®à¯",
-                         "description":  "Salty butter biscuit, made for evening coffee.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  13000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/butter-biscuits.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  10,
-                         "tags":  [
-                                      "biscuit"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "chocolate-cream-cake-piece",
-                         "slug":  "chocolate-cream-cake-piece",
-                         "name":  "Chocolate Fresh Cream Cake",
-                         "nameTa":  "à®à®¾à®à¯à®²à¯à®à¯ à®à®ªà¯à®°à¯à®·à¯ à®à¯à®°à¯à®®à¯ à®à¯à®à¯",
-                         "description":  "A single slice of chocolate sponge and fresh cream.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  6000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/chocolate-cake.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  11,
-                         "tags":  [
-                                      "cake"
-                                  ],
-                         "isFeatured":  true
-                     },
-                     {
-                         "id":  "chocolate-ice-cake-kg",
-                         "slug":  "chocolate-ice-cake-kg",
-                         "name":  "Chocolate Fresh Cream Ice Cake",
-                         "nameTa":  "à®à®¾à®à¯à®²à¯à®à¯ à®à®¸à¯ à®à¯à®à¯",
-                         "description":  "Whole chocolate ice cake, finished to order.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  80000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/chocolate-cake.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  12,
-                         "tags":  [
-                                      "cake"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "white-cream-cake-piece",
-                         "slug":  "white-cream-cake-piece",
-                         "name":  "White Fresh Cream Cake",
-                         "nameTa":  "à®à®¯à®¿à®à¯ à®à®ªà¯à®°à¯à®·à¯ à®à¯à®°à¯à®®à¯ à®à¯à®à¯",
-                         "description":  "Vanilla sponge layered with light fresh cream.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  6000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/white-cake.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  13,
-                         "tags":  [
-                                      "cake"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "white-ice-cake-kg",
-                         "slug":  "white-ice-cake-kg",
-                         "name":  "White Fresh Cream Ice Cake",
-                         "nameTa":  "à®à®¯à®¿à®à¯ à®à®¸à¯ à®à¯à®à¯",
-                         "description":  "Whole vanilla ice cake for celebrations.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  80000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/white-cake.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  14,
-                         "tags":  [
-                                      "cake"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "red-velvet-piece",
-                         "slug":  "red-velvet-piece",
-                         "name":  "Red Velvet Cake",
-                         "nameTa":  "à®°à¯à®à¯ à®µà¯à®²à¯à®µà¯à®à¯ à®à¯à®à¯",
-                         "description":  "Red velvet slice with a cream cheese finish.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  7000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/red-velvet-cake.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  15,
-                         "tags":  [
-                                      "cake"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "red-velvet-kg",
-                         "slug":  "red-velvet-kg",
-                         "name":  "Red Velvet Ice Cake",
-                         "nameTa":  "à®°à¯à®à¯ à®µà¯à®²à¯à®µà¯à®à¯ à®à®¸à¯ à®à¯à®à¯",
-                         "description":  "Whole red velvet ice cake, chilled and ready.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  90000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/red-velvet-cake.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  16,
-                         "tags":  [
-                                      "cake"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "butter-cream-cake-kg",
-                         "slug":  "butter-cream-cake-kg",
-                         "name":  "Butter Cream Cake",
-                         "nameTa":  "à®ªà®à¯à®à®°à¯ à®à¯à®°à¯à®®à¯ à®à¯à®à¯",
-                         "description":  "Classic butter cream cake in the design of your choice.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  50000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/white-cake.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  17,
-                         "tags":  [
-                                      "cake"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "butter-rusk",
-                         "slug":  "butter-rusk",
-                         "name":  "Butter Rusk",
-                         "nameTa":  "à®ªà®à¯à®à®°à¯ à®°à®¸à¯à®à¯",
-                         "description":  "Twice-baked rusk with real butter, perfect with tea.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  9000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/rusk.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  18,
-                         "tags":  [
-                                      "rusk"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "wheat-rusk",
-                         "slug":  "wheat-rusk",
-                         "name":  "Wheat Rusk",
-                         "nameTa":  "à®à¯à®¤à¯à®®à¯ à®°à®¸à¯à®à¯",
-                         "description":  "Whole wheat rusk, crisp and lightly sweet.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  9000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/rusk.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  19,
-                         "tags":  [
-                                      "rusk"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "bread-crumbs",
-                         "slug":  "bread-crumbs",
-                         "name":  "Bread Crumbs",
-                         "nameTa":  "à®ªà®¿à®°à®à¯ à®à¯à®°à®®à¯à®¸à¯",
-                         "description":  "Oven-dried crumbs for cutlets and coatings.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  12000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/rusk.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  20,
-                         "tags":  [
-                                      "rusk"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "biryani-bread-rusk",
-                         "slug":  "biryani-bread-rusk",
-                         "name":  "Biryani Bread Rusk",
-                         "nameTa":  "à®ªà®¿à®°à®¿à®¯à®¾à®£à®¿ à®ªà®¿à®°à®à¯ à®°à®¸à¯à®à¯",
-                         "description":  "The sturdy rusk that holds up to hot biryani.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  10000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/rusk.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  21,
-                         "tags":  [
-                                      "rusk"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "khoa-bun",
-                         "slug":  "khoa-bun",
-                         "name":  "Butter Milk Khoa Bun",
-                         "nameTa":  "à®ªà®à¯à®à®°à¯ à®®à®¿à®²à¯à®à¯ à®à¯à®µà®¾ à®ªà®©à¯",
-                         "description":  "Soft bun enriched with khoa and a brush of butter.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  4500,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/coconut-bun.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  22,
-                         "tags":  [
-                                      "bun"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "butter-jam-bun",
-                         "slug":  "butter-jam-bun",
-                         "name":  "Bun Butter Jam",
-                         "nameTa":  "à®ªà®©à¯ à®ªà®à¯à®à®°à¯ à®à®¾à®®à¯",
-                         "description":  "School-holiday favourite: bun, butter, sweet jam.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  4500,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/coconut-bun.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  23,
-                         "tags":  [
-                                      "bun"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "veg-puff",
-                         "slug":  "veg-puff",
-                         "name":  "Veg Puffs",
-                         "nameTa":  "à®µà¯à®à¯ à®ªà®ªà¯à®¸à¯",
-                         "description":  "Flaky puff filled with spiced potato and peas.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  2300,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/veg-puff.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  24,
-                         "tags":  [
-                                      "hot"
-                                  ],
-                         "isFeatured":  true
-                     },
-                     {
-                         "id":  "egg-puff",
-                         "slug":  "egg-puff",
-                         "name":  "Egg Puffs",
-                         "nameTa":  "à®à®à¯ à®ªà®ªà¯à®¸à¯",
-                         "description":  "Flaky puff wrapped around a masala egg.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-bakery",
-                         "pricePaise":  2500,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/egg-puff.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  25,
-                         "tags":  [
-                                      "hot"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "special-mixture-sheet",
-                         "slug":  "special-mixture-sheet",
-                         "name":  "Special Mixture",
-                         "nameTa":  "à®¸à¯à®ªà¯à®·à®²à¯ à®®à®¿à®à¯à®à®°à¯",
-                         "description":  "House mixture with peanuts, sev, curry leaf and boondi.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-savouries",
-                         "pricePaise":  12000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/mixture.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  26,
-                         "tags":  [
-                                      "mixture"
-                                  ],
-                         "isFeatured":  true
-                     },
-                     {
-                         "id":  "pepper-sev",
-                         "slug":  "pepper-sev",
-                         "name":  "Special Pepper Sev",
-                         "nameTa":  "à®¸à¯à®ªà¯à®·à®²à¯ à®®à®¿à®³à®à¯ à®à¯à®µà¯",
-                         "description":  "Fine sev tossed with cracked pepper and salt.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-savouries",
-                         "pricePaise":  12000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/pepper-sev.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  27,
-                         "tags":  [
-                                      "sev"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "omum-sev",
-                         "slug":  "omum-sev",
-                         "name":  "Special Omum Sev",
-                         "nameTa":  "à®¸à¯à®ªà¯à®·à®²à¯ à®à®®à®®à¯ à®à¯à®µà¯",
-                         "description":  "Ajwain-scented sev with a clean, savoury crunch.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-savouries",
-                         "pricePaise":  10000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/pepper-sev.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  28,
-                         "tags":  [
-                                      "sev"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "regular-mixture-sheet",
-                         "slug":  "regular-mixture-sheet",
-                         "name":  "Regular Mixture",
-                         "nameTa":  "à®°à¯à®à¯à®²à®°à¯ à®®à®¿à®à¯à®à®°à¯",
-                         "description":  "The everyday mixture, kept simple and crisp.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-savouries",
-                         "pricePaise":  10000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/mixture.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  29,
-                         "tags":  [
-                                      "mixture"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "butter-elladai",
-                         "slug":  "butter-elladai",
-                         "name":  "Butter Elladai",
-                         "nameTa":  "à®ªà®à¯à®à®°à¯ à®à®³à¯à®³à®à¯",
-                         "description":  "Sesame-rich elladai pressed thin and fried crisp.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-savouries",
-                         "pricePaise":  12000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/murukku.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  30,
-                         "tags":  [
-                                      "murukku"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "home-murukku",
-                         "slug":  "home-murukku",
-                         "name":  "Home Murukku",
-                         "nameTa":  "à®µà¯à®à¯à®à¯ à®®à¯à®±à¯à®à¯à®à¯",
-                         "description":  "Hand-twisted rice and lentil murukku, small batch.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-savouries",
-                         "pricePaise":  12000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/murukku.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  31,
-                         "tags":  [
-                                      "murukku"
-                                  ],
-                         "isFeatured":  true
-                     },
-                     {
-                         "id":  "rippon-pakkoda",
-                         "slug":  "rippon-pakkoda",
-                         "name":  "Butter Rippon Pakkoda",
-                         "nameTa":  "à®ªà®à¯à®à®°à¯ à®°à®¿à®ªà¯à®ªà®©à¯ à®ªà®à¯à®à¯à®à®¾",
-                         "description":  "Ribbon pakkoda with butter for a softer bite.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-savouries",
-                         "pricePaise":  10000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/pakoda.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  32,
-                         "tags":  [
-                                      "pakkoda"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "onion-pakkoda",
-                         "slug":  "onion-pakkoda",
-                         "name":  "Homely Onion Pakkoda",
-                         "nameTa":  "à®µà¯à®à¯à®à®¾à®¯ à®ªà®à¯à®à¯à®à®¾",
-                         "description":  "Onion-heavy pakkoda, fried dark and crisp.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-savouries",
-                         "pricePaise":  10000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/pakoda.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  33,
-                         "tags":  [
-                                      "pakkoda"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "cashew-pakkoda",
-                         "slug":  "cashew-pakkoda",
-                         "name":  "Cashew Pakkoda",
-                         "nameTa":  "à®®à¯à®¨à¯à®¤à®¿à®°à®¿ à®ªà®à¯à®à¯à®à®¾",
-                         "description":  "Savoury clusters generously loaded with cashews.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-savouries",
-                         "pricePaise":  20000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/pakoda.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  34,
-                         "tags":  [
-                                      "pakkoda"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "ashoka-halwa",
-                         "slug":  "ashoka-halwa",
-                         "name":  "Special Ashoka Halwa",
-                         "nameTa":  "à®¸à¯à®ªà¯à®·à®²à¯ à®\u0085à®à¯à®à®¾ à®\u0085à®²à¯à®µà®¾",
-                         "description":  "Wheat, moong dal and ghee cooked down to a glossy halwa.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-halwa",
-                         "pricePaise":  14000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/halwa-wheat.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  35,
-                         "tags":  [
-                                      "halwa"
-                                  ],
-                         "isFeatured":  true
-                     },
-                     {
-                         "id":  "wheat-halwa-sheet",
-                         "slug":  "wheat-halwa-sheet",
-                         "name":  "Special Wheat Halwa",
-                         "nameTa":  "à®¸à¯à®ªà¯à®·à®²à¯ à®à¯à®¤à¯à®®à¯ à®\u0085à®²à¯à®µà®¾",
-                         "description":  "Slow-cooked wheat halwa with cashew and ghee.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-halwa",
-                         "pricePaise":  14000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/halwa-wheat.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  36,
-                         "tags":  [
-                                      "halwa"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "carrot-halwa-sheet",
-                         "slug":  "carrot-halwa-sheet",
-                         "name":  "Special Carrot Halwa",
-                         "nameTa":  "à®¸à¯à®ªà¯à®·à®²à¯ à®à¯à®°à®à¯ à®\u0085à®²à¯à®µà®¾",
-                         "description":  "Carrot, milk and ghee reduced until deep orange.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-halwa",
-                         "pricePaise":  14000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/halwa-carrot.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  37,
-                         "tags":  [
-                                      "halwa"
-                                  ],
-                         "isFeatured":  true
-                     },
-                     {
-                         "id":  "moong-dal-halwa",
-                         "slug":  "moong-dal-halwa",
-                         "name":  "Moong Dal Halwa",
-                         "nameTa":  "à®ªà®¾à®à®¿à®ªà¯à®ªà®¯à®±à¯ à®\u0085à®²à¯à®µà®¾",
-                         "description":  "Roasted moong dal and ghee, cooked to a golden crumb.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-halwa",
-                         "pricePaise":  14000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/halwa-moong.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  38,
-                         "tags":  [
-                                      "halwa"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "badam-halwa",
-                         "slug":  "badam-halwa",
-                         "name":  "Badam Halwa",
-                         "nameTa":  "à®ªà®¾à®¤à®¾à®®à¯ à®\u0085à®²à¯à®µà®¾",
-                         "description":  "Almond-rich halwa with raisins and a little ghee.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-halwa",
-                         "pricePaise":  16000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/halwa-badam.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  39,
-                         "tags":  [
-                                      "halwa"
-                                  ],
-                         "isFeatured":  true
-                     },
-                     {
-                         "id":  "ghee-mysore-pak",
-                         "slug":  "ghee-mysore-pak",
-                         "name":  "Ghee Mysore Pak",
-                         "nameTa":  "à®¨à¯à®¯à¯ à®®à¯à®à¯à®°à¯ à®ªà®¾à®à¯",
-                         "description":  "Soft, ghee-rich Mysore pak made fresh every morning.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-sweets",
-                         "pricePaise":  11500,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/mysore-pak.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  40,
-                         "tags":  [
-                                      "ghee",
-                                      "sweet"
-                                  ],
-                         "isFeatured":  true
-                     },
-                     {
-                         "id":  "diwali-laddu",
-                         "slug":  "diwali-laddu",
-                         "name":  "Festive Laddu",
-                         "nameTa":  "à®ªà®£à¯à®à®¿à®à¯ à®²à®à¯à®à¯",
-                         "description":  "Hand-rolled laddu with roasted gram and cardamom.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-sweets",
-                         "pricePaise":  9000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/laddu.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  41,
-                         "tags":  [
-                                      "festive",
-                                      "laddu"
-                                  ],
-                         "isFeatured":  true
-                     },
-                     {
-                         "id":  "mini-jangiri",
-                         "slug":  "mini-jangiri",
-                         "name":  "Mini Jangiri",
-                         "nameTa":  "à®®à®¿à®©à®¿ à®à®¾à®à¯à®à®¿à®°à®¿",
-                         "description":  "Small urad dal jangiri soaked in cardamom syrup.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-sweets",
-                         "pricePaise":  13000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/jangiri.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  42,
-                         "tags":  [
-                                      "sweet"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "regular-laddu",
-                         "slug":  "regular-laddu",
-                         "name":  "Regular Laddu",
-                         "nameTa":  "à®²à®à¯à®à¯",
-                         "description":  "The counter laddu: gram flour, sugar and ghee.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-sweets",
-                         "pricePaise":  13000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/laddu.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  43,
-                         "tags":  [
-                                      "laddu"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "moti-laddu",
-                         "slug":  "moti-laddu",
-                         "name":  "Moti Laddu",
-                         "nameTa":  "à®®à¯à®¤à®¿ à®²à®à¯à®à¯",
-                         "description":  "Pearl-sized boondi laddu with a soft, syrupy centre.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-sweets",
-                         "pricePaise":  15000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/laddu.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  44,
-                         "tags":  [
-                                      "laddu"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "mini-chandrakala",
-                         "slug":  "mini-chandrakala",
-                         "name":  "Mini Chandrakala",
-                         "nameTa":  "à®®à®¿à®©à®¿ à®à®¨à¯à®¤à®¿à®°à®à®²à®¾",
-                         "description":  "Sweet crescent stuffed with khoa and nuts.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-sweets",
-                         "pricePaise":  15000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/chandrakala.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  45,
-                         "tags":  [
-                                      "sweet"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "jalebi",
-                         "slug":  "jalebi",
-                         "name":  "Fresh Jalebi",
-                         "nameTa":  "à®à®¿à®²à¯à®ªà®¿",
-                         "description":  "Crisp, syrup-soaked jalebi made through the day.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-sweets",
-                         "pricePaise":  8000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/hero-jalebi.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  46,
-                         "tags":  [
-                                      "festive",
-                                      "jalebi"
-                                  ],
-                         "isFeatured":  true
-                     },
-                     {
-                         "id":  "special-cookies",
-                         "slug":  "special-cookies",
-                         "name":  "Special Cookies",
-                         "nameTa":  "à®¸à¯à®ªà¯à®·à®²à¯ à®à¯à®à¯à®à¯à®¸à¯",
-                         "description":  "Buttery bakery cookies baked in small batches.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-sweets",
-                         "pricePaise":  10000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/cookies.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  47,
-                         "tags":  [
-                                      "bakery",
-                                      "cookie"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "rose-milk",
-                         "slug":  "rose-milk",
-                         "name":  "Ice Cold Rose Milk",
-                         "nameTa":  "à®°à¯à®¸à¯ à®®à®¿à®²à¯à®à¯",
-                         "description":  "Chilled milk with rose syrup, served over ice.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-sweets",
-                         "pricePaise":  5000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/rose-milk.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  48,
-                         "tags":  [
-                                      "drink"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "pista-milk",
-                         "slug":  "pista-milk",
-                         "name":  "Ice Cold Pista Milk",
-                         "nameTa":  "à®ªà®¿à®¸à¯à®¤à®¾ à®®à®¿à®²à¯à®à¯",
-                         "description":  "Chilled pistachio milk, lightly sweet.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-sweets",
-                         "pricePaise":  5000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/pista-milk.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  49,
-                         "tags":  [
-                                      "drink"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "vanilla-milk",
-                         "slug":  "vanilla-milk",
-                         "name":  "Ice Cold Vanilla Milk",
-                         "nameTa":  "à®µà¯à®©à®¿à®²à®¾ à®®à®¿à®²à¯à®à¯",
-                         "description":  "Cold vanilla milk for a hot afternoon.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-sweets",
-                         "pricePaise":  5000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/vanilla-milk.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  50,
-                         "tags":  [
-                                      "drink"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "chocolate-milk",
-                         "slug":  "chocolate-milk",
-                         "name":  "Ice Cold Chocolate Milk",
-                         "nameTa":  "à®à®¾à®à¯à®²à¯à®à¯ à®®à®¿à®²à¯à®à¯",
-                         "description":  "Rich chocolate milk, shaken and served cold.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-sweets",
-                         "pricePaise":  5000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/chocolate-milk.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  51,
-                         "tags":  [
-                                      "drink"
-                                  ],
-                         "isFeatured":  false
-                     },
-                     {
-                         "id":  "badam-milk",
-                         "slug":  "badam-milk",
-                         "name":  "Ice Cold Badam Milk",
-                         "nameTa":  "à®ªà®¾à®¤à®¾à®®à¯ à®®à®¿à®²à¯à®à¯",
-                         "description":  "Almond milk with saffron and cardamom.",
-                         "descriptionTa":  "",
-                         "categoryId":  "cat-sweets",
-                         "pricePaise":  5000,
-                         "regularPricePaise":  null,
-                         "imageUrl":  "/images/badam-milk.jpg",
-                         "isAvailable":  true,
-                         "sortOrder":  52,
-                         "tags":  [
-                                      "drink"
-                                  ],
-                         "isFeatured":  false
-                     }
-                 ]
+  "categories": [
+    {
+      "id": "cat-sweets",
+      "slug": "sweets",
+      "name": "Sweets",
+      "nameTa": "இனிப்புகள்",
+      "sortOrder": 1,
+      "isActive": true
+    },
+    {
+      "id": "cat-halwa",
+      "slug": "halwa",
+      "name": "Halwa Family",
+      "nameTa": "அல்வா வகைகள்",
+      "sortOrder": 2,
+      "isActive": true
+    },
+    {
+      "id": "cat-savouries",
+      "slug": "savouries",
+      "name": "Murukku & Savouries",
+      "nameTa": "முறுக்கு & கார வகைகள்",
+      "sortOrder": 3,
+      "isActive": true
+    },
+    {
+      "id": "cat-bakery",
+      "slug": "bakery",
+      "name": "Bakery",
+      "nameTa": "பேக்கரி",
+      "sortOrder": 4,
+      "isActive": true
+    }
+  ],
+  "products": [
+    {
+      "id": "sweet-bread-320",
+      "slug": "sweet-bread-320",
+      "name": "Sweet Bread 320 g",
+      "nameTa": "இனிப்பு பிரெட் 320 கி",
+      "description": "Soft, lightly sweet milk bread baked each morning.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 5500,
+      "regularPricePaise": null,
+      "imageUrl": "/images/bread-loaf.jpg",
+      "isAvailable": true,
+      "sortOrder": 1,
+      "tags": [
+        "bread"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "wheat-bread-320",
+      "slug": "wheat-bread-320",
+      "name": "Wheat Bread 320 g",
+      "nameTa": "கோதுமை பிரெட் 320 கி",
+      "description": "Whole wheat sandwich bread with a soft crumb.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 5500,
+      "regularPricePaise": null,
+      "imageUrl": "/images/wheat-bread.jpg",
+      "isAvailable": true,
+      "sortOrder": 2,
+      "tags": [
+        "bread"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "salt-bread-320",
+      "slug": "salt-bread-320",
+      "name": "Salt Bread 320 g",
+      "nameTa": "உப்பு பிரெட் 320 கி",
+      "description": "Savoury pull-apart bread for tea and breakfast.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 5500,
+      "regularPricePaise": null,
+      "imageUrl": "/images/bread-loaf.jpg",
+      "isAvailable": true,
+      "sortOrder": 3,
+      "tags": [
+        "bread"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "coconut-bun-300",
+      "slug": "coconut-bun-300",
+      "name": "Coconut Bun 300 g",
+      "nameTa": "தேங்காய் பன் 300 கி",
+      "description": "Pillowy buns filled with fresh coconut and cardamom.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 6500,
+      "regularPricePaise": null,
+      "imageUrl": "/images/coconut-bun.jpg",
+      "isAvailable": true,
+      "sortOrder": 4,
+      "tags": [
+        "bun"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "badam-butter-biscuit",
+      "slug": "badam-butter-biscuit",
+      "name": "Badam Butter Biscuit",
+      "nameTa": "பாதாம் வெண்ணெய் பிஸ்கட்",
+      "description": "Crumbly butter biscuit studded with roasted almonds.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 13000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/butter-biscuits.jpg",
+      "isAvailable": true,
+      "sortOrder": 5,
+      "tags": [
+        "biscuit"
+      ],
+      "isFeatured": true
+    },
+    {
+      "id": "pista-butter-biscuit",
+      "slug": "pista-butter-biscuit",
+      "name": "Pista Butter Biscuit",
+      "nameTa": "பிஸ்தா வெண்ணெய் பிஸ்கட்",
+      "description": "Butter biscuit with pistachio and a pinch of salt.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 13000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/butter-biscuits.jpg",
+      "isAvailable": true,
+      "sortOrder": 6,
+      "tags": [
+        "biscuit"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "ghee-biscuit",
+      "slug": "ghee-biscuit",
+      "name": "Ghee Biscuit",
+      "nameTa": "நெய் பிஸ்கட்",
+      "description": "Short, rich biscuit made with pure ghee.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 13000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/butter-biscuits.jpg",
+      "isAvailable": true,
+      "sortOrder": 7,
+      "tags": [
+        "biscuit"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "butter-coconut-biscuit",
+      "slug": "butter-coconut-biscuit",
+      "name": "Butter Coconut Biscuit",
+      "nameTa": "வெண்ணெய் தேங்காய் பிஸ்கட்",
+      "description": "Butter biscuit with toasted coconut through the dough.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 13000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/butter-biscuits.jpg",
+      "isAvailable": true,
+      "sortOrder": 8,
+      "tags": [
+        "biscuit"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "special-coconut-biscuit",
+      "slug": "special-coconut-biscuit",
+      "name": "Special Coconut Biscuit",
+      "nameTa": "ஸ்பெஷல் தேங்காய் பிஸ்கட்",
+      "description": "The counter favourite: crisp edges, coconut centre.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 12000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/butter-biscuits.jpg",
+      "isAvailable": true,
+      "sortOrder": 9,
+      "tags": [
+        "biscuit"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "butter-salt-biscuit",
+      "slug": "butter-salt-biscuit",
+      "name": "Butter Salt Biscuit",
+      "nameTa": "வெண்ணெய் உப்பு பிஸ்கட்",
+      "description": "Salty butter biscuit, made for evening coffee.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 13000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/butter-biscuits.jpg",
+      "isAvailable": true,
+      "sortOrder": 10,
+      "tags": [
+        "biscuit"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "chocolate-cream-cake-piece",
+      "slug": "chocolate-cream-cake-piece",
+      "name": "Chocolate Fresh Cream Cake",
+      "nameTa": "சாக்லேட் ஃப்ரெஷ் க்ரீம் கேக்",
+      "description": "A single slice of chocolate sponge and fresh cream.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 6000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/chocolate-cake.jpg",
+      "isAvailable": true,
+      "sortOrder": 11,
+      "tags": [
+        "cake"
+      ],
+      "isFeatured": true
+    },
+    {
+      "id": "chocolate-ice-cake-kg",
+      "slug": "chocolate-ice-cake-kg",
+      "name": "Chocolate Fresh Cream Ice Cake",
+      "nameTa": "சாக்லேட் ஐஸ் கேக்",
+      "description": "Whole chocolate ice cake, finished to order.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 80000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/chocolate-cake.jpg",
+      "isAvailable": true,
+      "sortOrder": 12,
+      "tags": [
+        "cake"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "white-cream-cake-piece",
+      "slug": "white-cream-cake-piece",
+      "name": "White Fresh Cream Cake",
+      "nameTa": "ஒயிட் ஃப்ரெஷ் க்ரீம் கேக்",
+      "description": "Vanilla sponge layered with light fresh cream.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 6000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/white-cake.jpg",
+      "isAvailable": true,
+      "sortOrder": 13,
+      "tags": [
+        "cake"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "white-ice-cake-kg",
+      "slug": "white-ice-cake-kg",
+      "name": "White Fresh Cream Ice Cake",
+      "nameTa": "ஒயிட் ஐஸ் கேக்",
+      "description": "Whole vanilla ice cake for celebrations.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 80000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/white-cake.jpg",
+      "isAvailable": true,
+      "sortOrder": 14,
+      "tags": [
+        "cake"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "red-velvet-piece",
+      "slug": "red-velvet-piece",
+      "name": "Red Velvet Cake",
+      "nameTa": "ரெட் வெல்வெட் கேக்",
+      "description": "Red velvet slice with a cream cheese finish.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 7000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/red-velvet-cake.jpg",
+      "isAvailable": true,
+      "sortOrder": 15,
+      "tags": [
+        "cake"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "red-velvet-kg",
+      "slug": "red-velvet-kg",
+      "name": "Red Velvet Ice Cake",
+      "nameTa": "ரெட் வெல்வெட் ஐஸ் கேக்",
+      "description": "Whole red velvet ice cake, chilled and ready.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 90000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/red-velvet-cake.jpg",
+      "isAvailable": true,
+      "sortOrder": 16,
+      "tags": [
+        "cake"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "butter-cream-cake-kg",
+      "slug": "butter-cream-cake-kg",
+      "name": "Butter Cream Cake",
+      "nameTa": "பட்டர் க்ரீம் கேக்",
+      "description": "Classic butter cream cake in the design of your choice.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 50000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/white-cake.jpg",
+      "isAvailable": true,
+      "sortOrder": 17,
+      "tags": [
+        "cake"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "butter-rusk",
+      "slug": "butter-rusk",
+      "name": "Butter Rusk",
+      "nameTa": "பட்டர் ரஸ்க்",
+      "description": "Twice-baked rusk with real butter, perfect with tea.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 9000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/rusk.jpg",
+      "isAvailable": true,
+      "sortOrder": 18,
+      "tags": [
+        "rusk"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "wheat-rusk",
+      "slug": "wheat-rusk",
+      "name": "Wheat Rusk",
+      "nameTa": "கோதுமை ரஸ்க்",
+      "description": "Whole wheat rusk, crisp and lightly sweet.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 9000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/rusk.jpg",
+      "isAvailable": true,
+      "sortOrder": 19,
+      "tags": [
+        "rusk"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "bread-crumbs",
+      "slug": "bread-crumbs",
+      "name": "Bread Crumbs",
+      "nameTa": "பிரட் க்ரம்ஸ்",
+      "description": "Oven-dried crumbs for cutlets and coatings.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 12000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/rusk.jpg",
+      "isAvailable": true,
+      "sortOrder": 20,
+      "tags": [
+        "rusk"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "biryani-bread-rusk",
+      "slug": "biryani-bread-rusk",
+      "name": "Biryani Bread Rusk",
+      "nameTa": "பிரியாணி பிரட் ரஸ்க்",
+      "description": "The sturdy rusk that holds up to hot biryani.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 10000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/rusk.jpg",
+      "isAvailable": true,
+      "sortOrder": 21,
+      "tags": [
+        "rusk"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "khoa-bun",
+      "slug": "khoa-bun",
+      "name": "Butter Milk Khoa Bun",
+      "nameTa": "பட்டர் மில்க் கோவா பன்",
+      "description": "Soft bun enriched with khoa and a brush of butter.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 4500,
+      "regularPricePaise": null,
+      "imageUrl": "/images/coconut-bun.jpg",
+      "isAvailable": true,
+      "sortOrder": 22,
+      "tags": [
+        "bun"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "butter-jam-bun",
+      "slug": "butter-jam-bun",
+      "name": "Bun Butter Jam",
+      "nameTa": "பன் பட்டர் ஜாம்",
+      "description": "School-holiday favourite: bun, butter, sweet jam.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 4500,
+      "regularPricePaise": null,
+      "imageUrl": "/images/coconut-bun.jpg",
+      "isAvailable": true,
+      "sortOrder": 23,
+      "tags": [
+        "bun"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "veg-puff",
+      "slug": "veg-puff",
+      "name": "Veg Puffs",
+      "nameTa": "வெஜ் பப்ஸ்",
+      "description": "Flaky puff filled with spiced potato and peas.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 2300,
+      "regularPricePaise": null,
+      "imageUrl": "/images/veg-puff.jpg",
+      "isAvailable": true,
+      "sortOrder": 24,
+      "tags": [
+        "hot"
+      ],
+      "isFeatured": true
+    },
+    {
+      "id": "egg-puff",
+      "slug": "egg-puff",
+      "name": "Egg Puffs",
+      "nameTa": "எக் பப்ஸ்",
+      "description": "Flaky puff wrapped around a masala egg.",
+      "descriptionTa": "",
+      "categoryId": "cat-bakery",
+      "pricePaise": 2500,
+      "regularPricePaise": null,
+      "imageUrl": "/images/egg-puff.jpg",
+      "isAvailable": true,
+      "sortOrder": 25,
+      "tags": [
+        "hot"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "special-mixture-sheet",
+      "slug": "special-mixture-sheet",
+      "name": "Special Mixture",
+      "nameTa": "ஸ்பெஷல் மிக்சர்",
+      "description": "House mixture with peanuts, sev, curry leaf and boondi.",
+      "descriptionTa": "",
+      "categoryId": "cat-savouries",
+      "pricePaise": 12000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/mixture.jpg",
+      "isAvailable": true,
+      "sortOrder": 26,
+      "tags": [
+        "mixture"
+      ],
+      "isFeatured": true
+    },
+    {
+      "id": "pepper-sev",
+      "slug": "pepper-sev",
+      "name": "Special Pepper Sev",
+      "nameTa": "ஸ்பெஷல் மிளகு சேவ்",
+      "description": "Fine sev tossed with cracked pepper and salt.",
+      "descriptionTa": "",
+      "categoryId": "cat-savouries",
+      "pricePaise": 12000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/pepper-sev.jpg",
+      "isAvailable": true,
+      "sortOrder": 27,
+      "tags": [
+        "sev"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "omum-sev",
+      "slug": "omum-sev",
+      "name": "Special Omum Sev",
+      "nameTa": "ஸ்பெஷல் ஓமம் சேவ்",
+      "description": "Ajwain-scented sev with a clean, savoury crunch.",
+      "descriptionTa": "",
+      "categoryId": "cat-savouries",
+      "pricePaise": 10000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/pepper-sev.jpg",
+      "isAvailable": true,
+      "sortOrder": 28,
+      "tags": [
+        "sev"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "regular-mixture-sheet",
+      "slug": "regular-mixture-sheet",
+      "name": "Regular Mixture",
+      "nameTa": "ரெகுலர் மிக்சர்",
+      "description": "The everyday mixture, kept simple and crisp.",
+      "descriptionTa": "",
+      "categoryId": "cat-savouries",
+      "pricePaise": 10000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/mixture.jpg",
+      "isAvailable": true,
+      "sortOrder": 29,
+      "tags": [
+        "mixture"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "butter-elladai",
+      "slug": "butter-elladai",
+      "name": "Butter Elladai",
+      "nameTa": "பட்டர் எள்ளடை",
+      "description": "Sesame-rich elladai pressed thin and fried crisp.",
+      "descriptionTa": "",
+      "categoryId": "cat-savouries",
+      "pricePaise": 12000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/murukku.jpg",
+      "isAvailable": true,
+      "sortOrder": 30,
+      "tags": [
+        "murukku"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "home-murukku",
+      "slug": "home-murukku",
+      "name": "Home Murukku",
+      "nameTa": "வீட்டு முறுக்கு",
+      "description": "Hand-twisted rice and lentil murukku, small batch.",
+      "descriptionTa": "",
+      "categoryId": "cat-savouries",
+      "pricePaise": 12000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/murukku.jpg",
+      "isAvailable": true,
+      "sortOrder": 31,
+      "tags": [
+        "murukku"
+      ],
+      "isFeatured": true
+    },
+    {
+      "id": "rippon-pakkoda",
+      "slug": "rippon-pakkoda",
+      "name": "Butter Rippon Pakkoda",
+      "nameTa": "பட்டர் ரிப்பன் பக்கோடா",
+      "description": "Ribbon pakkoda with butter for a softer bite.",
+      "descriptionTa": "",
+      "categoryId": "cat-savouries",
+      "pricePaise": 10000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/pakoda.jpg",
+      "isAvailable": true,
+      "sortOrder": 32,
+      "tags": [
+        "pakkoda"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "onion-pakkoda",
+      "slug": "onion-pakkoda",
+      "name": "Homely Onion Pakkoda",
+      "nameTa": "வெங்காய பக்கோடா",
+      "description": "Onion-heavy pakkoda, fried dark and crisp.",
+      "descriptionTa": "",
+      "categoryId": "cat-savouries",
+      "pricePaise": 10000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/pakoda.jpg",
+      "isAvailable": true,
+      "sortOrder": 33,
+      "tags": [
+        "pakkoda"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "cashew-pakkoda",
+      "slug": "cashew-pakkoda",
+      "name": "Cashew Pakkoda",
+      "nameTa": "முந்திரி பக்கோடா",
+      "description": "Savoury clusters generously loaded with cashews.",
+      "descriptionTa": "",
+      "categoryId": "cat-savouries",
+      "pricePaise": 20000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/pakoda.jpg",
+      "isAvailable": true,
+      "sortOrder": 34,
+      "tags": [
+        "pakkoda"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "ashoka-halwa",
+      "slug": "ashoka-halwa",
+      "name": "Special Ashoka Halwa",
+      "nameTa": "ஸ்பெஷல் அசோகா அல்வா",
+      "description": "Wheat, moong dal and ghee cooked down to a glossy halwa.",
+      "descriptionTa": "",
+      "categoryId": "cat-halwa",
+      "pricePaise": 14000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/halwa-wheat.jpg",
+      "isAvailable": true,
+      "sortOrder": 35,
+      "tags": [
+        "halwa"
+      ],
+      "isFeatured": true
+    },
+    {
+      "id": "wheat-halwa-sheet",
+      "slug": "wheat-halwa-sheet",
+      "name": "Special Wheat Halwa",
+      "nameTa": "ஸ்பெஷல் கோதுமை அல்வா",
+      "description": "Slow-cooked wheat halwa with cashew and ghee.",
+      "descriptionTa": "",
+      "categoryId": "cat-halwa",
+      "pricePaise": 14000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/halwa-wheat.jpg",
+      "isAvailable": true,
+      "sortOrder": 36,
+      "tags": [
+        "halwa"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "carrot-halwa-sheet",
+      "slug": "carrot-halwa-sheet",
+      "name": "Special Carrot Halwa",
+      "nameTa": "ஸ்பெஷல் கேரட் அல்வா",
+      "description": "Carrot, milk and ghee reduced until deep orange.",
+      "descriptionTa": "",
+      "categoryId": "cat-halwa",
+      "pricePaise": 14000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/halwa-carrot.jpg",
+      "isAvailable": true,
+      "sortOrder": 37,
+      "tags": [
+        "halwa"
+      ],
+      "isFeatured": true
+    },
+    {
+      "id": "moong-dal-halwa",
+      "slug": "moong-dal-halwa",
+      "name": "Moong Dal Halwa",
+      "nameTa": "பாசிப்பயறு அல்வா",
+      "description": "Roasted moong dal and ghee, cooked to a golden crumb.",
+      "descriptionTa": "",
+      "categoryId": "cat-halwa",
+      "pricePaise": 14000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/halwa-moong.jpg",
+      "isAvailable": true,
+      "sortOrder": 38,
+      "tags": [
+        "halwa"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "badam-halwa",
+      "slug": "badam-halwa",
+      "name": "Badam Halwa",
+      "nameTa": "பாதாம் அல்வா",
+      "description": "Almond-rich halwa with raisins and a little ghee.",
+      "descriptionTa": "",
+      "categoryId": "cat-halwa",
+      "pricePaise": 16000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/halwa-badam.jpg",
+      "isAvailable": true,
+      "sortOrder": 39,
+      "tags": [
+        "halwa"
+      ],
+      "isFeatured": true
+    },
+    {
+      "id": "ghee-mysore-pak",
+      "slug": "ghee-mysore-pak",
+      "name": "Ghee Mysore Pak",
+      "nameTa": "நெய் மைசூர் பாக்",
+      "description": "Soft, ghee-rich Mysore pak made fresh every morning.",
+      "descriptionTa": "",
+      "categoryId": "cat-sweets",
+      "pricePaise": 11500,
+      "regularPricePaise": null,
+      "imageUrl": "/images/mysore-pak.jpg",
+      "isAvailable": true,
+      "sortOrder": 40,
+      "tags": [
+        "ghee",
+        "sweet"
+      ],
+      "isFeatured": true
+    },
+    {
+      "id": "diwali-laddu",
+      "slug": "diwali-laddu",
+      "name": "Festive Laddu",
+      "nameTa": "பண்டிகை லட்டு",
+      "description": "Hand-rolled laddu with roasted gram and cardamom.",
+      "descriptionTa": "",
+      "categoryId": "cat-sweets",
+      "pricePaise": 9000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/laddu.jpg",
+      "isAvailable": true,
+      "sortOrder": 41,
+      "tags": [
+        "festive",
+        "laddu"
+      ],
+      "isFeatured": true
+    },
+    {
+      "id": "mini-jangiri",
+      "slug": "mini-jangiri",
+      "name": "Mini Jangiri",
+      "nameTa": "மினி ஜாங்கிரி",
+      "description": "Small urad dal jangiri soaked in cardamom syrup.",
+      "descriptionTa": "",
+      "categoryId": "cat-sweets",
+      "pricePaise": 13000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/jangiri.jpg",
+      "isAvailable": true,
+      "sortOrder": 42,
+      "tags": [
+        "sweet"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "regular-laddu",
+      "slug": "regular-laddu",
+      "name": "Regular Laddu",
+      "nameTa": "லட்டு",
+      "description": "The counter laddu: gram flour, sugar and ghee.",
+      "descriptionTa": "",
+      "categoryId": "cat-sweets",
+      "pricePaise": 13000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/laddu.jpg",
+      "isAvailable": true,
+      "sortOrder": 43,
+      "tags": [
+        "laddu"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "moti-laddu",
+      "slug": "moti-laddu",
+      "name": "Moti Laddu",
+      "nameTa": "மோதி லட்டு",
+      "description": "Pearl-sized boondi laddu with a soft, syrupy centre.",
+      "descriptionTa": "",
+      "categoryId": "cat-sweets",
+      "pricePaise": 15000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/laddu.jpg",
+      "isAvailable": true,
+      "sortOrder": 44,
+      "tags": [
+        "laddu"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "mini-chandrakala",
+      "slug": "mini-chandrakala",
+      "name": "Mini Chandrakala",
+      "nameTa": "மினி சந்திரகலா",
+      "description": "Sweet crescent stuffed with khoa and nuts.",
+      "descriptionTa": "",
+      "categoryId": "cat-sweets",
+      "pricePaise": 15000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/chandrakala.jpg",
+      "isAvailable": true,
+      "sortOrder": 45,
+      "tags": [
+        "sweet"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "jalebi",
+      "slug": "jalebi",
+      "name": "Fresh Jalebi",
+      "nameTa": "ஜிலேபி",
+      "description": "Crisp, syrup-soaked jalebi made through the day.",
+      "descriptionTa": "",
+      "categoryId": "cat-sweets",
+      "pricePaise": 8000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/hero-jalebi.jpg",
+      "isAvailable": true,
+      "sortOrder": 46,
+      "tags": [
+        "festive",
+        "jalebi"
+      ],
+      "isFeatured": true
+    },
+    {
+      "id": "special-cookies",
+      "slug": "special-cookies",
+      "name": "Special Cookies",
+      "nameTa": "ஸ்பெஷல் குக்கீஸ்",
+      "description": "Buttery bakery cookies baked in small batches.",
+      "descriptionTa": "",
+      "categoryId": "cat-sweets",
+      "pricePaise": 10000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/butter-biscuits.jpg",
+      "isAvailable": true,
+      "sortOrder": 47,
+      "tags": [
+        "bakery",
+        "cookie"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "rose-milk",
+      "slug": "rose-milk",
+      "name": "Ice Cold Rose Milk",
+      "nameTa": "ரோஸ் மில்க்",
+      "description": "Chilled milk with rose syrup, served over ice.",
+      "descriptionTa": "",
+      "categoryId": "cat-sweets",
+      "pricePaise": 5000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/rose-milk.jpg",
+      "isAvailable": true,
+      "sortOrder": 48,
+      "tags": [
+        "drink"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "pista-milk",
+      "slug": "pista-milk",
+      "name": "Ice Cold Pista Milk",
+      "nameTa": "பிஸ்தா மில்க்",
+      "description": "Chilled pistachio milk, lightly sweet.",
+      "descriptionTa": "",
+      "categoryId": "cat-sweets",
+      "pricePaise": 5000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/pista-milk.jpg",
+      "isAvailable": true,
+      "sortOrder": 49,
+      "tags": [
+        "drink"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "vanilla-milk",
+      "slug": "vanilla-milk",
+      "name": "Ice Cold Vanilla Milk",
+      "nameTa": "வெனிலா மில்க்",
+      "description": "Cold vanilla milk for a hot afternoon.",
+      "descriptionTa": "",
+      "categoryId": "cat-sweets",
+      "pricePaise": 5000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/vanilla-milk.jpg",
+      "isAvailable": true,
+      "sortOrder": 50,
+      "tags": [
+        "drink"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "chocolate-milk",
+      "slug": "chocolate-milk",
+      "name": "Ice Cold Chocolate Milk",
+      "nameTa": "சாக்லேட் மில்க்",
+      "description": "Rich chocolate milk, shaken and served cold.",
+      "descriptionTa": "",
+      "categoryId": "cat-sweets",
+      "pricePaise": 5000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/chocolate-milk.jpg",
+      "isAvailable": true,
+      "sortOrder": 51,
+      "tags": [
+        "drink"
+      ],
+      "isFeatured": false
+    },
+    {
+      "id": "badam-milk",
+      "slug": "badam-milk",
+      "name": "Ice Cold Badam Milk",
+      "nameTa": "பாதாம் மில்க்",
+      "description": "Almond milk with saffron and cardamom.",
+      "descriptionTa": "",
+      "categoryId": "cat-sweets",
+      "pricePaise": 5000,
+      "regularPricePaise": null,
+      "imageUrl": "/images/badam-milk.jpg",
+      "isAvailable": true,
+      "sortOrder": 52,
+      "tags": [
+        "drink"
+      ],
+      "isFeatured": false
+    }
+  ]
 }

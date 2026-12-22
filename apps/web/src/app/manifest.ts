@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Mother India Food Shop",
     short_name: "Mother India",
-    description: "Fresh sweets, halwa and savouries. Preorder and manage your privilege card.",
+    description: "Fresh sweets, halwa and savouries. Preorder for pickup at the counter.",
     start_url: "/",
     scope: "/",
     display: "standalone",
@@ -16,8 +16,8 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: "Menu", url: "/menu" },
-      { name: "My Card", url: "/account/card" },
-      { name: "Admin", url: "/admin" },
+      { name: "Offers", url: "/offers" },
+      { name: "My account", url: "/account" },
     ],
   };
 }

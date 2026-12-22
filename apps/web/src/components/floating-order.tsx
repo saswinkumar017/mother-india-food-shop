@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MessageCircle } from "lucide-react";
-import { isPlaceholderPhone } from "@/lib/contact";
+import { isPlaceholderPhone, whatsappDialDigits } from "@/lib/contact";
 
 /**
  * A quiet help link, not a second checkout. It stays off screens that already
- * have a primary action (menu cards, the account statement, admin tools) and
+ * have a primary action (menu cards, the account orders, admin tools) and
  * disappears while the footer is on screen so it never covers the address.
  */
 export function FloatingOrder({ whatsappNumber }: { whatsappNumber: string }) {
@@ -41,7 +41,8 @@ export function FloatingOrder({ whatsappNumber }: { whatsappNumber: string }) {
   // number is published in settings first (see lib/contact.ts).
   if (isPlaceholderPhone(whatsappNumber)) return null;
 
-  const digits = whatsappNumber.replace(/\D/g, "");
+  const digits = whatsappDialDigits(whatsappNumber);
+  if (digits.length < 11) return null;
   const href = `https://wa.me/${digits}?text=${encodeURIComponent("Hello Mother India Food Shop — I'd like to ask about an order.")}`;
   return (
     <Link href={href} target="_blank" rel="noreferrer" aria-label="Ask the shop about an order on WhatsApp" className="fixed bottom-5 right-5 z-40 hidden h-12 w-12 items-center justify-center gap-2 rounded-full bg-marigold text-sm font-semibold text-ink shadow-warm transition hover:-translate-y-0.5 sm:flex sm:h-auto sm:min-h-11 sm:w-auto sm:px-5 sm:py-3">

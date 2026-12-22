@@ -19,91 +19,90 @@ export const seedCategories: Category[] = [
 ];
 
 const image = (name: string) => `/images/${name}`;
-const regularPrice = (rupees: number) => Math.round(rupees * 0.9) * 100;
 
 export const seedProducts: Product[] = [
   {
     id: "ghee-mysore-pak", slug: "ghee-mysore-pak", name: "Ghee Mysore Pak", nameTa: "நெய் மைசூர் பாக்",
     description: "Soft, ghee-rich Mysore pak made fresh every morning.",
     descriptionTa: "தினமும் காலையில் புதிதாகச் செய்யப்படும் நெய் மைசூர் பாக்.",
-    categoryId: "cat-sweets", pricePaise: 11500, regularPricePaise: regularPrice(115),
+    categoryId: "cat-sweets", pricePaise: 11500,
     imageUrl: image("mysore-pak.jpg"), isAvailable: true, sortOrder: 1, tags: ["ghee", "sweet"], isFeatured: true,
   },
   {
     id: "diwali-laddu", slug: "diwali-laddu", name: "Festive Laddu", nameTa: "பண்டிகை லட்டு",
     description: "Hand-rolled laddu with roasted gram and cardamom.",
     descriptionTa: "வறுத்த கடலைமாவு மற்றும் ஏலக்காயுடன் கைகளால் உருட்டிய லட்டு.",
-    categoryId: "cat-sweets", pricePaise: 9000, regularPricePaise: regularPrice(90),
+    categoryId: "cat-sweets", pricePaise: 9000,
     imageUrl: image("laddu.jpg"), isAvailable: true, sortOrder: 2, tags: ["festive", "laddu"], isFeatured: true,
   },
   {
     id: "wheat-halwa", slug: "wheat-halwa", name: "Wheat Halwa", nameTa: "கோதுமை அல்வா",
     description: "Slow-cooked wheat halwa with cashews and ghee.",
     descriptionTa: "முந்திரி மற்றும் நெய்யுடன் மெதுவாகச் சமைத்த கோதுமை அல்வா.",
-    categoryId: "cat-halwa", pricePaise: 10000, regularPricePaise: regularPrice(100),
+    categoryId: "cat-halwa", pricePaise: 10000,
     imageUrl: image("halwa-wheat.jpg"), isAvailable: true, sortOrder: 3, tags: ["halwa", "ghee"], isFeatured: true,
   },
   {
     id: "carrot-halwa", slug: "carrot-halwa", name: "Carrot Halwa", nameTa: "கேரட் அல்வா",
     description: "Rich carrot halwa with milk, ghee, and nuts.",
     descriptionTa: "பால், நெய் மற்றும் முந்திரியுடன் செழுமையான கேரட் அல்வா.",
-    categoryId: "cat-halwa", pricePaise: 12500, regularPricePaise: regularPrice(125),
+    categoryId: "cat-halwa", pricePaise: 12500,
     imageUrl: image("halwa-carrot.jpg"), isAvailable: true, sortOrder: 4, tags: ["halwa", "milk"], isFeatured: false,
   },
   {
     id: "moong-dal-halwa", slug: "moong-dal-halwa", name: "Moong Dal Halwa", nameTa: "பாசிப்பயறு அல்வா",
     description: "Roasted lentils and ghee, cooked until deeply golden.",
     descriptionTa: "வறுத்த பாசிப்பயறு மற்றும் நெய்யுடன் பொன்னிறமாகச் சமைத்த அல்வா.",
-    categoryId: "cat-halwa", pricePaise: 14000, regularPricePaise: regularPrice(140),
+    categoryId: "cat-halwa", pricePaise: 14000,
     imageUrl: image("halwa-moong.jpg"), isAvailable: true, sortOrder: 5, tags: ["halwa", "lentil"], isFeatured: false,
   },
   {
     id: "badam-halwa", slug: "badam-halwa", name: "Badam Halwa", nameTa: "பாதாம் அல்வா",
     description: "Almond-rich halwa with raisins and a little ghee.",
     descriptionTa: "உலர்ந்த திராட்சை மற்றும் நெய்யுடன் பாதாம் நிறைந்த அல்வா.",
-    categoryId: "cat-halwa", pricePaise: 16000, regularPricePaise: regularPrice(160),
+    categoryId: "cat-halwa", pricePaise: 16000,
     imageUrl: image("halwa-badam.jpg"), isAvailable: true, sortOrder: 6, tags: ["halwa", "almond"], isFeatured: false,
   },
   {
     id: "cashew-pakkoda", slug: "cashew-pakkoda", name: "Cashew Pakkoda", nameTa: "முந்திரி பக்கோடா",
     description: "Crispy savoury clusters loaded with cashews.",
     descriptionTa: "முந்திரி நிறைந்த மொறுமொறுப்பான கார பக்கோடா.",
-    categoryId: "cat-savouries", pricePaise: 20000, regularPricePaise: regularPrice(200),
+    categoryId: "cat-savouries", pricePaise: 20000,
     imageUrl: image("pakoda.jpg"), isAvailable: true, sortOrder: 7, tags: ["savoury", "cashew"], isFeatured: true,
   },
   {
     id: "murukku", slug: "murukku", name: "Hand-twisted Murukku", nameTa: "கை முறுக்கு",
     description: "Rice and lentil flour twists, fried in small batches.",
     descriptionTa: "அரிசி மற்றும் பருப்பு மாவில் கையால் திருகி, சிறு தொகுதிகளில் பொரித்த முறுக்கு.",
-    categoryId: "cat-savouries", pricePaise: 11000, regularPricePaise: regularPrice(110),
+    categoryId: "cat-savouries", pricePaise: 11000,
     imageUrl: image("murukku.jpg"), isAvailable: true, sortOrder: 8, tags: ["savoury", "murukku"], isFeatured: false,
   },
   {
     id: "special-mixture", slug: "special-mixture", name: "Special Mixture", nameTa: "ஸ்பெஷல் மிக்சர்",
     description: "House mixture with peanuts, sev, and curry leaf.",
     descriptionTa: "கடலை, சேவ் மற்றும் கறிவேப்பிலை சேர்த்த வீட்டு மிக்சர்.",
-    categoryId: "cat-savouries", pricePaise: 8500, regularPricePaise: regularPrice(85),
+    categoryId: "cat-savouries", pricePaise: 8500,
     imageUrl: image("mixture.jpg"), isAvailable: true, sortOrder: 9, tags: ["savoury", "mixture"], isFeatured: false,
   },
   {
     id: "special-cookies", slug: "special-cookies", name: "Special Cookies", nameTa: "ஸ்பெஷல் குக்கீஸ்",
     description: "Buttery bakery cookies baked in small batches.",
     descriptionTa: "சிறு தொகுதிகளில் சுட்ட வெண்ணெய் குக்கீஸ்.",
-    categoryId: "cat-bakery", pricePaise: 10000, regularPricePaise: regularPrice(100),
-    imageUrl: image("cookies.jpg"), isAvailable: true, sortOrder: 10, tags: ["bakery", "cookie"], isFeatured: false,
+    categoryId: "cat-sweets", pricePaise: 10000,
+    imageUrl: image("butter-biscuits.jpg"), isAvailable: true, sortOrder: 10, tags: ["bakery", "cookie"], isFeatured: false,
   },
   {
     id: "sweet-bread", slug: "sweet-bread", name: "Sweet Bread", nameTa: "இனிப்பு பிரெட்",
     description: "Soft milk bread for breakfast and tea.",
     descriptionTa: "காலை உணவு மற்றும் தேநீருக்கு ஏற்ற மென்மையான இனிப்பு பிரெட்.",
-    categoryId: "cat-bakery", pricePaise: 4000, regularPricePaise: regularPrice(40),
+    categoryId: "cat-bakery", pricePaise: 4000,
     imageUrl: image("bread-loaf.jpg"), isAvailable: true, sortOrder: 11, tags: ["bread", "bakery"], isFeatured: false,
   },
   {
     id: "jalebi", slug: "jalebi", name: "Fresh Jalebi", nameTa: "ஜிலேபி",
     description: "Crisp, syrup-soaked jalebi made through the day.",
     descriptionTa: "நாள் முழுவதும் புதிதாகச் செய்யப்படும் மொறுமொறுப்பான ஜிலேபி.",
-    categoryId: "cat-sweets", pricePaise: 8000, regularPricePaise: regularPrice(80),
+    categoryId: "cat-sweets", pricePaise: 8000,
     imageUrl: image("hero-jalebi.jpg"), isAvailable: true, sortOrder: 12, tags: ["festive", "jalebi"], isFeatured: false,
   },
 ];
@@ -111,26 +110,11 @@ export const seedProducts: Product[] = [
 export const seedOffers: Offer[] = [
   {
     id: "festival-public", title: "Festival sweetness", titleTa: "பண்டிகை இனிப்பு",
-    description: "10% off our sweet counter through the festival season.", audience: "public",
+    description: "10% off our sweet counter through the festival season.",
     kind: "percent", percentBps: 1000, flatOffPaise: null,
     productIds: ["ghee-mysore-pak", "diwali-laddu", "jalebi"],
     startsAt: "2020-01-01T00:00:00+05:30", endsAt: "2099-12-31T23:59:59+05:30",
     isActive: true, bannerImageUrl: image("hero-festive-sweets.jpg"), sortOrder: 1,
-  },
-  {
-    id: "regular-halwa", title: "Regulars' halwa treat", titleTa: "அல்வா விசேஷம்",
-    description: "An extra 5% on the halwa family, just for regulars.", audience: "regular",
-    kind: "percent", percentBps: 500, flatOffPaise: null,
-    productIds: ["wheat-halwa", "carrot-halwa", "moong-dal-halwa", "badam-halwa"],
-    startsAt: "2020-01-01T00:00:00+05:30", endsAt: "2099-12-31T23:59:59+05:30",
-    isActive: true, bannerImageUrl: image("halwa-carrot.jpg"), sortOrder: 2,
-  },
-  {
-    id: "regular-mysore", title: "Mysore pak for members", titleTa: "மைசூர் பாக் சலுகை",
-    description: "Flat ₹15 off a 250 g pack of ghee Mysore pak.", audience: "regular",
-    kind: "flat", percentBps: null, flatOffPaise: 1500, productIds: ["ghee-mysore-pak"],
-    startsAt: "2020-01-01T00:00:00+05:30", endsAt: "2099-12-31T23:59:59+05:30",
-    isActive: true, bannerImageUrl: image("mysore-pak.jpg"), sortOrder: 3,
   },
 ];
 
@@ -141,9 +125,8 @@ export const seedShop: ShopSettings = {
   hours: "Daily, 8:00 AM – 9:00 PM",
   mapUrl: "https://maps.google.com/?q=Woraiyur+Tiruchirappalli+Mother+India+Food+Shop",
   appDownloadUrl: "/app",
-  whatsappNumber: "914310000000",
-  discountRateBps: 1000,
-  creditLimitPaise: 500000,
+  whatsappNumber: "8667834495",
+  upiId: "uvijayaragavan03@okaxis",
   defaultTheme: {
     primary: "#7e1d2d",
     accent: "#d99a1e",
@@ -165,13 +148,14 @@ export const seedCampaign: Campaign = {
   sections: [
     { type: "productCarousel", title: "From the counter", productIds: ["ghee-mysore-pak", "wheat-halwa", "murukku", "jalebi"] },
     { type: "offerGrid", title: "For everyone", offerIds: ["festival-public"] },
-    { type: "regularOffers", title: "Extra for regulars" },
-    { type: "textBlock", title: "The privilege card", body: "Regular customers settle monthly and get 10% off the full outstanding balance." },
     { type: "banner", title: "Get the app", imageUrl: image("shop-counter.jpg"), href: "/app" },
   ],
+  discountPercent: 0,
+  discountProductIds: [],
+  discountCategoryIds: [],
   version: 1,
   updatedAt: "2026-01-01T00:00:00Z",
 };
 
-// Customer accounts are never bundled: identity comes from Supabase and the
-// authoritative role/approval state comes from D1.
+// Customer accounts are never bundled: identity comes from Firebase and the
+// authoritative role/active state comes from D1.

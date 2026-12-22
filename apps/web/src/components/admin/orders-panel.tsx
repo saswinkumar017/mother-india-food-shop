@@ -59,7 +59,7 @@ export function OrdersPanel() {
             type="button"
             aria-pressed={filter === item.id}
             onClick={() => setFilter(item.id)}
-            className={`min-h-10 rounded-full px-4 text-xs font-semibold transition ${filter === item.id ? "bg-maroon text-cream" : "border border-line bg-card text-muted hover:text-ink"}`}
+            className={`min-h-11 rounded-full px-4 text-xs font-semibold transition ${filter === item.id ? "bg-maroon text-cream" : "border border-line bg-card text-muted hover:text-ink"}`}
           >
             {item.label} <span className={`ml-1 font-mono ${filter === item.id ? "text-marigold" : "text-muted/70"}`}>{count(item.id)}</span>
           </button>
@@ -79,8 +79,8 @@ export function OrdersPanel() {
               <p className="mt-3 text-sm text-muted">{order.items.map((item) => `${item.qty} × ${item.name}`).join(" · ")}</p>
               {order.note && <p className="mt-2 rounded-xl bg-sand p-3 text-sm">Note: {order.note}</p>}
               <div className="mt-4 flex flex-wrap gap-2">
-                {nextStatus[order.status] && <button type="button" onClick={() => move(order, nextStatus[order.status]!)} className="button-primary !min-h-10 !px-4 !text-xs">Mark {nextStatus[order.status]}</button>}
-                {(order.status === "placed" || order.status === "confirmed") && <button type="button" onClick={() => move(order, "cancelled")} className="button-secondary !min-h-10 !px-4 !text-xs">Cancel</button>}
+                {nextStatus[order.status] && <button type="button" onClick={() => move(order, nextStatus[order.status]!)} className="button-primary !min-h-11 !px-4 !text-xs">Mark {nextStatus[order.status]}</button>}
+                {(order.status === "placed" || order.status === "confirmed") && <button type="button" onClick={() => move(order, "cancelled")} className="button-secondary !min-h-11 !px-4 !text-xs">Cancel</button>}
               </div>
             </div>
           ))}

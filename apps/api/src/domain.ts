@@ -4,10 +4,13 @@
  * All monetary values are integer paise; all timestamps are integer ms.
  */
 
-export type Audience = "public" | "regular";
-export type LedgerType = "charge" | "settlement" | "adjustment";
-export type SettlementMode = "full" | "partial";
 export type OrderStatus = "placed" | "confirmed" | "ready" | "completed" | "cancelled" | "rejected";
+
+/**
+ * Three-state product availability. `isAvailable` remains on the wire for
+ * older clients; only `available` may be ordered.
+ */
+export type ProductAvailability = "available" | "sold_out" | "temporarily_unavailable";
 
 export interface Product {
   id: string;
@@ -18,9 +21,9 @@ export interface Product {
   descriptionTa: string;
   categoryId: string;
   pricePaise: number;
-  regularPricePaise: number | null;
   imageUrl: string;
   isAvailable: boolean;
+  availability: ProductAvailability;
   sortOrder: number;
   tags: string[];
   isFeatured: boolean;
@@ -31,7 +34,6 @@ export interface Offer {
   title: string;
   titleTa: string;
   description: string;
-  audience: Audience;
   kind: "percent" | "flat";
   percentBps: number | null;
   flatOffPaise: number | null;
@@ -43,75 +45,8 @@ export interface Offer {
   sortOrder: number;
 }
 
-export interface LedgerEntry {
-  id: string;
-  userId: string;
-  type: LedgerType;
-  orderId: string | null;
-  chargePaise: number;
-  discountPaise: number;
-  paidPaise: number;
-  balanceAfterPaise: number;
-  method: "cash" | "upi" | null;
-  note: string;
-  createdBy: string;
-  createdByDevice: string | null;
-  createdAt: number;
-  idempotencyKey?: string | null;
-}
-
-export interface StatementLine extends LedgerEntry {
-  runningBalancePaise: number;
-}
-
-export interface Viewer {
-  isRegular: boolean;
-}
-
-export interface SettlementResult {
-  discountPaise: number;
-  paidPaise: number;
-  balanceAfterPaise: number;
-}
-
-/** Settlement discount is always floored. Rate is basis points: 1000 = 10%. */
-export function settlementDiscount(balancePaise: number, rateBps: number): number {
-  if (balancePaise <= 0) return 0;
-  return Math.floor((balancePaise * rateBps) / 10000);
-}
-
 export function clampPaise(value: number): number {
   return Math.max(0, Math.round(value));
-}
-
-/**
- * Full settlement earns the configured discount; a partial payment never does.
- * The client never supplies a discount amount — only the mode and, for partial
- * payments, the amount actually handed over.
- */
-export function calculateSettlement(
-  balancePaise: number,
-  rateBps: number,
-  mode: SettlementMode,
-  paidPaise?: number,
-): SettlementResult {
-  if (balancePaise <= 0) throw new Error("balance_already_zero");
-  if (mode === "full") {
-    const discountPaise = settlementDiscount(balancePaise, rateBps);
-    return {
-      discountPaise,
-      paidPaise: balancePaise - discountPaise,
-      balanceAfterPaise: 0,
-    };
-  }
-  if (paidPaise === undefined || paidPaise <= 0 || paidPaise >= balancePaise) {
-    throw new Error("invalid_partial_amount");
-  }
-  return {
-    discountPaise: 0,
-    paidPaise,
-    balanceAfterPaise: balancePaise - paidPaise,
-  };
 }
 
 export function isActiveAt(offer: Offer, atMs: number): boolean {
@@ -119,20 +54,43 @@ export function isActiveAt(offer: Offer, atMs: number): boolean {
   return atMs >= offer.startsAt && atMs <= offer.endsAt;
 }
 
-export function eligibleOffers(offers: Offer[], viewer: Viewer, atMs: number): Offer[] {
-  return offers.filter((offer) => {
-    if (!isActiveAt(offer, atMs)) return false;
-    if (offer.audience === "regular" && !viewer.isRegular) return false;
-    return true;
-  });
+/**
+ * Shop calendar inputs in the admin clients are interpreted in the shop's
+ * timezone (Asia/Kolkata) and converted to UTC instants before they reach the
+ * API. All stored scheduling fields are epoch milliseconds, so comparisons in
+ * the Worker are timezone-independent and deterministic.
+ */
+export const SHOP_TIME_ZONE = "Asia/Kolkata";
+
+/** A published campaign's optional percentage discount on selected items. */
+export interface CampaignDiscount {
+  id: string;
+  discountPercent: number;
+  discountProductIds: string[];
+  discountCategoryIds: string[];
 }
 
-/** Regular price is a ceiling, never a surcharge. */
-export function productPrice(product: Product, viewer: Viewer): number {
-  if (viewer.isRegular && product.regularPricePaise !== null) {
-    return Math.min(product.pricePaise, product.regularPricePaise);
-  }
-  return product.pricePaise;
+/** Campaign windows are half-open [startsAt, endsAt) like a shop day. */
+export function isCampaignLiveAt(
+  campaign: { startsAt: number; endsAt: number },
+  atMs: number,
+): boolean {
+  return atMs >= campaign.startsAt && atMs < campaign.endsAt;
+}
+
+/** Empty product and category scopes mean the whole menu is eligible. */
+export function campaignDiscountApplies(product: Product, discount: CampaignDiscount): boolean {
+  if (!Number.isFinite(discount.discountPercent) || discount.discountPercent <= 0) return false;
+  const productIds = discount.discountProductIds ?? [];
+  const categoryIds = discount.discountCategoryIds ?? [];
+  if (productIds.length === 0 && categoryIds.length === 0) return true;
+  return productIds.includes(product.id) || categoryIds.includes(product.categoryId);
+}
+
+/** Integer-paise percentage off with the same floor rule as public offers. */
+export function campaignDiscountedPrice(pricePaise: number, discountPercent: number): number {
+  const percent = Math.min(100, Math.max(0, Math.trunc(discountPercent)));
+  return clampPaise(pricePaise - Math.floor((pricePaise * percent) / 100));
 }
 
 export function discountedPrice(pricePaise: number, offer: Offer): number {
@@ -145,72 +103,49 @@ export function discountedPrice(pricePaise: number, offer: Offer): number {
   return clampPaise(next);
 }
 
+export interface BestPriceResult {
+  pricePaise: number;
+  offerId: string | null;
+  campaignId: string | null;
+}
+
 /**
- * One offer wins — the one producing the lowest line price. Offers never
- * stack and a member-only offer is never applied for a guest.
+ * One discount wins — the one producing the lowest line price. Offers and a
+ * live campaign discount never stack; every customer sees the same price.
+ * Ties keep the existing offer first, then the campaign, so the result is
+ * deterministic regardless of map iteration order.
  */
 export function bestPrice(
   product: Product,
   offers: Offer[],
-  viewer: Viewer,
   atMs: number = Date.now(),
-): { pricePaise: number; offerId: string | null } {
-  const base = productPrice(product, viewer);
-  const scoped = eligibleOffers(offers, viewer, atMs).filter(
-    (offer) => offer.productIds.length === 0 || offer.productIds.includes(product.id),
+  campaign: CampaignDiscount | null = null,
+): BestPriceResult {
+  const base = product.pricePaise;
+  const scoped = offers.filter(
+    (offer) =>
+      isActiveAt(offer, atMs) && (offer.productIds.length === 0 || offer.productIds.includes(product.id)),
   );
   let pricePaise = base;
   let offerId: string | null = null;
+  let campaignId: string | null = null;
   for (const offer of scoped) {
     const candidate = discountedPrice(base, offer);
     if (candidate < pricePaise) {
       pricePaise = candidate;
       offerId = offer.id;
+      campaignId = null;
     }
   }
-  return { pricePaise, offerId };
-}
-
-/** Balance is always derived from append-only rows, never from a mutated number. */
-export function deriveBalance(entries: LedgerEntry[]): number {
-  return entries.reduce(
-    (sum, entry) => sum + entry.chargePaise - entry.discountPaise - entry.paidPaise,
-    0,
-  );
-}
-
-export function statement(entries: LedgerEntry[]): StatementLine[] {
-  const ordered = [...entries].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
-  let running = 0;
-  return ordered.map((entry) => {
-    running += entry.chargePaise - entry.discountPaise - entry.paidPaise;
-    return { ...entry, runningBalancePaise: running };
-  });
-}
-
-/**
- * Oldest charge not yet covered by payments/discounts (FIFO), or null when the
- * account is clear. Used for the customer's aging display; partial settlement
- * keeps this date.
- */
-export function oldestUnpaidAt(entries: LedgerEntry[]): number | null {
-  if (deriveBalance(entries) <= 0) return null;
-  let credits = entries.reduce(
-    (sum, entry) => sum + entry.discountPaise + entry.paidPaise,
-    0,
-  );
-  // Manual adjustment charges also create an aging tab.
-  const charges = entries
-    .filter((entry) => entry.chargePaise > 0)
-    .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
-  for (const charge of charges) {
-    if (credits >= charge.chargePaise) {
-      credits -= charge.chargePaise;
-      continue;
+  if (campaign && campaignDiscountApplies(product, campaign)) {
+    const candidate = campaignDiscountedPrice(base, campaign.discountPercent);
+    if (candidate < pricePaise) {
+      pricePaise = candidate;
+      offerId = null;
+      campaignId = campaign.id;
     }
-    return charge.createdAt;
   }
-  return charges[0]?.createdAt ?? null;
+  return { pricePaise, offerId, campaignId };
 }
 
 export const allowedTransitions: Record<OrderStatus, OrderStatus[]> = {

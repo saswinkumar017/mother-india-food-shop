@@ -1,10 +1,19 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
-import type { Session as SupabaseSession } from "@supabase/supabase-js";
-import { getSupabase } from "@/lib/supabase";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import {
+  GoogleAuthProvider,
+  createUserWithEmailAndPassword,
+  onIdTokenChanged,
+  sendEmailVerification,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut as firebaseSignOut,
+  updateProfile,
+  type User,
+} from "firebase/auth";
+import { getFirebaseAuth } from "@/lib/firebase";
 import { API_BASE_URL } from "@/lib/api-config";
-import { accountRedirectUrl, clearAuthFragment } from "@/lib/auth-url";
 
 export type SessionRole = "guest" | "regular" | "admin";
 
@@ -13,7 +22,7 @@ interface AuthState {
   name: string;
   uid: string;
   token: string | null;
-  isSupabase: boolean;
+  isFirebase: boolean;
   /** False until the stored session has been read, so the header never flashes "Sign in". */
   ready: boolean;
   /** False until `/me` confirms the role, so admin pages do not flash the access gate. */
@@ -33,7 +42,7 @@ const SessionContext = createContext<SessionValue | null>(null);
 const listeners = new Set<() => void>();
 
 function signedOutState(): AuthState {
-  return { role: "guest", name: "Guest", uid: "guest", token: null, isSupabase: false, ready: true, roleReady: true };
+  return { role: "guest", name: "Guest", uid: "guest", token: null, isFirebase: false, ready: true, roleReady: true };
 }
 
 const RESOLVING_STATE: AuthState = { ...signedOutState(), ready: false };
@@ -82,52 +91,53 @@ function roleFrom(value: unknown): SessionRole {
   return value === "admin" || value === "regular" ? value : "guest";
 }
 
-/** A fresh token is obtained for every request; sessions may refresh at any time. */
-async function getIdToken(): Promise<string | null> {
-  const supabase = getSupabase();
-  if (!supabase) return null;
+/** A fresh token is obtained for every request; `forceRefresh` mints a new one. */
+async function getIdToken(forceRefresh = false): Promise<string | null> {
+  const user = getFirebaseAuth()?.currentUser;
+  if (!user) return null;
   try {
-    const { data } = await supabase.auth.getSession();
-    return data.session?.access_token ?? null;
+    return forceRefresh ? await user.getIdToken(true) : await user.getIdToken();
   } catch {
     return null;
   }
 }
 
 /** Role and display name come from the server, never from provider claims. */
-async function applySupabaseSession(session: SupabaseSession | null) {
+async function applyFirebaseUser(user: User | null) {
   const version = ++authVersion;
-  if (!session) {
-    publish(signedOutState());
-    return;
-  }
-
-  const token = session.access_token;
-  const user = session.user;
   if (!user) {
     publish(signedOutState());
     return;
   }
-  // The implicit OAuth callback carries the session in the URL fragment; once
-  // Supabase has restored the session, remove the tokens from browser history.
-  clearAuthFragment();
-  const metadata = user.user_metadata ?? {};
-  const fallbackName = typeof metadata.name === "string" && metadata.name
-    ? metadata.name
-    : user.email?.split("@")[0] ?? "Customer";
 
-  // Publish the authenticated identity as soon as the stored session is known.
+  let token: string | null = null;
+  try {
+    token = await user.getIdToken();
+  } catch {
+    token = null;
+  }
+  if (version !== authVersion) return;
+  const fallbackName = user.displayName || user.email?.split("@")[0] || "Customer";
+
+  // Publish the authenticated identity as soon as Firebase has a user.
   // The authoritative role arrives from /me, but no signed-in visitor should
   // ever see a "Sign in" control while that request is in flight.
   publish({
     role: "regular",
     name: fallbackName,
-    uid: user.id,
+    uid: user.uid,
     token,
-    isSupabase: true,
+    isFirebase: true,
     ready: true,
     roleReady: false,
   });
+
+  if (!token) {
+    // Keep the signed-in identity and stop waiting when offline; the API will
+    // still reject unauthenticated requests until a token can be refreshed.
+    if (version === authVersion) publish({ ...current, roleReady: true });
+    return;
+  }
 
   try {
     const response = await fetch(`${API_BASE_URL}/api/v1/me`, {
@@ -146,9 +156,9 @@ async function applySupabaseSession(session: SupabaseSession | null) {
       };
       const role = roleFrom(data.session?.role);
       const name = data.customer?.name || data.session?.name || fallbackName;
-      const uid = data.session?.uid || user.id;
+      const uid = data.session?.uid || user.uid;
       if (version !== authVersion) return;
-      publish({ role, name, uid, token, isSupabase: true, ready: true, roleReady: true });
+      publish({ role, name, uid, token, isFirebase: true, ready: true, roleReady: true });
     } else {
       // Keep the provisional customer identity but stop waiting on the gate.
       if (version === authVersion) publish({ ...current, roleReady: true });
@@ -161,16 +171,15 @@ async function applySupabaseSession(session: SupabaseSession | null) {
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const suppressingSignUp = useRef(false);
 
   useEffect(() => {
-    const supabase = getSupabase();
-    if (!supabase) {
+    const auth = getFirebaseAuth();
+    if (!auth) {
       publish(signedOutState());
       return;
     }
     let active = true;
-    let bootstrapped = false;
-    let authEventSeen = false;
 
     // Never leave the header in limbo if storage or the role lookup stalls.
     const settle = window.setTimeout(() => {
@@ -179,70 +188,64 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       else if (!current.roleReady) publish({ ...current, roleReady: true });
     }, 4000);
 
-    // The OAuth code exchange can finish before onAuthStateChange subscribes,
-    // so seed from the stored session as well. Without this, the first render
-    // after a Google redirect shows the signed-out header until a reload.
-    supabase.auth.getSession()
-      .then(({ data }) => {
-        if (!active) return;
-        bootstrapped = true;
-        // A real auth event that arrived while storage was being read is newer.
-        if (authEventSeen) return;
-        return applySupabaseSession(data.session);
-      })
-      .catch(() => {
-        if (active) publish(signedOutState());
-      })
-      .finally(() => window.clearTimeout(settle));
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (!active) return;
-      // The seeded getSession() above is authoritative for the first paint.
-      if (event === "INITIAL_SESSION" && !bootstrapped) return;
-      authEventSeen = true;
-      void applySupabaseSession(session);
+    // onIdTokenChanged fires once Firebase restores a persisted session, and
+    // again on sign-in, sign-out, user updates and token refresh. Events fired
+    // while signUp is still setting the display name are skipped so the first
+    // /me request sees the finished profile.
+    const unsubscribe = onIdTokenChanged(auth, (user) => {
+      if (!active || suppressingSignUp.current) return;
+      window.clearTimeout(settle);
+      void applyFirebaseUser(user);
     });
+
     return () => {
       active = false;
       window.clearTimeout(settle);
-      subscription.unsubscribe();
+      unsubscribe();
     };
   }, []);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    const supabase = getSupabase();
-    if (!supabase) throw new Error("email_password_not_configured");
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw error;
+    const auth = getFirebaseAuth();
+    if (!auth) throw new Error("email_password_not_configured");
+    await signInWithEmailAndPassword(auth, email, password);
   }, []);
 
   const signInWithGoogle = useCallback(async () => {
-    const supabase = getSupabase();
-    if (!supabase) throw new Error("google_signin_not_configured");
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: accountRedirectUrl(window.location.origin) },
-    });
-    if (error) throw error;
+    const auth = getFirebaseAuth();
+    if (!auth) throw new Error("google_signin_not_configured");
+    await signInWithPopup(auth, new GoogleAuthProvider());
   }, []);
 
   const signUp = useCallback(async (email: string, password: string, name: string) => {
-    const supabase = getSupabase();
-    if (!supabase) throw new Error("email_password_not_configured");
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: name ? { name } : undefined },
-    });
-    if (error) throw error;
+    const auth = getFirebaseAuth();
+    if (!auth) throw new Error("email_password_not_configured");
+    suppressingSignUp.current = true;
+    try {
+      const { user } = await createUserWithEmailAndPassword(auth, email, password);
+      const displayName = name.trim();
+      if (displayName) await updateProfile(user, { displayName });
+      // Email verification is best-effort: Firebase keeps the account signed
+      // in immediately, so a mail error must not strand the new customer.
+      await sendEmailVerification(user).catch(() => undefined);
+      // Refresh the ID token so its name claim is present when the Worker
+      // provisions the customer record on the first /me request.
+      await user.getIdToken(true).catch(() => undefined);
+      await applyFirebaseUser(user);
+    } finally {
+      suppressingSignUp.current = false;
+    }
   }, []);
 
   const signOutUser = useCallback(async () => {
-    const supabase = getSupabase();
-    if (supabase) await supabase.auth.signOut();
-    authVersion += 1;
-    wipeLocalData();
-    publish(signedOutState());
+    const auth = getFirebaseAuth();
+    try {
+      if (auth) await firebaseSignOut(auth);
+    } finally {
+      authVersion += 1;
+      wipeLocalData();
+      publish(signedOutState());
+    }
   }, []);
 
   const logout = useCallback(() => {
@@ -263,7 +266,17 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     if (token) {
       headers.set("Authorization", `Bearer ${token}`);
     }
-    return fetch(`${API_BASE_URL}/api/v1${path}`, { ...init, headers, cache: "no-store" });
+    const url = `${API_BASE_URL}/api/v1${path}`;
+    const response = await fetch(url, { ...init, headers, cache: "no-store" });
+    if (response.status !== 401) return response;
+
+    // The Worker rejected the token (revocation, clock skew or an early
+    // expiry). Force one refresh and replay the same idempotent request.
+    const refreshed = await getIdToken(true);
+    if (!refreshed) return response;
+    const retryHeaders = new Headers(headers);
+    retryHeaders.set("Authorization", `Bearer ${refreshed}`);
+    return fetch(url, { ...init, headers: retryHeaders, cache: "no-store" });
   }, []);
 
   const value = useMemo(() => ({

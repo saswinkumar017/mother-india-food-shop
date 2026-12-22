@@ -12,13 +12,13 @@ import type { Category, Product } from "@/lib/types";
 function ProductCard({ product, price, onAdded }: { product: Product; price: number; onAdded: (id: string) => void }) {
   return (
     <article className="surface-card tilt-card flex h-full flex-col overflow-hidden shadow-warm">
-      <Link href={`/menu/${product.slug}`} className="relative block aspect-[4/3] shrink-0">
+      <Link href={`/menu/${product.slug}`} className="relative block aspect-square shrink-0 overflow-hidden">
         <Image src={product.imageUrl} alt={product.name} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
         {product.isFeatured && <span className="absolute left-4 top-4 rounded-full bg-marigold px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-ink">Featured</span>}
       </Link>
       <div className="flex flex-1 flex-col p-5">
         <p className="font-tamil line-clamp-1 min-h-4 text-xs leading-relaxed text-brand">{product.nameTa}</p>
-        <Link href={`/menu/${product.slug}`} className="font-display mt-1 line-clamp-2 block text-2xl leading-tight text-ink">{product.name}</Link>
+        <Link href={`/menu/${product.slug}`} className="font-display mt-1 line-clamp-2 min-h-11 block text-2xl leading-tight text-ink">{product.name}</Link>
         <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted">{product.description}</p>
         <div className="mt-auto flex items-end justify-between gap-3 pt-5">
           <div>
@@ -37,9 +37,9 @@ function ProductCard({ product, price, onAdded }: { product: Product; price: num
 function CategoryChips({ categories, category, onSelect, className = "" }: { categories: Category[]; category: string; onSelect: (id: string) => void; className?: string }) {
   return (
     <div className={`flex gap-2 ${className}`}>
-      <button type="button" onClick={() => onSelect("all")} className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition ${category === "all" ? "bg-maroon text-cream" : "bg-sand text-ink hover:bg-sand/70"}`}>All</button>
+      <button type="button" onClick={() => onSelect("all")} className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 py-2 text-xs font-semibold transition ${category === "all" ? "bg-maroon text-cream" : "bg-sand text-ink hover:bg-sand/70"}`}>All</button>
       {categories.map((item) => (
-        <button key={item.id} type="button" onClick={() => onSelect(item.id)} className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition ${category === item.id ? "bg-maroon text-cream" : "bg-sand text-ink hover:bg-sand/70"}`}>
+        <button key={item.id} type="button" onClick={() => onSelect(item.id)} className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 py-2 text-xs font-semibold transition ${category === item.id ? "bg-maroon text-cream" : "bg-sand text-ink hover:bg-sand/70"}`}>
           {item.name}
         </button>
       ))}
@@ -61,7 +61,7 @@ export function MenuBrowser({ initialCategories, initialProducts, initialCategor
     return () => window.clearTimeout(timer);
   }, [added]);
 
-  // Live prices (offers/member pricing) are an enhancement over the
+  // Live offer prices are an enhancement over the
   // server-rendered catalogue: if the fetch fails we still show every
   // product at its catalogue price, with a retry — never a blank menu.
   const fetchPrices = useCallback(async () => {
@@ -128,7 +128,7 @@ export function MenuBrowser({ initialCategories, initialProducts, initialCategor
         <div role="status" className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-[1.5rem] border border-line bg-card px-6 py-5">
           <p className="max-w-xl text-sm leading-relaxed text-muted">
             Live counter prices couldn&apos;t be loaded just now — you&apos;re seeing the shop&apos;s
-            catalogue prices below. Member/offer prices apply in your basket once prices reload.
+            catalogue prices below. Offer prices apply in your basket once prices reload.
           </p>
           <button type="button" onClick={loadPrices} className="button-primary min-h-11 shrink-0">Try again</button>
         </div>

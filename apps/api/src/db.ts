@@ -1,24 +1,39 @@
-import type {
-  Audience,
-  LedgerEntry,
-  Offer,
-  OrderStatus,
-  Product,
-} from "./domain";
+import type { Offer, OrderStatus, Product } from "./domain";
 
 export interface Env {
   DB: D1Database;
-  /** Supabase Auth configuration. Missing values deny JWT authentication. */
-  SUPABASE_URL?: string;
-  SUPABASE_JWKS_URL?: string;
-  SUPABASE_ISSUER?: string;
-  SUPABASE_AUDIENCE?: string;
+  /**
+   * Firebase Auth configuration. The project id derives the ID-token issuer
+   * (https://securetoken.google.com/<project>) and audience. FIREBASE_JWKS_URL
+   * optionally overrides Google's Secure Token signing-key endpoint. Missing
+   * FIREBASE_PROJECT_ID denies JWT authentication.
+   */
+  FIREBASE_PROJECT_ID?: string;
+  FIREBASE_JWKS_URL?: string;
   /**
    * Dev-only test identity header. Requires BOTH this flag and DEPLOY_ENV=local.
    * Neither variable is set in wrangler.jsonc, so deployments deny it.
    */
   ALLOW_DEV_AUTH?: string;
   DEPLOY_ENV?: string;
+  /**
+   * FCM HTTP v1 service account. Prefer FIREBASE_SERVICE_ACCOUNT_JSON, or set
+   * FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY. Missing values leave
+   * notifications stored in-app and record push delivery as failed/not
+   * configured; they never lose a send.
+   */
+  FIREBASE_CLIENT_EMAIL?: string;
+  FIREBASE_PRIVATE_KEY?: string;
+  FIREBASE_SERVICE_ACCOUNT_JSON?: string;
+  /**
+   * Latest published Android release, served publicly by GET /api/v1/app/version
+   * so installed apps can check for updates. Bump these alongside
+   * `version:` in apps/mobile/pubspec.yaml before tagging a release.
+   */
+  LATEST_APP_VERSION_NAME?: string;
+  LATEST_APP_VERSION_CODE?: string;
+  LATEST_APP_APK_URL?: string;
+  LATEST_APP_RELEASE_URL?: string;
 }
 
 export interface ShopSettings {
@@ -29,8 +44,7 @@ export interface ShopSettings {
   mapUrl: string;
   appDownloadUrl: string;
   whatsappNumber: string;
-  discountRateBps: number;
-  creditLimitPaise: number;
+  upiId: string;
   defaultTheme: { primary: string; accent: string; surface: string; onSurface: string };
 }
 
@@ -50,8 +64,6 @@ export interface CustomerRow {
   role: "regular" | "admin";
   isActive: boolean;
   mustChangePassword: boolean;
-  balancePaise: number;
-  oldestUnpaidAt: number | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -68,6 +80,9 @@ export interface CampaignRow {
   theme: unknown;
   hero: unknown;
   sections: unknown[];
+  discountPercent: number;
+  discountProductIds: string[];
+  discountCategoryIds: string[];
   version: number;
   updatedAt: number;
 }
@@ -81,7 +96,6 @@ export interface OrderRow {
   status: OrderStatus;
   pickupAt: number;
   note: string;
-  ledgerEntryId: string | null;
   idempotencyKey: string;
   createdAt: number;
   updatedAt: number;
@@ -163,26 +177,17 @@ function flag(row: Row, key: string): boolean {
   return Number(row[key] ?? 0) === 1;
 }
 
-function ledgerFromRow(row: Row): LedgerEntry {
-  return {
-    id: text(row, "id"),
-    userId: text(row, "user_id"),
-    type: row.type as LedgerEntry["type"],
-    orderId: maybeText(row, "order_id"),
-    chargePaise: integer(row, "charge_paise"),
-    discountPaise: integer(row, "discount_paise"),
-    paidPaise: integer(row, "paid_paise"),
-    balanceAfterPaise: integer(row, "balance_after_paise"),
-    method: (maybeText(row, "method") as LedgerEntry["method"]) ?? null,
-    note: text(row, "note"),
-    createdBy: text(row, "created_by"),
-    createdByDevice: maybeText(row, "created_by_device"),
-    createdAt: integer(row, "created_at"),
-    idempotencyKey: maybeText(row, "idempotency_key"),
-  };
-}
-
 function productFromRow(row: Row): Product {
+  // Older databases may not have the availability column yet; fall back to
+  // the compatibility boolean so a missing migration never marks everything
+  // as orderable.
+  const rawAvailability = text(row, "availability");
+  const availability: Product["availability"] =
+    rawAvailability === "sold_out" || rawAvailability === "temporarily_unavailable" || rawAvailability === "available"
+      ? rawAvailability
+      : flag(row, "is_available")
+        ? "available"
+        : "sold_out";
   return {
     id: text(row, "id"),
     slug: text(row, "slug"),
@@ -192,9 +197,9 @@ function productFromRow(row: Row): Product {
     descriptionTa: text(row, "description_ta"),
     categoryId: text(row, "category_id"),
     pricePaise: integer(row, "price_paise"),
-    regularPricePaise: maybeInteger(row, "regular_price_paise"),
     imageUrl: text(row, "image_url"),
-    isAvailable: flag(row, "is_available"),
+    isAvailable: availability === "available",
+    availability,
     sortOrder: integer(row, "sort_order"),
     tags: parseJson<string[]>(row.tags, []),
     isFeatured: flag(row, "is_featured"),
@@ -218,7 +223,6 @@ function offerFromRow(row: Row): Offer {
     title: text(row, "title"),
     titleTa: text(row, "title_ta"),
     description: text(row, "description"),
-    audience: row.audience as Audience,
     kind: row.kind as Offer["kind"],
     percentBps: maybeInteger(row, "percent_bps"),
     flatOffPaise: maybeInteger(row, "flat_off_paise"),
@@ -244,6 +248,10 @@ function campaignFromRow(row: Row): CampaignRow {
     theme: parseJson(row.theme, {}),
     hero: parseJson(row.hero, {}),
     sections: parseJson<unknown[]>(row.sections, []),
+    // Older databases (before migration 0011) still load safely as no discount.
+    discountPercent: integer(row, "discount_percent"),
+    discountProductIds: parseJson<string[]>(row.discount_product_ids, []),
+    discountCategoryIds: parseJson<string[]>(row.discount_category_ids, []),
     version: integer(row, "version"),
     updatedAt: integer(row, "updated_at"),
   };
@@ -257,8 +265,6 @@ function customerFromRow(row: Row): CustomerRow {
     role: row.role === "admin" ? "admin" : "regular",
     isActive: flag(row, "is_active"),
     mustChangePassword: flag(row, "must_change_password"),
-    balancePaise: integer(row, "balance_paise"),
-    oldestUnpaidAt: maybeInteger(row, "oldest_unpaid_at"),
     createdAt: integer(row, "created_at"),
     updatedAt: integer(row, "updated_at"),
   };
@@ -274,7 +280,6 @@ function orderFromRow(row: Row): OrderRow {
     status: row.status as OrderStatus,
     pickupAt: integer(row, "pickup_at"),
     note: text(row, "note"),
-    ledgerEntryId: maybeText(row, "ledger_entry_id"),
     idempotencyKey: text(row, "idempotency_key"),
     createdAt: integer(row, "created_at"),
     updatedAt: integer(row, "updated_at"),
@@ -288,9 +293,6 @@ export function customerToJson(customer: CustomerRow) {
     phone: customer.phone,
     role: customer.role,
     isActive: customer.isActive,
-    balancePaise: customer.balancePaise,
-    hasBalance: customer.balancePaise > 0,
-    oldestUnpaidAt: iso(customer.oldestUnpaidAt),
     mustChangePassword: customer.mustChangePassword,
     createdAt: iso(customer.createdAt),
     updatedAt: iso(customer.updatedAt),
@@ -299,10 +301,6 @@ export function customerToJson(customer: CustomerRow) {
 
 export function offerToJson(offer: Offer) {
   return { ...offer, startsAt: iso(offer.startsAt), endsAt: iso(offer.endsAt) };
-}
-
-export function ledgerToJson(entry: LedgerEntry) {
-  return { ...entry, createdAt: iso(entry.createdAt) };
 }
 
 export function campaignToJson(campaign: CampaignRow) {
@@ -333,29 +331,6 @@ export async function getCustomer(db: D1Database, uid: string): Promise<Customer
 export async function listCustomers(db: D1Database): Promise<CustomerRow[]> {
   const result = await db.prepare("SELECT * FROM customers ORDER BY created_at DESC, uid").all<Row>();
   return result.results.map(customerFromRow);
-}
-
-export async function balanceOf(db: D1Database, uid: string): Promise<number> {
-  const row = await db
-    .prepare(
-      "SELECT COALESCE(SUM(charge_paise - discount_paise - paid_paise), 0) AS balance FROM ledger WHERE user_id = ?",
-    )
-    .bind(uid)
-    .first<Row>();
-  return Number(row?.balance ?? 0);
-}
-
-export async function ledgerFor(db: D1Database, uid: string): Promise<LedgerEntry[]> {
-  const result = await db
-    .prepare("SELECT * FROM ledger WHERE user_id = ? ORDER BY created_at, id")
-    .bind(uid)
-    .all<Row>();
-  return result.results.map(ledgerFromRow);
-}
-
-export async function listLedger(db: D1Database): Promise<LedgerEntry[]> {
-  const result = await db.prepare("SELECT * FROM ledger ORDER BY created_at DESC, id DESC LIMIT 500").all<Row>();
-  return result.results.map(ledgerFromRow);
 }
 
 export async function listProducts(db: D1Database): Promise<Product[]> {

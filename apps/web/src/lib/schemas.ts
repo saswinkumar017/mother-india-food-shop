@@ -11,21 +11,6 @@ export const statusSchema = z.object({
   status: z.enum(["placed", "confirmed", "ready", "completed", "cancelled", "rejected"]),
 });
 
-export const settlementSchema = z.object({
-  userId: z.string().min(1),
-  mode: z.enum(["full", "partial"]),
-  paidPaise: z.number().int().positive().optional(),
-  method: z.enum(["cash", "upi"]),
-  note: z.string().max(300).default(""),
-});
-
-export const adjustmentSchema = z.object({
-  userId: z.string().min(1),
-  chargePaise: z.number().int().nonnegative().default(0),
-  creditPaise: z.number().int().nonnegative().default(0),
-  note: z.string().min(1).max(300),
-});
-
 export const productSchema = z.object({
   id: z.string().min(1),
   slug: z.string().min(1),
@@ -35,9 +20,9 @@ export const productSchema = z.object({
   descriptionTa: z.string().default(""),
   categoryId: z.string().min(1),
   pricePaise: z.number().int().nonnegative(),
-  regularPricePaise: z.number().int().nonnegative().nullable().default(null),
   imageUrl: z.string().min(1),
   isAvailable: z.boolean().default(true),
+  availability: z.enum(["available", "sold_out", "temporarily_unavailable"]).optional(),
   sortOrder: z.number().int().default(0),
   tags: z.array(z.string()).default([]),
   isFeatured: z.boolean().default(false),
@@ -48,7 +33,6 @@ export const offerSchema = z.object({
   title: z.string().min(1),
   titleTa: z.string().default(""),
   description: z.string().default(""),
-  audience: z.enum(["public", "regular"]),
   kind: z.enum(["percent", "flat"]),
   percentBps: z.number().int().min(0).max(10000).nullable().default(null),
   flatOffPaise: z.number().int().nonnegative().nullable().default(null),
@@ -88,6 +72,6 @@ export const campaignSchema = z.object({
 export const settingsSchema = z.object({
   name: z.string().min(1), phone: z.string().min(1), address: z.string().min(1), hours: z.string().min(1),
   mapUrl: z.string().default(""), appDownloadUrl: z.string().default(""), whatsappNumber: z.string().min(1),
-  discountRateBps: z.number().int().min(0).max(10000), creditLimitPaise: z.number().int().nonnegative(),
+  upiId: z.string().optional().default(""),
   defaultTheme: z.object({ primary: z.string(), accent: z.string(), surface: z.string(), onSurface: z.string() }),
 });

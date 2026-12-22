@@ -1,5 +1,7 @@
 # Mother India Food Shop — Phase 1 Plan
 
+> **Superseded product rules (19 Dec 2026):** The customer privilege card, credit balance/ledger/statements, settlements, adjustments, member pricing, regular-only offers, account approval queues and regular-only campaign sections have been **removed** from the product (API, web, Android and migration `0005_remove_privileges.sql`). Every signed-in customer now has identical access: one menu price, all active offers/campaigns, preorders paid at the counter, order history and the notification center. New sign-ups are active immediately; admins can deactivate/reactivate accounts. References to those removed features below are historical Phase 1 design only.
+
 **Status:** draft v3 · 27 Nov 2026
 **Scope:** installable PWA (public + customer + admin) · Flutter Android (customer + admin) · shared Firebase
 **Hard constraint:** Firebase **Spark (free)** plan

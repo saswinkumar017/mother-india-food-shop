@@ -1,6 +1,0 @@
-/* Paint the privilege card in the shop's palette; spacing comes from Tailwind. */
-.mi-account-card {
-  background: linear-gradient(155deg, var(--maroon), #2a1113 62%, var(--brand));
-  color: var(--cream);
-  border-radius: 1.75rem;
-}

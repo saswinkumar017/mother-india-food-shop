@@ -7,7 +7,7 @@ const exploreLinks = [
   ["/menu", "Today's menu"],
   ["/offers", "Offers"],
   ["/visit", "Visit the shop"],
-  ["/account/card", "Privilege card"],
+  ["/account", "My account"],
   ["/app", "Get the app"],
 ] as const;
 

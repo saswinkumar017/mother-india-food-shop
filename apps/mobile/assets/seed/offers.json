@@ -1,60 +1,60 @@
 {
-    "offers":  [
-                   {
-                       "id":  "o-festival-public",
-                       "title":  "Festival sweetness",
-                       "titleTa":  "à®ªà®£à¯à®à®¿à®à¯ à®à®©à®¿à®ªà¯à®ªà¯",
-                       "description":  "10% off our sweet counter through the festival season.",
-                       "audience":  "public",
-                       "kind":  "percent",
-                       "percentBps":  1000,
-                       "flatOffPaise":  null,
-                       "productIds":  [
-                                          "ghee-mysore-pak",
-                                          "diwali-laddu",
-                                          "mini-jangiri",
-                                          "regular-laddu",
-                                          "moti-laddu",
-                                          "mini-chandrakala",
-                                          "jalebi",
-                                          "special-cookies",
-                                          "rose-milk",
-                                          "pista-milk",
-                                          "vanilla-milk",
-                                          "chocolate-milk",
-                                          "badam-milk"
-                                      ],
-                       "startsAt":  "2024-01-01T00:00:00.000Z",
-                       "endsAt":  "2100-01-01T00:00:00.000Z",
-                       "isActive":  true,
-                       "bannerImageUrl":  "/images/hero-festive-sweets.jpg",
-                       "sortOrder":  1
-                   },
-                   {
-                       "id":  "o-bakery-morning",
-                       "title":  "Bakery morning",
-                       "titleTa":  "à®ªà¯à®à¯à®à®°à®¿ à®à®¾à®²à¯ à®à®²à¯à®à¯",
-                       "description":  "Rs 10 off every rusk and bread loaf before noon.",
-                       "audience":  "public",
-                       "kind":  "flat",
-                       "percentBps":  null,
-                       "flatOffPaise":  1000,
-                       "productIds":  [
-                                          "sweet-bread-320",
-                                          "wheat-bread-320",
-                                          "salt-bread-320",
-                                          "butter-rusk",
-                                          "wheat-rusk",
-                                          "bread-crumbs",
-                                          "biryani-bread-rusk"
-                                      ],
-                       "startsAt":  "2024-01-01T00:00:00.000Z",
-                       "endsAt":  "2100-01-01T00:00:00.000Z",
-                       "isActive":  true,
-                       "bannerImageUrl":  "/images/rusk.jpg",
-                       "sortOrder":  2
-                   }
-               ],
-    "memberOfferCount":  3,
-    "audience":  "public"
+  "offers": [
+    {
+      "id": "o-festival-public",
+      "title": "Festival sweetness",
+      "titleTa": "பண்டிகை இனிப்பு",
+      "description": "10% off our sweet counter through the festival season.",
+      "audience": "public",
+      "kind": "percent",
+      "percentBps": 1000,
+      "flatOffPaise": null,
+      "productIds": [
+        "ghee-mysore-pak",
+        "diwali-laddu",
+        "mini-jangiri",
+        "regular-laddu",
+        "moti-laddu",
+        "mini-chandrakala",
+        "jalebi",
+        "special-cookies",
+        "rose-milk",
+        "pista-milk",
+        "vanilla-milk",
+        "chocolate-milk",
+        "badam-milk"
+      ],
+      "startsAt": "2024-01-01T00:00:00.000Z",
+      "endsAt": "2100-01-01T00:00:00.000Z",
+      "isActive": true,
+      "bannerImageUrl": "/images/hero-festive-sweets.jpg",
+      "sortOrder": 1
+    },
+    {
+      "id": "o-bakery-morning",
+      "title": "Bakery morning",
+      "titleTa": "பேக்கரி காலை சலுகை",
+      "description": "Rs 10 off every rusk and bread loaf before noon.",
+      "audience": "public",
+      "kind": "flat",
+      "percentBps": null,
+      "flatOffPaise": 1000,
+      "productIds": [
+        "sweet-bread-320",
+        "wheat-bread-320",
+        "salt-bread-320",
+        "butter-rusk",
+        "wheat-rusk",
+        "bread-crumbs",
+        "biryani-bread-rusk"
+      ],
+      "startsAt": "2024-01-01T00:00:00.000Z",
+      "endsAt": "2100-01-01T00:00:00.000Z",
+      "isActive": true,
+      "bannerImageUrl": "/images/rusk.jpg",
+      "sortOrder": 2
+    }
+  ],
+  "memberOfferCount": 3,
+  "audience": "public"
 }

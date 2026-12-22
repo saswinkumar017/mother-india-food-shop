@@ -1,5 +1,6 @@
 import "dart:convert";
 
+import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
 
 import "api_client.dart";
@@ -7,7 +8,7 @@ import "local_cache.dart";
 import "models.dart";
 
 /// One signed-in account's own records. There is deliberately no "empty"
-/// constructor: a failed read is null, never a zero balance or an empty ledger.
+/// constructor: a failed read is null, never a fabricated order list.
 class PrivateSnapshot {
   const PrivateSnapshot(this.uid, this.data, this.savedAt);
 
@@ -17,8 +18,6 @@ class PrivateSnapshot {
 
   Map<String, dynamic>? get customer => (data["customer"] as Map?)?.cast<String, dynamic>();
   Map<String, dynamic>? get session => (data["session"] as Map?)?.cast<String, dynamic>();
-
-  int? get balancePaise => (data["balancePaise"] as num?)?.toInt();
 
   String? get role {
     final value = session?["role"];
@@ -32,7 +31,6 @@ class PrivateSnapshot {
       .map((row) => row.cast<String, dynamic>())
       .toList();
 
-  List<Map<String, dynamic>> get ledger => _rows("ledger");
   List<Map<String, dynamic>> get orders => _rows("orders");
 }
 
@@ -44,14 +42,16 @@ class ContentRepository {
 
   MenuContent? _menu;
   Map<String, int>? _prices;
-  String? _pricesScope;
-  List<Offer>? _publicOffers;
-  List<Offer>? _memberOffers;
-  String? _memberOffersUid;
+  List<Offer>? _offers;
   Shop? _shop;
+  Campaign? _campaign;
+  bool _campaignKnown = false;
   PrivateSnapshot? _me;
 
-  Future<MenuContent> menu({bool refresh = false}) async {
+  /// [requireLive] skips the cached/seed fallback so callers that must prove
+  /// live availability (the basket) can show an offline message instead of
+  /// treating yesterday's cache as current.
+  Future<MenuContent> menu({bool refresh = false, bool requireLive = false}) async {
     if (!refresh && _menu != null) return _menu!;
     final cached = await localCache.read(LocalCache.publicScope, "menu");
     if (!refresh && cached != null) {
@@ -64,6 +64,7 @@ class ContentRepository {
       await localCache.write(LocalCache.publicScope, "menu", response);
       return _menu!;
     } catch (_) {
+      if (requireLive) rethrow;
       if (cached != null) {
         _menu = MenuContent.fromMap(cached.data);
         return _menu!;
@@ -73,89 +74,54 @@ class ContentRepository {
     }
   }
 
-  /// Prices are always the server's answer. The public endpoint applies public
-  /// offers; a signed-in regular gets member prices through the same URL with
-  /// the current bearer token. Member prices are cached per account so a guest
-  /// never reads a member's private pricing.
-  Future<Map<String, int>> prices({bool refresh = false, String uid = ""}) async {
-    final scope = uid.isEmpty ? LocalCache.publicScope : LocalCache.privateScope(uid);
-    if (!refresh && _prices != null && _pricesScope == scope) return _prices!;
-    final cached = await localCache.read(scope, "prices");
+  /// Prices are always the server's answer and are the same for every
+  /// customer. The cache is public because no account-specific pricing exists.
+  Future<Map<String, int>> prices({bool refresh = false}) async {
+    if (!refresh && _prices != null) return _prices!;
+    final cached = await localCache.read(LocalCache.publicScope, "prices");
     if (!refresh && cached != null) {
       _prices = _parsePrices(cached.data);
-      _pricesScope = scope;
       return _prices!;
     }
     try {
       final response = await apiClient.get("/prices").timeout(_timeout);
       final parsed = _parsePrices(response);
-      await localCache.write(scope, "prices", {"prices": parsed});
+      await localCache.write(LocalCache.publicScope, "prices", {"prices": parsed});
       _prices = parsed;
-      _pricesScope = scope;
       return parsed;
     } catch (_) {
       if (cached != null) {
         _prices = _parsePrices(cached.data);
-        _pricesScope = scope;
         return _prices!;
       }
       _prices = _parsePrices(await _asset("prices.json"));
-      _pricesScope = scope;
       return _prices!;
     }
   }
 
-  /// Public offers are available to guests. Member offers come from the same
-  /// API with a bearer token and are cached only for that account.
-  Future<List<Offer>> offers({bool refresh = false, bool includeMember = false, String uid = ""}) async {
-    final private = includeMember && uid.isNotEmpty;
-    final scope = private ? LocalCache.privateScope(uid) : LocalCache.publicScope;
-    if (!refresh && _publicOffers != null && !private) return _publicOffers!;
-    if (!refresh && _memberOffers != null && private && _memberOffersUid == uid) return _memberOffers!;
-
-    final cached = await localCache.read(scope, "offers");
+  /// Active offers are public and identical for guests and signed-in
+  /// customers.
+  Future<List<Offer>> offers({bool refresh = false}) async {
+    if (!refresh && _offers != null) return _offers!;
+    final cached = await localCache.read(LocalCache.publicScope, "offers");
     if (!refresh && cached != null) {
-      final parsed = _parseOffers(cached.data["offers"]);
-      if (private) {
-        _memberOffers = parsed;
-        _memberOffersUid = uid;
-      } else {
-        _publicOffers = parsed;
-      }
-      return parsed;
+      _offers = _parseOffers(cached.data["offers"]);
+      return _offers!;
     }
     try {
       final response = await apiClient.get("/offers").timeout(_timeout);
       final rows = (response["offers"] as List?) ?? const [];
       final parsed = _parseOffers(rows);
-      await localCache.write(scope, "offers", {"offers": rows});
-      if (private) {
-        _memberOffers = parsed;
-        _memberOffersUid = uid;
-      } else {
-        _publicOffers = parsed;
-      }
+      await localCache.write(LocalCache.publicScope, "offers", {"offers": rows});
+      _offers = parsed;
       return parsed;
     } catch (_) {
       if (cached != null) {
-        final parsed = _parseOffers(cached.data["offers"]);
-        if (private) {
-          _memberOffers = parsed;
-          _memberOffersUid = uid;
-        } else {
-          _publicOffers = parsed;
-        }
-        return parsed;
+        _offers = _parseOffers(cached.data["offers"]);
+        return _offers!;
       }
-      final parsed = _parseOffers((await _asset("offers.json"))["offers"]);
-      if (private) {
-        // Never invent member-only content from the public bundle.
-        _memberOffers = _publicOffers ?? parsed;
-        _memberOffersUid = uid;
-        return _memberOffers!;
-      }
-      _publicOffers = parsed;
-      return parsed;
+      _offers = _parseOffers((await _asset("offers.json"))["offers"]);
+      return _offers!;
     }
   }
 
@@ -182,9 +148,9 @@ class ContentRepository {
     }
   }
 
-  /// The signed-in customer's own card, statement and orders. A failed read
-  /// returns null when nothing was successfully saved before — callers show an
-  /// unavailable state rather than fabricating ₹0.
+  /// The signed-in customer's own details and orders. A failed read returns
+  /// null when nothing was successfully saved before — callers show an
+  /// unavailable state rather than fabricating empty records.
   Future<PrivateSnapshot?> me({bool refresh = false, required String uid}) async {
     if (uid.isEmpty) return null;
     if (!refresh && _me?.uid == uid) return _me;
@@ -208,25 +174,65 @@ class ContentRepository {
     }
   }
 
+  /// The single published campaign, or null when the shop is running without
+  /// one. The API returns the payload regardless of its schedule, so callers
+  /// must check [Campaign.isLiveAt] before showing it. A failed refresh keeps
+  /// the last good campaign instead of flickering the customer back to base.
+  ///
+  /// Cached campaigns expire after [_campaignTtl]: a splash older than that is
+  /// never shown, even offline.
+  static const _campaignTtl = Duration(hours: 24);
+
+  Future<Campaign?> campaign({bool refresh = false}) async {
+    if (!refresh && _campaignKnown) return _campaign;
+    final cached = await localCache.read(LocalCache.publicScope, "campaign");
+    final cachedFresh = cached != null && DateTime.now().toUtc().difference(cached.savedAt) < _campaignTtl;
+    Campaign? cachedCampaign;
+    if (cached != null) {
+      final payload = cached.data["payload"];
+      if (payload is Map) cachedCampaign = Campaign.fromMap(payload.cast<String, dynamic>());
+    }
+    if (!refresh && cachedFresh) {
+      _campaign = cachedCampaign;
+      _campaignKnown = true;
+      return _campaign;
+    }
+    try {
+      final response = await apiClient.get("/content/campaign").timeout(_timeout);
+      final payload = response["payload"];
+      final parsed = payload is Map ? Campaign.fromMap(payload.cast<String, dynamic>()) : null;
+      // Cache the null answer too: unpublishing every campaign must roll the
+      // customer back after a relaunch, not resurrect the last cached theme.
+      await localCache.write(LocalCache.publicScope, "campaign", {"payload": payload});
+      _campaign = parsed;
+      _campaignKnown = true;
+      return parsed;
+    } catch (_) {
+      if (_campaignKnown) return _campaign;
+      if (cachedFresh) {
+        _campaign = cachedCampaign;
+        _campaignKnown = true;
+        return _campaign;
+      }
+      return null;
+    }
+  }
+
   /// Convenience for callers that only need the account map.
   Future<Map<String, dynamic>?> user(String uid, {bool refresh = false}) async {
     final snapshot = await me(uid: uid, refresh: refresh);
     if (snapshot == null) return null;
-    return <String, dynamic>{
-      ...?snapshot.customer,
-      if (snapshot.balancePaise != null) "balancePaise": snapshot.balancePaise,
-    };
+    return snapshot.customer;
   }
 
   /// Drop in-memory copies on sign-out, account switch and role change.
   void reset() {
     _menu = null;
     _prices = null;
-    _pricesScope = null;
-    _publicOffers = null;
-    _memberOffers = null;
-    _memberOffersUid = null;
+    _offers = null;
     _shop = null;
+    _campaign = null;
+    _campaignKnown = false;
     _me = null;
   }
 
@@ -261,3 +267,39 @@ class ContentRepository {
 }
 
 final contentRepository = ContentRepository();
+
+/// Bumped after the published campaign or server prices are refreshed so open
+/// customer screens reload from the repository (campaign changes, scheduled
+/// transitions and campaign push receipts/taps).
+final ValueNotifier<int> publicContentRevision = ValueNotifier<int>(0);
+
+void bumpPublicContentRevision() {
+  publicContentRevision.value += 1;
+}
+
+Future<void>? _publicContentRefresh;
+
+/// Pulls the latest campaign and prices (including any live campaign discount)
+/// after a push arrives or is tapped, then asks open screens to reload.
+/// Concurrent callers (receipt + tap, or notification list + campaign page)
+/// share one request pair. Failures keep the last good content; the normal
+/// poll retries.
+Future<void> refreshPublicContentAfterPush() {
+  return _publicContentRefresh ??= _runPublicContentRefresh();
+}
+
+Future<void> _runPublicContentRefresh() async {
+  try {
+    try {
+      await Future.wait([
+        contentRepository.campaign(refresh: true),
+        contentRepository.prices(refresh: true),
+      ]);
+    } catch (_) {
+      // Keep cached content; callers still reload so nothing stays stale.
+    }
+    bumpPublicContentRevision();
+  } finally {
+    _publicContentRefresh = null;
+  }
+}

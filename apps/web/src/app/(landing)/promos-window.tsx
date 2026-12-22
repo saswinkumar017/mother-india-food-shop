@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { inWindow, type PromoRow } from "./landing-promos";
 
-export function PromoWindow({ rows, count }: { rows: PromoRow[]; count: number | null }) {
+export function PromoWindow({ rows }: { rows: PromoRow[] }) {
   const [visible, setVisible] = useState(rows);
 
   useEffect(() => {
@@ -43,13 +43,6 @@ export function PromoWindow({ rows, count }: { rows: PromoRow[]; count: number |
         <p>
           <span className="lang-en">No current public offers.</span>
           <span className="lang-ta">தற்போது பொதுச் சலுகைகள் இல்லை.</span>
-        </p>
-      ) : null}
-      {count !== null ? (
-        <p>
-          {`${count} `}
-          <span className="lang-en">offers for regulars</span>
-          <span className="lang-ta">உறுப்பினர் சலுகைகள்</span>
         </p>
       ) : null}
     </div>

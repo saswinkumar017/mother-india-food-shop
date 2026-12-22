@@ -1,5 +1,3 @@
-export type Audience = "public" | "regular";
-
 export interface Category {
   id: string;
   slug: string;
@@ -18,9 +16,9 @@ export interface Product {
   descriptionTa: string;
   categoryId: string;
   pricePaise: number;
-  regularPricePaise: number | null;
   imageUrl: string;
   isAvailable: boolean;
+  availability?: "available" | "sold_out" | "temporarily_unavailable";
   sortOrder: number;
   tags: string[];
   isFeatured: boolean;
@@ -31,7 +29,6 @@ export interface Offer {
   title: string;
   titleTa: string;
   description: string;
-  audience: Audience;
   kind: "percent" | "flat";
   percentBps: number | null;
   flatOffPaise: number | null;
@@ -46,7 +43,6 @@ export interface Offer {
 export type CampaignSection =
   | { type: "productCarousel"; title: string; productIds: string[] }
   | { type: "offerGrid"; title: string; offerIds: string[] }
-  | { type: "regularOffers"; title: string }
   | { type: "banner"; title: string; imageUrl: string; href: string }
   | { type: "textBlock"; title: string; body: string };
 
@@ -69,6 +65,9 @@ export interface Campaign {
   theme: Theme;
   hero: { title: string; subtitle: string; imageUrl: string; ctaLabel: string; ctaHref: string };
   sections: CampaignSection[];
+  discountPercent: number;
+  discountProductIds: string[];
+  discountCategoryIds: string[];
   version: number;
   updatedAt: string;
 }
@@ -81,8 +80,7 @@ export interface ShopSettings {
   mapUrl: string;
   appDownloadUrl: string;
   whatsappNumber: string;
-  discountRateBps: number;
-  creditLimitPaise: number;
+  upiId: string;
   defaultTheme: Theme;
 }
 
@@ -93,7 +91,6 @@ export interface MenuPayload {
 
 export interface OffersPayload {
   offers: Offer[];
-  memberOfferCount: number;
 }
 
 export type ShopPayload = ShopSettings;
@@ -102,25 +99,6 @@ export interface ContentSnapshot<T> {
   payload: T;
   version: number;
   updatedAt: string;
-}
-
-export type LedgerType = "charge" | "settlement" | "adjustment";
-
-export interface LedgerEntry {
-  id: string;
-  userId: string;
-  type: LedgerType;
-  orderId: string | null;
-  chargePaise: number;
-  discountPaise: number;
-  paidPaise: number;
-  balanceAfterPaise: number;
-  method: "cash" | "upi" | null;
-  note: string;
-  createdBy: string;
-  createdByDevice: string | null;
-  createdAt: string;
-  idempotencyKey?: string;
 }
 
 export type OrderStatus = "placed" | "confirmed" | "ready" | "completed" | "cancelled" | "rejected";
@@ -135,7 +113,6 @@ export interface Order {
   status: OrderStatus;
   pickupAt: string;
   note: string;
-  ledgerEntryId: string | null;
   idempotencyKey: string;
   statusHistory: Array<{ status: OrderStatus; at: string; by: string }>;
   createdAt: string;
@@ -148,12 +125,34 @@ export interface Customer {
   phone: string;
   role: "regular" | "admin";
   isActive: boolean;
-  balancePaise: number;
-  hasBalance: boolean;
-  oldestUnpaidAt: string | null;
   mustChangePassword: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export type NotificationKind = "announcement" | "offer" | "festival";
+export type NotificationLinkScreen = "notifications" | "offers" | "orders" | "order" | "offer";
+
+export interface NotificationLink {
+  screen: NotificationLinkScreen;
+  orderId?: string;
+  offerId?: string;
+}
+
+export interface AdminNotification {
+  id: string;
+  title: string;
+  body: string;
+  kind: NotificationKind;
+  audience: "all" | "customer";
+  targetUserId: string | null;
+  link: NotificationLink | null;
+  createdBy: string;
+  createdAt: string;
+  deliveryTotal: number;
+  deliveredCount: number;
+  failedCount: number;
+  skippedCount: number;
 }
 
 export interface AuditEntry {
@@ -166,8 +165,4 @@ export interface AuditEntry {
   summary: string;
   device: string;
   at: string;
-}
-
-export interface StatementLine extends LedgerEntry {
-  runningBalancePaise: number;
 }

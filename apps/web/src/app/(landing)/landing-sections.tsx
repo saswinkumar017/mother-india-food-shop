@@ -38,7 +38,7 @@ function ProductLine({ product }: { product: LandingProduct }) {
   );
 }
 
-export function Strip({ hours, discount }: { hours: string; discount: number }) {
+export function Strip({ hours }: { hours: string }) {
   return (
     <div className="strip">
       <div className="wrap">
@@ -56,14 +56,6 @@ export function Strip({ hours, discount }: { hours: string; discount: number }) 
           நவாப் கார்டன், உறையூர்
         </a>
         <Icon name="flower" />
-        <a className="lang-en" href="/account/card">
-          <Icon name="card" />
-          Regulars get {discount}% off on full settlement
-        </a>
-        <a className="lang-ta" href="/account/card">
-          <Icon name="card" />
-          உறுப்பினருக்கு முழுத் தொகை செலுத்தினால் {discount}% தள்ளுபடி
-        </a>
       </div>
     </div>
   );
@@ -113,51 +105,7 @@ export function Story({ data }: { data: LandingData }) {
   );
 }
 
-export function Ledger({ discount }: { discount: number }) {
-  return (
-    <section className="section wrap ledger">
-      <div>
-        <SectionHead
-          en="Privilege card"
-          ta="சலுகை அட்டை"
-          titleEn={
-            <>
-              For our <em>regulars</em>
-            </>
-          }
-          titleTa="நம் உறுப்பினர்கள்"
-        />
-        <p>
-          <span className="lang-en">
-            Approved regulars can pre-order for pickup. Get {discount}% off when you settle your
-            outstanding balance in full at the shop. Partial payments do not earn a discount.
-          </span>
-          <span className="lang-ta">
-            உறுப்பினர்கள் முன்பதிவு செய்து கடையில் பெறலாம். கடையில் முழு நிலுவைத் தொகையையும்
-            செலுத்தினால் {discount}% தள்ளுபடி கிடைக்கும். பகுதியாகச் செலுத்தினால் தள்ளுபடி கிடையாது.
-          </span>
-        </p>
-        <a className="action solid" href="/account/card">
-          <Icon name="card" />
-          <span className="lang-en">Privilege card</span>
-          <span className="lang-ta">சலுகை அட்டை</span>
-        </a>
-      </div>
-      <div className="card-art">
-        <div>
-          <Icon name="flower" /> Mother India
-        </div>
-        <b>{discount}%</b>
-        <span>
-          <span className="lang-en">Off on full settlement</span>
-          <span className="lang-ta">முழுத் தொகைக்கு மட்டும்</span>
-        </span>
-      </div>
-    </section>
-  );
-}
-
-export function PromosSection({ rows, count }: { rows: PromoRow[]; count: number | null }) {
+export function PromosSection({ rows }: { rows: PromoRow[] }) {
   return (
     <section className="promos">
       <div className="wrap">
@@ -165,7 +113,7 @@ export function PromosSection({ rows, count }: { rows: PromoRow[]; count: number
           <span className="lang-en">Offers</span>
           <span className="lang-ta">சலுகைகள்</span>
         </h2>
-        <PromoWindow rows={rows} count={count} />
+        <PromoWindow rows={rows} />
         <a className="action outline" href="/offers">
           <span className="lang-en">View offers</span>
           <span className="lang-ta">சலுகைகளைப் பார்க்க</span>

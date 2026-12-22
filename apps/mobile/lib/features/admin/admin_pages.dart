@@ -2,12 +2,21 @@ import "package:flutter/material.dart";
 import "package:intl/intl.dart";
 
 import "../../core/api_client.dart";
+import "../../core/app_update.dart";
+import "../../core/app_update_card.dart";
 import "../../core/auth_service.dart";
+import "../../core/campaign_scope.dart";
+import "../../core/contact.dart";
+import "../../core/contact_actions.dart";
+import "../../core/floating_nav_bar.dart";
+import "../../core/images.dart";
 import "../../core/theme.dart";
+import "../chat/chat_page.dart";
 import "admin_helpers.dart";
+import "campaign_editor.dart";
+import "stock_status_picker.dart";
 
-List<Map<String, dynamic>> rows(Map<String, dynamic> data, String key) =>
-    ((data[key] as List?) ?? const []).cast<Map<String, dynamic>>();
+List<Map<String, dynamic>> rows(Map<String, dynamic> data, String key) => ((data[key] as List?) ?? const []).cast<Map<String, dynamic>>();
 
 Future<bool> confirmAction(
   BuildContext context,
@@ -56,7 +65,6 @@ class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({
     super.key,
     this.onOpenOrders,
-    this.onOpenSettlement,
     this.onOpenProducts,
     this.onOpenCustomers,
     this.active = true,
@@ -64,7 +72,6 @@ class AdminDashboardPage extends StatefulWidget {
   });
 
   final VoidCallback? onOpenOrders;
-  final VoidCallback? onOpenSettlement;
   final VoidCallback? onOpenProducts;
   final VoidCallback? onOpenCustomers;
   final bool active;
@@ -86,7 +93,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   }
 
   Future<void> _refresh() async {
-    setState(() => _data = apiClient.get("/admin/dashboard"));
+    setState(() {
+      _data = apiClient.get("/admin/dashboard");
+    });
     await _data;
   }
 
@@ -96,30 +105,46 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
       future: _data,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator(color: marigold));
+          return Center(child: CircularProgressIndicator(color: surfaceAccent(context)));
         }
         if (snapshot.hasError) {
           return _AdminEmpty(
             icon: Icons.cloud_off_rounded,
             title: "Dashboard unavailable",
             body: "The API did not answer. Check the connection and try again.",
-            action: OutlinedButton(onPressed: _refresh, child: const Text("Try again")),
+            action: OutlinedButton(
+              onPressed: _refresh,
+              style: surfaceOutlinedButtonStyle(context),
+              child: const Text("Try again"),
+            ),
           );
         }
         final data = snapshot.data ?? {};
         final name = authService.current.value?.name.split(" ").first ?? "there";
-        final settlements = ((data["recentSettlements"] as List?) ?? const []).cast<Map<String, dynamic>>();
+        // The dashboard hero follows the active campaign, so the admin console
+        // never shows a hardcoded maroon card while a festival is published.
+        final palette = CampaignScope.maybeOf(context)?.palette ?? CampaignPalette.base;
+        final heroText = readableTextOn(palette.primary, preferred: paper);
+        final heroSoft = heroText.withValues(alpha: 0.72);
         return RefreshIndicator(
-          color: brand,
+          color: surfaceAccent(context),
           onRefresh: _refresh,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 30),
+            padding: EdgeInsets.fromLTRB(18, 8, 18, floatingNavClearance(context)),
             children: [
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [maroon, Color(0xFF7A101C), brand], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                  gradient: LinearGradient(
+                    colors: [
+                      palette.primary,
+                      Color.lerp(palette.primary, palette.accent, 0.18)!,
+                      Color.lerp(palette.primary, palette.accent, 0.42)!,
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
                   borderRadius: BorderRadius.circular(24),
                 ),
                 child: Column(
@@ -127,125 +152,62 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                   children: [
                     Row(
                       children: [
-                        const Text("TODAY AT THE COUNTER", style: TextStyle(color: marigold, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.6)),
-                        const Spacer(),
+                        Expanded(
+                          child: Text(
+                            "TODAY AT THE COUNTER",
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: palette.accent, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.6),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         Text(
                           DateFormat("hh:mm a").format(DateTime.now()),
-                          style: const TextStyle(color: Color(0xFFD8BFA9), fontSize: 10.5),
+                          style: TextStyle(color: heroSoft, fontSize: 10.5),
                         ),
                       ],
                     ),
                     const SizedBox(height: 14),
-                    Text("Namaskaram, $name.", style: const TextStyle(color: cream, fontSize: 22, fontWeight: FontWeight.w600)),
+                    Text("Namaskaram, $name.", style: TextStyle(color: heroText, fontSize: 22, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 4),
                     Text(
                       DateFormat("EEEE, dd MMMM").format(DateTime.now()),
-                      style: const TextStyle(color: Color(0xFFD8BFA9), fontSize: 12),
+                      style: TextStyle(color: heroSoft, fontSize: 12),
                     ),
                     const SizedBox(height: 18),
-                    const Text("Revenue today", style: TextStyle(color: Color(0xFFD8BFA9), fontSize: 10.5)),
+                    Text("Revenue today", style: TextStyle(color: heroSoft, fontSize: 10.5)),
                     const SizedBox(height: 2),
                     Text(
                       formatPaise((data["todayRevenuePaise"] as num?)?.toInt() ?? 0),
-                      style: const TextStyle(color: cream, fontSize: 34, fontWeight: FontWeight.w700, height: 1.05),
+                      style: TextStyle(color: heroText, fontSize: 34, fontWeight: FontWeight.w700, height: 1.05),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: _Metric(
-                      label: "Orders",
-                      value: "${(data["todayOrders"] as num?)?.toInt() ?? 0}",
-                      caption: "today",
-                      icon: Icons.receipt_long_rounded,
-                      accent: brand,
-                      onTap: widget.onOpenOrders,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _Metric(
-                      label: "Outstanding",
-                      value: formatPaise((data["totalOutstandingPaise"] as num?)?.toInt() ?? 0),
-                      caption: "on cards",
-                      icon: Icons.account_balance_wallet_rounded,
-                      accent: leaf,
-                      onTap: widget.onOpenSettlement,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
               _Metric(
-                label: "Pending approvals",
-                value: "${(data["pendingApprovals"] as num?)?.toInt() ?? 0}",
-                caption: "customers waiting for regular status",
+                label: "Active customers",
+                value: "${(data["activeCustomers"] as num?)?.toInt() ?? 0}",
+                caption: "can order now",
                 icon: Icons.how_to_reg_rounded,
-                accent: marigold,
+                // This metric card is cream paper, so the icon needs the dark
+                // campaign primary, not the gold accent meant for dark surfaces.
+                accent: Theme.of(context).colorScheme.primary,
                 wide: true,
                 onTap: widget.onOpenCustomers,
               ),
               const SizedBox(height: 22),
-              Text("Jump to", style: Theme.of(context).textTheme.titleLarge),
+              Text("Jump to", style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
               const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(child: _Shortcut(icon: Icons.receipt_long_rounded, label: "Orders", onTap: widget.onOpenOrders)),
                   const SizedBox(width: 8),
-                  Expanded(child: _Shortcut(icon: Icons.payments_rounded, label: "Settle card", onTap: widget.onOpenSettlement)),
+                  Expanded(child: _Shortcut(icon: Icons.people_outline_rounded, label: "Customers", onTap: widget.onOpenCustomers)),
                   const SizedBox(width: 8),
                   Expanded(child: _Shortcut(icon: Icons.inventory_2_rounded, label: "Catalogue", onTap: widget.onOpenProducts)),
                 ],
               ),
-              const SizedBox(height: 22),
-              Row(
-                children: [
-                  Text("Recent settlements", style: Theme.of(context).textTheme.titleLarge),
-                  const Spacer(),
-                  const Text("Latest 5", style: TextStyle(color: muted, fontSize: 11)),
-                ],
-              ),
-              const SizedBox(height: 10),
-              if (settlements.isEmpty)
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
-                  child: const Text(
-                    "No settlements yet. Cleared cards will appear here.",
-                    style: TextStyle(color: muted, fontSize: 12.5),
-                  ),
-                )
-              else
-                for (final entry in settlements)
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: line)),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(color: leaf.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(10)),
-                          child: const Icon(Icons.south_west_rounded, size: 17, color: leaf),
-                        ),
-                        const SizedBox(width: 11),
-                        Expanded(
-                          child: Text(
-                            entry["customerName"] as String? ?? entry["userId"] as String? ?? "Customer",
-                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                          ),
-                        ),
-                        Text(
-                          formatPaise((entry["paidPaise"] as num?)?.toInt() ?? 0),
-                          style: const TextStyle(color: leaf, fontWeight: FontWeight.w700, fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
             ],
           ),
         );
@@ -330,7 +292,7 @@ class _Shortcut extends StatelessWidget {
         decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: line)),
         child: Column(
           children: [
-            Icon(icon, color: maroon, size: 21),
+            Icon(icon, color: Theme.of(context).colorScheme.primary, size: 21),
             const SizedBox(height: 6),
             Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
           ],
@@ -356,11 +318,11 @@ class _AdminEmpty extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 42, color: muted),
+            Icon(icon, size: 42, color: surfaceMuted(context)),
             const SizedBox(height: 12),
-            Text(title, style: Theme.of(context).textTheme.titleLarge),
+            Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
             const SizedBox(height: 6),
-            Text(body, textAlign: TextAlign.center, style: const TextStyle(color: muted, fontSize: 12.5, height: 1.5)),
+            Text(body, textAlign: TextAlign.center, style: TextStyle(color: surfaceMuted(context), fontSize: 12.5, height: 1.5)),
             const SizedBox(height: 16),
             action,
           ],
@@ -382,6 +344,7 @@ class AdminOrdersPage extends StatefulWidget {
 
 class _AdminOrdersPageState extends State<AdminOrdersPage> {
   late Future<Map<String, dynamic>> _data = apiClient.get("/admin/orders");
+  late final Future<Map<String, dynamic>> _settings = apiClient.get("/admin/settings");
   final Set<String> _moving = {};
 
   @override
@@ -393,7 +356,9 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
   }
 
   Future<void> refresh() async {
-    setState(() => _data = apiClient.get("/admin/orders"));
+    setState(() {
+      _data = apiClient.get("/admin/orders");
+    });
   }
 
   Future<void> move(String id, String status) async {
@@ -449,39 +414,49 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
       future: _data,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return Center(child: CircularProgressIndicator(color: surfaceAccent(context)));
         }
         if (snapshot.hasError) {
           return _AdminEmpty(
             icon: Icons.cloud_off_rounded,
             title: "Orders unavailable",
             body: apiErrorMessage(snapshot.error!),
-            action: OutlinedButton(onPressed: refresh, child: const Text("Try again")),
+            action: OutlinedButton(onPressed: refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
           );
         }
         final orders = rows(snapshot.data ?? {}, "orders");
         if (orders.isEmpty) {
           return RefreshIndicator(
+            color: surfaceAccent(context),
             onRefresh: refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(28),
-              children: const [
-                SizedBox(height: 60),
-                Icon(Icons.receipt_long_outlined, size: 42, color: muted),
-                SizedBox(height: 12),
-                Text("No preorders yet.", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600)),
-                SizedBox(height: 4),
-                Text("New orders appear here as customers place them.", textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 12.5)),
+              children: [
+                const SizedBox(height: 60),
+                Icon(Icons.receipt_long_outlined, size: 42, color: surfaceMuted(context)),
+                const SizedBox(height: 12),
+                Text(
+                  "No preorders yet.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  "New orders appear here as customers place them.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: surfaceMuted(context), fontSize: 12.5),
+                ),
               ],
             ),
           );
         }
         return RefreshIndicator(
+          color: surfaceAccent(context),
           onRefresh: refresh,
           child: ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+            padding: EdgeInsets.fromLTRB(12, 8, 12, floatingNavClearance(context)),
             itemCount: orders.length,
             itemBuilder: (context, index) {
               final order = orders[index];
@@ -502,17 +477,23 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
                       Row(
                         children: [
                           Expanded(
-                            child: Text(order["customerName"] as String? ?? "", style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                            child: Text(
+                              id.isEmpty ? (order["customerName"] as String? ?? "") : "#${id.split("-").last.toUpperCase()} · ${order["customerName"] as String? ?? ""}",
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                            ),
                           ),
+                          const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(
                               color: statusColor(status).withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
                               status.toUpperCase(),
-                              style: TextStyle(color: statusColor(status), fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 0.8),
+                              style: TextStyle(color: statusTextColor(status), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.8),
                             ),
                           ),
                         ],
@@ -525,7 +506,7 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
                             const Icon(Icons.schedule_rounded, size: 14, color: brand),
                             const SizedBox(width: 5),
                             Text(
-                              "Pickup ${DateFormat("EEE, dd MMM · hh:mm a").format(pickup.toLocal())}",
+                              "Pickup ${DateFormat("d MMM yyyy · hh:mm a").format(pickup.toLocal())}",
                               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                             ),
                           ],
@@ -536,13 +517,33 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
                         Padding(
                           padding: const EdgeInsets.only(bottom: 2),
                           child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text("${item["qty"]} ×", style: const TextStyle(color: muted, fontSize: 12)),
-                              const SizedBox(width: 5),
-                              Expanded(child: Text(item["name"] as String? ?? "", style: const TextStyle(fontSize: 12.5))),
-                              Text(
-                                formatPaise((item["lineTotalPaise"] as num?)?.toInt() ?? 0),
-                                style: const TextStyle(fontSize: 12),
+                              Expanded(
+                                child: Text(
+                                  item["name"] as String? ?? "",
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 12.5),
+                                ),
+                              ),
+                              SizedBox(
+                                width: 36,
+                                child: Text(
+                                  "×${item["qty"] ?? 1}",
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(color: muted, fontSize: 12),
+                                ),
+                              ),
+                              SizedBox(
+                                width: 78,
+                                child: Text(
+                                  formatPaise((item["lineTotalPaise"] as num?)?.toInt() ?? 0),
+                                  textAlign: TextAlign.right,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: const TextStyle(fontSize: 12),
+                                ),
                               ),
                             ],
                           ),
@@ -556,7 +557,8 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
                         children: [
                           Text("Total", style: const TextStyle(color: muted, fontSize: 12)),
                           const Spacer(),
-                          Text(formatPaise((order["totalPaise"] as num?)?.toInt() ?? 0), style: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 15)),
+                          Text(formatPaise((order["totalPaise"] as num?)?.toInt() ?? 0),
+                              style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700, fontSize: 15)),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -567,381 +569,25 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
                           spacing: 8,
                           children: [
                             if (next != null) OutlinedButton(onPressed: () => move(id, next), child: Text("Mark $next")),
-                            if (status == "placed" || status == "confirmed")
-                              OutlinedButton(onPressed: () => cancelOrder(order), child: const Text("Cancel")),
+                            if (status == "placed" || status == "confirmed") OutlinedButton(onPressed: () => cancelOrder(order), child: const Text("Cancel")),
                           ],
                         ),
+                      FutureBuilder<Map<String, dynamic>>(
+                        future: _settings,
+                        builder: (context, snapshot) => Align(
+                          alignment: Alignment.centerLeft,
+                          child: WhatsAppAction(
+                            number: snapshot.data?["whatsappNumber"] as String? ?? "",
+                            message: id.isEmpty ? "Hi, I need help with an order" : "Hi, I need help with order $id",
+                            label: "WhatsApp",
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
               );
             },
-          ),
-        );
-      },
-    );
-  }
-}
-
-class AdminSettlementPage extends StatefulWidget {
-  const AdminSettlementPage({super.key, this.active = true, this.refreshToken = 0});
-
-  final bool active;
-  final int refreshToken;
-
-  @override
-  State<AdminSettlementPage> createState() => _AdminSettlementPageState();
-}
-
-class _AdminSettlementPageState extends State<AdminSettlementPage> {
-  late Future<Map<String, dynamic>> _customers = apiClient.get("/admin/customers");
-  String? _uid;
-  String _mode = "full";
-  String _method = "cash";
-  final _paid = TextEditingController();
-  final _note = TextEditingController();
-  bool _reauth = false;
-  bool _sending = false;
-  String? _error;
-  String? _success;
-  Map<String, dynamic>? _receipt;
-  Future<Map<String, dynamic>>? _previewFuture;
-
-  /// One key per settlement intent so a lost response can be retried without
-  /// charging twice. Changing any field starts a new intent.
-  String? _intentKey;
-
-  @override
-  void didUpdateWidget(covariant AdminSettlementPage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if ((!oldWidget.active && widget.active) || oldWidget.refreshToken != widget.refreshToken) {
-      _reloadCustomers();
-    }
-  }
-
-  @override
-  void dispose() {
-    _paid.dispose();
-    _note.dispose();
-    super.dispose();
-  }
-
-  Future<void> _reloadCustomers() async {
-    setState(() {
-      _customers = apiClient.get("/admin/customers");
-      _refreshPreview();
-    });
-    try {
-      await _customers;
-    } catch (_) {
-      // The FutureBuilder shows the error and the retry control.
-    }
-  }
-
-  void _changed(VoidCallback change) {
-    _intentKey = null;
-    setState(change);
-  }
-
-  void _refreshPreview() {
-    if (_uid == null) {
-      _previewFuture = null;
-      return;
-    }
-    final paid = _mode == "partial" ? ((double.tryParse(_paid.text) ?? 0) * 100).round() : 0;
-    _previewFuture = apiClient.get(
-      "/admin/settlements/preview?userId=${Uri.encodeComponent(_uid!)}&mode=$_mode&paidPaise=$paid",
-    );
-  }
-
-  Future<void> _settle() async {
-    if (_uid == null || _sending) return;
-    if (!_reauth) {
-      setState(() => _error = "Confirm that you re-authenticated with the customer present.");
-      return;
-    }
-    final body = <String, dynamic>{
-      "userId": _uid,
-      "mode": _mode,
-      "method": _method,
-      "note": _note.text.trim(),
-    };
-    if (_mode == "partial") {
-      final rupees = double.tryParse(_paid.text.trim());
-      if (rupees == null || rupees <= 0) {
-        setState(() => _error = "Enter the amount received, in rupees.");
-        return;
-      }
-      // Integer paise, rounded once. The API rejects a fractional amount.
-      body["paidPaise"] = (rupees * 100).round();
-    }
-    setState(() {
-      _sending = true;
-      _error = null;
-      _success = null;
-    });
-    _intentKey ??= newIdempotencyKey();
-    try {
-      final response = await apiClient.post("/settlements", body, idempotencyKey: _intentKey);
-      _intentKey = null;
-      final entry = (response["entry"] as Map?)?.cast<String, dynamic>();
-      if (!mounted) return;
-      setState(() {
-        _success = "Settlement recorded.";
-        _receipt = entry;
-        _reauth = false;
-        _paid.clear();
-        _note.clear();
-      });
-      await _reloadCustomers();
-    } catch (error) {
-      if (mounted) setState(() => _error = apiErrorMessage(error));
-    } finally {
-      if (mounted) setState(() => _sending = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<Map<String, dynamic>>(
-      future: _customers,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return _AdminEmpty(
-            icon: Icons.cloud_off_rounded,
-            title: "Customers unavailable",
-            body: apiErrorMessage(snapshot.error!),
-            action: OutlinedButton(onPressed: _reloadCustomers, child: const Text("Try again")),
-          );
-        }
-        final customers = rows(snapshot.data ?? {}, "customers");
-        return RefreshIndicator(
-          onRefresh: _reloadCustomers,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
-                child: const Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.lock_clock_rounded, size: 18, color: brand),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        "Settling is a sensitive action. The server accepts it only within 15 minutes of a real sign-in. If it is rejected, sign out and sign in again.",
-                        style: TextStyle(color: muted, fontSize: 11.5, height: 1.45),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              DropdownButtonFormField<String>(
-                key: ValueKey("settle-customer-$_uid"),
-                initialValue: _uid,
-                decoration: const InputDecoration(labelText: "Customer"),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text("Choose a customer")),
-                  ...customers.map((customer) => DropdownMenuItem(
-                        value: customer["uid"] as String,
-                        child: Text("${customer["name"]} · ${formatPaise(customer["balancePaise"] as int? ?? 0)}"),
-                      )),
-                ],
-                onChanged: (value) => _changed(() {
-                  _uid = value;
-                  _reauth = false;
-                  _receipt = null;
-                  _success = null;
-                  _refreshPreview();
-                }),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                key: ValueKey("settle-mode-$_mode"),
-                initialValue: _mode,
-                decoration: const InputDecoration(labelText: "Mode"),
-                items: const [
-                  DropdownMenuItem(value: "full", child: Text("Full settlement (discount applies)")),
-                  DropdownMenuItem(value: "partial", child: Text("Partial (no discount)")),
-                ],
-                onChanged: (value) => _changed(() {
-                  _mode = value ?? "full";
-                  _refreshPreview();
-                }),
-              ),
-              if (_mode == "partial")
-                TextField(
-                  controller: _paid,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: "Amount received (₹)"),
-                  onChanged: (_) => _changed(_refreshPreview),
-                ),
-              DropdownButtonFormField<String>(
-                key: ValueKey("settle-method-$_method"),
-                initialValue: _method,
-                decoration: const InputDecoration(labelText: "Method"),
-                items: const [
-                  DropdownMenuItem(value: "cash", child: Text("Cash")),
-                  DropdownMenuItem(value: "upi", child: Text("UPI")),
-                ],
-                onChanged: (value) => _changed(() => _method = value ?? "cash"),
-              ),
-              TextField(
-                controller: _note,
-                maxLength: 300,
-                decoration: const InputDecoration(labelText: "Note (optional)", counterText: ""),
-                onChanged: (_) => _intentKey = null,
-              ),
-              CheckboxListTile(
-                value: _reauth,
-                onChanged: _sending ? null : (value) => setState(() => _reauth = value ?? false),
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: const Text(
-                  "I re-authenticated with the customer present.",
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                ),
-                subtitle: const Text("Required before recording money.", style: TextStyle(fontSize: 11.5)),
-              ),
-              const SizedBox(height: 8),
-              if (_uid == null)
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Text(
-                      "Choose a customer to see the server's settlement calculation.",
-                      style: TextStyle(color: muted, fontSize: 12.5),
-                    ),
-                  ),
-                )
-              else
-                FutureBuilder<Map<String, dynamic>>(
-                  future: _previewFuture,
-                  builder: (context, previewSnapshot) {
-                    if (previewSnapshot.connectionState == ConnectionState.waiting) {
-                      return const Card(
-                        color: maroon,
-                        child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: LinearProgressIndicator(color: marigold),
-                        ),
-                      );
-                    }
-                    if (previewSnapshot.hasError) {
-                      return Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text("Preview unavailable", style: TextStyle(fontWeight: FontWeight.w600)),
-                              const SizedBox(height: 4),
-                              Text(apiErrorMessage(previewSnapshot.error!), style: const TextStyle(color: muted, fontSize: 12)),
-                              TextButton(onPressed: () => setState(_refreshPreview), child: const Text("Try again")),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
-                    final data = previewSnapshot.data;
-                    if (data == null) return const SizedBox.shrink();
-                    final balance = (data["balancePaise"] as num?)?.toInt() ?? 0;
-                    final rateBps = (data["discountRateBps"] as num?)?.toInt() ?? 0;
-                    final preview = (data["preview"] as Map?)?.cast<String, dynamic>();
-                    if (balance <= 0) {
-                      return const Card(
-                        child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Text("This card has nothing outstanding.", style: TextStyle(color: leaf, fontWeight: FontWeight.w600)),
-                        ),
-                      );
-                    }
-                    if (preview == null) {
-                      return const Card(
-                        child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Text(
-                            "Enter a partial amount between ₹0.01 and the full balance to see the calculation.",
-                            style: TextStyle(color: muted, fontSize: 12.5, height: 1.45),
-                          ),
-                        ),
-                      );
-                    }
-                    final discount = (preview["discountPaise"] as num?)?.toInt() ?? 0;
-                    final collect = (preview["paidPaise"] as num?)?.toInt() ?? 0;
-                    final after = (preview["balanceAfterPaise"] as num?)?.toInt() ?? balance;
-                    return Card(
-                      color: maroon,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              "SERVER MATH · ${(rateBps / 100).toStringAsFixed(rateBps % 100 == 0 ? 0 : 1)}% RATE",
-                              style: const TextStyle(color: marigold, fontSize: 11),
-                            ),
-                            const SizedBox(height: 4),
-                            Text("Balance ${formatPaise(balance)}", style: const TextStyle(color: cream, fontSize: 22, fontWeight: FontWeight.w700)),
-                            Text("Discount ${formatPaise(discount)}", style: const TextStyle(color: cream)),
-                            Text("Collect ${formatPaise(collect)}", style: const TextStyle(color: marigold, fontSize: 18, fontWeight: FontWeight.w700)),
-                            Text("Balance after ${formatPaise(after)}", style: const TextStyle(color: cream)),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: _uid == null || _sending ? null : _settle,
-                child: _sending
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: paper))
-                    : const Text("Confirm settlement"),
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: brand.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
-                  child: Text(_error!, style: const TextStyle(color: brand, fontSize: 12.5, height: 1.45)),
-                ),
-              ],
-              if (_success != null) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: leaf.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(_success!, style: const TextStyle(color: leaf, fontWeight: FontWeight.w600, fontSize: 12.5)),
-                      if (_receipt != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          "Receipt ${_receipt!["id"] ?? ""}",
-                          style: const TextStyle(color: muted, fontSize: 11.5),
-                        ),
-                        Text(
-                          "Collected ${formatPaise((_receipt!["paidPaise"] as num?)?.toInt() ?? 0)} · ${_receipt!["method"] ?? ""}",
-                          style: const TextStyle(color: ink, fontSize: 12.5),
-                        ),
-                        Text(
-                          "Balance after ${formatPaise((_receipt!["balanceAfterPaise"] as num?)?.toInt() ?? 0)}",
-                          style: const TextStyle(color: muted, fontSize: 11.5),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ],
           ),
         );
       },
@@ -963,6 +609,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
   late Future<List<Object>> _data = _load();
   final _search = TextEditingController();
   String _query = "";
+  String _statusFilter = "all";
 
   @override
   void didUpdateWidget(covariant AdminProductsPage oldWidget) {
@@ -988,7 +635,9 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
 
   Future<void> refresh() async {
     final next = _load();
-    setState(() => _data = next);
+    setState(() {
+      _data = next;
+    });
     try {
       await next;
     } catch (_) {
@@ -1022,9 +671,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
       child: _AdminNoticeCard(
         icon: Icons.inventory_2_outlined,
         title: "No products yet",
-        body: categories.isEmpty
-            ? "Add a category in the shop admin first. Every product here needs a category."
-            : "Add the first item so it appears on the menu.",
+        body: categories.isEmpty ? "Add a category in the shop admin first. Every product here needs a category." : "Add the first item so it appears on the menu.",
         action: categories.isEmpty
             ? null
             : FilledButton.icon(
@@ -1042,35 +689,75 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
       orElse: () => const <String, dynamic>{},
     );
     final categoryName = (category["name"] as String? ?? "").trim();
-    final available = product["isAvailable"] == true;
+    final availability = normaliseStockStatus(
+      product["availability"] ?? ((product["isAvailable"] == true) ? "available" : "sold_out"),
+    );
     final price = (product["pricePaise"] as num?)?.toInt() ?? 0;
     final name = product["name"] as String? ?? "";
+    final id = product["id"] as String? ?? "";
+    final image = (product["imageUrl"] as String? ?? "").trim();
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: line)),
-      child: ListTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        onTap: () => _openEditor(product, categories),
-        title: Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-        ),
-        subtitle: Text(
-          "${categoryName.isEmpty ? "Uncategorised" : categoryName} · ${available ? "Available" : "Sold out"}",
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 11.5),
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(formatPaise(price), style: const TextStyle(color: brand, fontWeight: FontWeight.w600, fontSize: 13)),
-            const SizedBox(width: 2),
-            const Icon(Icons.chevron_right_rounded, color: muted, size: 20),
-          ],
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+            onTap: () => _openEditor(product, categories),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 8, 8),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      width: 56,
+                      height: 56,
+                      child: image.isEmpty
+                          ? const ColoredBox(
+                              color: line,
+                              child: Center(child: Icon(Icons.bakery_dining_outlined, color: muted)),
+                            )
+                          : CounterImage(path: image, radius: 12, scrim: false),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          categoryName.isEmpty ? "Uncategorised" : categoryName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: muted, fontSize: 11.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(formatPaise(price), style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600, fontSize: 13)),
+                  const Icon(Icons.chevron_right_rounded, color: muted, size: 20),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: StockStatusPicker(
+              initialStatus: availability,
+              onSet: (status) => apiClient.patch("/admin/products/$id", {"availability": status}),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1081,7 +768,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
       future: _data,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          return Scaffold(body: Center(child: CircularProgressIndicator(color: surfaceAccent(context))));
         }
         if (snapshot.hasError) {
           return Scaffold(
@@ -1089,14 +776,24 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
               icon: Icons.cloud_off_rounded,
               title: "Catalogue unavailable",
               body: apiErrorMessage(snapshot.error!),
-              action: OutlinedButton(onPressed: refresh, child: const Text("Try again")),
+              action: OutlinedButton(onPressed: refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
             ),
           );
         }
         final products = rows(snapshot.data![0] as Map<String, dynamic>, "products");
         final catalog = snapshot.data![1] as Map<String, dynamic>;
         final categories = ((catalog["categories"] as List?) ?? const []).cast<Map<String, dynamic>>();
-        final filtered = products.where((product) => matchesProductQuery(product, _query)).toList();
+        final filtered = products
+            .where(
+              (product) =>
+                  matchesProductQuery(product, _query) &&
+                  (_statusFilter == "all" ||
+                      normaliseStockStatus(
+                            product["availability"] ?? ((product["isAvailable"] == true) ? "available" : "sold_out"),
+                          ) ==
+                          _statusFilter),
+            )
+            .toList();
         return Scaffold(
           floatingActionButton: categories.isEmpty
               ? null
@@ -1106,6 +803,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                   label: const Text("New product"),
                 ),
           body: RefreshIndicator(
+            color: surfaceAccent(context),
             onRefresh: refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -1127,10 +825,43 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                             ),
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      ChoiceChip(
+                        label: const Text("All"),
+                        selected: _statusFilter == "all",
+                        onSelected: (_) => setState(() => _statusFilter = "all"),
+                      ),
+                      for (final status in stockStatuses) ...[
+                        Builder(
+                          builder: (context) {
+                            final selected = _statusFilter == status.key;
+                            final onStatus = readableTextOn(status.color, preferred: ink);
+                            return ChoiceChip(
+                              avatar: Icon(status.icon, size: 16, color: selected ? onStatus : muted),
+                              label: Text(status.label),
+                              labelStyle: TextStyle(
+                                fontSize: 13,
+                                color: selected ? onStatus : ink,
+                                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                              ),
+                              showCheckmark: false,
+                              selected: selected,
+                              selectedColor: status.color,
+                              onSelected: (_) => setState(() => _statusFilter = status.key),
+                            );
+                          },
+                        ),
+                      ],
+                    ],
+                  ),
                   const SizedBox(height: 10),
                   Text(
-                    _query.isEmpty ? "${products.length} products" : "${filtered.length} of ${products.length} products",
-                    style: const TextStyle(color: muted, fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1.2),
+                    _query.isEmpty && _statusFilter == "all" ? "${products.length} products" : "${filtered.length} of ${products.length} products",
+                    style: TextStyle(color: surfaceMuted(context), fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1.2),
                   ),
                   const SizedBox(height: 8),
                 ],
@@ -1169,11 +900,10 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
   late final TextEditingController _name;
   late final TextEditingController _nameTa;
   late final TextEditingController _price;
-  late final TextEditingController _regular;
   late final TextEditingController _image;
   late final TextEditingController _description;
   String? _categoryId;
-  bool _available = true;
+  String _availability = "available";
   bool _saving = false;
   String? _error;
 
@@ -1184,12 +914,10 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
     _name = TextEditingController(text: product["name"] as String? ?? "");
     _nameTa = TextEditingController(text: product["nameTa"] as String? ?? "");
     final price = (product["pricePaise"] as num?)?.toInt() ?? 0;
-    final regular = (product["regularPricePaise"] as num?)?.toInt();
     _price = TextEditingController(text: _isNew ? "" : _rupees(price));
-    _regular = TextEditingController(text: regular == null ? "" : _rupees(regular));
     _image = TextEditingController(text: product["imageUrl"] as String? ?? "");
     _description = TextEditingController(text: product["description"] as String? ?? "");
-    _available = product["isAvailable"] as bool? ?? true;
+    _availability = product["availability"] as String? ?? ((product["isAvailable"] as bool? ?? true) ? "available" : "sold_out");
 
     final categoryIds = widget.categories.map((category) => category["id"]).toSet();
     _categoryId = product["categoryId"] as String?;
@@ -1202,7 +930,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
 
   @override
   void dispose() {
-    for (final controller in [_name, _nameTa, _price, _regular, _image, _description]) {
+    for (final controller in [_name, _nameTa, _price, _image, _description]) {
       controller.dispose();
     }
     super.dispose();
@@ -1221,16 +949,6 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
       _fail("Enter a price greater than ₹0.");
       return;
     }
-    final regularText = _regular.text.trim();
-    final regular = regularText.isEmpty ? null : double.tryParse(regularText);
-    if (regularText.isNotEmpty && (regular == null || regular < 0)) {
-      _fail("Enter a valid regular price, or leave it blank.");
-      return;
-    }
-    if (regular != null && regular < price) {
-      _fail("The regular price must be at least the sale price.");
-      return;
-    }
     final categoryId = _categoryId;
     if (categoryId == null) {
       _fail("Choose a category.");
@@ -1247,9 +965,8 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
       description: _description.text,
       categoryId: categoryId,
       pricePaise: (price * 100).round(),
-      regularPricePaise: regular == null ? null : (regular * 100).round(),
       imageUrl: _image.text,
-      isAvailable: _available,
+      availability: _availability,
     );
     try {
       final id = widget.product?["id"] as String?;
@@ -1334,25 +1051,10 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                       helperText: "Used when the Tamil menu is on.",
                     ),
                   ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _price,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: const InputDecoration(labelText: "Price (₹)"),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextField(
-                          controller: _regular,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: const InputDecoration(labelText: "Regular price (₹)", helperText: "Optional"),
-                        ),
-                      ),
-                    ],
+                  TextField(
+                    controller: _price,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: "Price (₹)"),
                   ),
                   if (widget.categories.isEmpty)
                     const Padding(
@@ -1388,12 +1090,33 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                     maxLines: 3,
                     decoration: const InputDecoration(labelText: "Description (optional)"),
                   ),
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    value: _available,
-                    onChanged: _saving ? null : (value) => setState(() => _available = value),
-                    title: const Text("Available to order", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                    subtitle: const Text("Sold-out products stay visible but cannot be added.", style: TextStyle(fontSize: 11.5)),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text("Availability", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final option in const [
+                            MapEntry("available", "Available"),
+                            MapEntry("sold_out", "Sold out"),
+                            MapEntry("temporarily_unavailable", "Temporarily unavailable"),
+                          ])
+                            ChoiceChip(
+                              label: Text(option.value),
+                              selected: _availability == option.key,
+                              onSelected: _saving ? null : (_) => setState(() => _availability = option.key),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        "Unavailable products stay visible but cannot be added.",
+                        style: TextStyle(fontSize: 11.5),
+                      ),
+                    ],
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 10),
@@ -1449,7 +1172,9 @@ class _AdminOffersPageState extends State<AdminOffersPage> {
 
   Future<void> refresh() async {
     final next = apiClient.get("/admin/offers");
-    setState(() => _data = next);
+    setState(() {
+      _data = next;
+    });
     try {
       await next;
     } catch (_) {
@@ -1484,7 +1209,6 @@ class _AdminOffersPageState extends State<AdminOffersPage> {
     final title = offer["title"] as String? ?? "";
     final description = (offer["description"] as String? ?? "").trim();
     final active = offer["isActive"] == true;
-    final regulars = offer["audience"] == "regular";
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: line)),
@@ -1507,7 +1231,7 @@ class _AdminOffersPageState extends State<AdminOffersPage> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(_discountLabel(offer), style: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 15)),
+                  Text(_discountLabel(offer), style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700, fontSize: 15)),
                 ],
               ),
               if (description.isNotEmpty) ...[
@@ -1517,8 +1241,6 @@ class _AdminOffersPageState extends State<AdminOffersPage> {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  _AdminChip(label: regulars ? "REGULARS" : "EVERYONE", color: regulars ? maroon : brand),
-                  const SizedBox(width: 6),
                   _AdminChip(label: active ? "LIVE" : "PAUSED", color: active ? leaf : muted),
                   const Spacer(),
                   const Icon(Icons.chevron_right_rounded, color: muted, size: 20),
@@ -1537,7 +1259,7 @@ class _AdminOffersPageState extends State<AdminOffersPage> {
       future: _data,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          return Scaffold(body: Center(child: CircularProgressIndicator(color: surfaceAccent(context))));
         }
         if (snapshot.hasError) {
           return Scaffold(
@@ -1545,7 +1267,7 @@ class _AdminOffersPageState extends State<AdminOffersPage> {
               icon: Icons.cloud_off_rounded,
               title: "Offers unavailable",
               body: apiErrorMessage(snapshot.error!),
-              action: OutlinedButton(onPressed: refresh, child: const Text("Try again")),
+              action: OutlinedButton(onPressed: refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
             ),
           );
         }
@@ -1557,21 +1279,22 @@ class _AdminOffersPageState extends State<AdminOffersPage> {
             label: const Text("New offer"),
           ),
           body: RefreshIndicator(
+            color: surfaceAccent(context),
             onRefresh: refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
               children: [
-                const Text(
-                  "Audience is configuration: everyone or regulars only. Guests never receive member offers.",
-                  style: TextStyle(color: muted, fontSize: 12, height: 1.45),
+                Text(
+                  "Every live offer is visible to all customers and applied at the counter.",
+                  style: TextStyle(color: surfaceMuted(context), fontSize: 12, height: 1.45),
                 ),
                 const SizedBox(height: 12),
                 if (offers.isEmpty)
                   _AdminNoticeCard(
                     icon: Icons.local_offer_outlined,
                     title: "No offers yet",
-                    body: "Publish a public or regulars-only offer. It starts immediately and can be paused at any time.",
+                    body: "Publish an offer. It starts immediately and can be paused at any time.",
                     action: FilledButton.icon(
                       onPressed: () => _openEditor(null),
                       icon: const Icon(Icons.add_rounded),
@@ -1605,7 +1328,6 @@ class _OfferEditorSheetState extends State<_OfferEditorSheet> {
   late final TextEditingController _description;
   late final TextEditingController _percent;
   late final TextEditingController _flat;
-  late String _audience;
   late String _kind;
   late bool _active;
   bool _saving = false;
@@ -1622,7 +1344,6 @@ class _OfferEditorSheetState extends State<_OfferEditorSheet> {
     final flat = (offer["flatOffPaise"] as num?)?.toInt();
     _percent = TextEditingController(text: _isNew ? "" : _rupees(bps));
     _flat = TextEditingController(text: flat == null ? "" : _rupees(flat));
-    _audience = offer["audience"] as String? ?? "public";
     _kind = offer["kind"] as String? ?? "percent";
     _active = offer["isActive"] as bool? ?? true;
   }
@@ -1671,7 +1392,6 @@ class _OfferEditorSheetState extends State<_OfferEditorSheet> {
       title: title,
       titleTa: _titleTa.text,
       description: _description.text,
-      audience: _audience,
       kind: _kind,
       percentBps: percentBps,
       flatOffPaise: flatPaise,
@@ -1764,16 +1484,6 @@ class _OfferEditorSheetState extends State<_OfferEditorSheet> {
                     decoration: const InputDecoration(labelText: "Description (optional)"),
                   ),
                   DropdownButtonFormField<String>(
-                    key: ValueKey("offer-editor-audience-$_audience"),
-                    initialValue: _audience,
-                    decoration: const InputDecoration(labelText: "Audience"),
-                    items: const [
-                      DropdownMenuItem(value: "public", child: Text("Everyone")),
-                      DropdownMenuItem(value: "regular", child: Text("Regulars only")),
-                    ],
-                    onChanged: (value) => setState(() => _audience = value ?? "public"),
-                  ),
-                  DropdownButtonFormField<String>(
                     key: ValueKey("offer-editor-kind-$_kind"),
                     initialValue: _kind,
                     decoration: const InputDecoration(labelText: "Discount type"),
@@ -1799,10 +1509,10 @@ class _OfferEditorSheetState extends State<_OfferEditorSheet> {
                     contentPadding: EdgeInsets.zero,
                     value: _active,
                     onChanged: _saving ? null : (value) => setState(() => _active = value),
-                    title: const Text("Live for customers", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                    title: Text("Live for customers", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: ink)),
                     subtitle: Text(
                       _active ? "Visible wherever the offer applies." : "Hidden until you switch it back on.",
-                      style: const TextStyle(fontSize: 11.5),
+                      style: const TextStyle(fontSize: 11.5, color: muted),
                     ),
                   ),
                   if (_error != null) ...[
@@ -1892,7 +1602,9 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
   }
 
   Future<void> refresh() async {
-    setState(() => _data = apiClient.get("/admin/customers"));
+    setState(() {
+      _data = apiClient.get("/admin/customers");
+    });
     try {
       await _data;
     } catch (_) {
@@ -1900,44 +1612,44 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
     }
   }
 
-  Future<void> setStatus(Map<String, dynamic> customer, bool approve) async {
+  Future<void> setActive(Map<String, dynamic> customer, bool active) async {
     final uid = customer["uid"] as String? ?? "";
     if (uid.isEmpty || _moving.contains(uid) || customerRoleOf(customer) == "admin") return;
     final name = (customer["name"] as String? ?? "").trim();
     await confirmAction(
       context,
-      approve ? 'Approve ${name.isEmpty ? "this customer" : name}?' : "Revoke regular status?",
+      active ? 'Reactivate ${name.isEmpty ? "this customer" : name}?' : 'Deactivate ${name.isEmpty ? "this customer" : name}?',
       () async {
         setState(() => _moving.add(uid));
         try {
-          await apiClient.post("/admin/customers/$uid/${approve ? "approve" : "revoke"}", {});
+          await apiClient.patch("/admin/customers/$uid", {"isActive": active});
           await refresh();
         } finally {
           if (mounted) setState(() => _moving.remove(uid));
         }
       },
-      success: approve ? "Regular approved." : "Regular status revoked.",
-      body: approve
-          ? "They get member prices, regulars-only offers and a privilege card from now on. This writes an audit row."
-          : "Member prices and regulars-only offers disappear immediately. Their outstanding balance stays on the books and can still be settled. This writes an audit row.",
-      confirmLabel: approve ? "Approve" : "Revoke status",
-      destructive: !approve,
+      success: active ? "Customer reactivated." : "Customer deactivated.",
+      body: active
+          ? "They can sign in and place preorders again. This writes an audit row."
+          : "They can no longer sign in or place preorders. Their past orders stay on record. This writes an audit row.",
+      confirmLabel: active ? "Reactivate" : "Deactivate",
+      destructive: !active,
     );
   }
 
-  Future<void> _addRegular() async {
+  Future<void> _addCustomer() async {
     final created = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (context) => const _NewRegularSheet(),
+      builder: (context) => const _NewCustomerSheet(),
     );
     if (!mounted || created != true) return;
     await refresh();
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text("Account created. Approve it to unlock member pricing.")));
+      ..showSnackBar(const SnackBar(content: Text("Account created. It is ready to use now.")));
   }
 
   Future<void> _openDetails(Map<String, dynamic> customer) async {
@@ -1962,7 +1674,7 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
   }
 
   int _rank(Map<String, dynamic> customer) => switch (customerRoleOf(customer)) {
-        "pending" => 0,
+        "inactive" => 0,
         "admin" => 1,
         _ => 2,
       };
@@ -1973,18 +1685,18 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
       future: _data,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return Center(child: CircularProgressIndicator(color: surfaceAccent(context)));
         }
         if (snapshot.hasError) {
           return _AdminEmpty(
             icon: Icons.cloud_off_rounded,
             title: "Customers unavailable",
             body: apiErrorMessage(snapshot.error!),
-            action: OutlinedButton(onPressed: refresh, child: const Text("Try again")),
+            action: OutlinedButton(onPressed: refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
           );
         }
         final all = rows(snapshot.data ?? {}, "customers");
-        final pending = all.where((customer) => customerRoleOf(customer) == "pending").length;
+        final inactive = all.where((customer) => customerRoleOf(customer) == "inactive").length;
         final filtered = all.where((customer) => matchesCustomerQuery(customer, _query)).toList()
           ..sort((a, b) {
             final rank = _rank(a).compareTo(_rank(b));
@@ -1994,6 +1706,7 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
             return an.compareTo(bn);
           });
         return RefreshIndicator(
+          color: surfaceAccent(context),
           onRefresh: refresh,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -2003,10 +1716,10 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
                   child: Text(
-                    pending == 0
-                        ? "${all.length} ${all.length == 1 ? "account" : "accounts"} · all approved"
-                        : "${all.length} ${all.length == 1 ? "account" : "accounts"} · $pending waiting",
-                    style: const TextStyle(color: muted, fontSize: 12),
+                    inactive == 0
+                        ? "${all.length} ${all.length == 1 ? "account" : "accounts"} · all active"
+                        : "${all.length} ${all.length == 1 ? "account" : "accounts"} · $inactive inactive",
+                    style: TextStyle(color: surfaceMuted(context), fontSize: 12),
                   ),
                 ),
                 TextField(
@@ -2032,9 +1745,10 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
                 ),
                 const SizedBox(height: 10),
                 FilledButton.icon(
-                  onPressed: _addRegular,
+                  onPressed: _addCustomer,
+                  style: surfaceFilledButtonStyle(context),
                   icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
-                  label: const Text("New regular"),
+                  label: const Text("New customer"),
                 ),
                 const SizedBox(height: 14),
               ],
@@ -2042,11 +1756,11 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
                 _AdminNoticeCard(
                   icon: Icons.people_outline_rounded,
                   title: "No customers yet",
-                  body: "Add a counter account for a regular, or wait for a customer to sign in to the app.",
+                  body: "Add a counter account for a customer, or wait for someone to sign in to the app.",
                   action: FilledButton.icon(
-                    onPressed: _addRegular,
+                    onPressed: _addCustomer,
                     icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
-                    label: const Text("Add the first regular"),
+                    label: const Text("Add the first customer"),
                   ),
                 )
               else if (filtered.isEmpty)
@@ -2077,7 +1791,6 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
     final isMe = _isMe(customer);
     final name = (customer["name"] as String? ?? "").trim();
     final phone = (customer["phone"] as String? ?? "").trim();
-    final balance = (customer["balancePaise"] as num?)?.toInt() ?? 0;
     final chipColor = switch (role) {
       "admin" => maroon,
       "regular" => leaf,
@@ -2127,14 +1840,6 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         _AdminChip(label: customerRoleLabel(customer), color: chipColor),
-                        Text(
-                          "Balance ${formatPaise(balance)}",
-                          style: TextStyle(
-                            color: balance > 0 ? brand : muted,
-                            fontWeight: balance > 0 ? FontWeight.w700 : FontWeight.w500,
-                            fontSize: 12.5,
-                          ),
-                        ),
                       ],
                     ),
                   ],
@@ -2142,11 +1847,11 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
               ),
               const SizedBox(width: 8),
               if (role == "admin")
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
                   child: Tooltip(
                     message: "Admin accounts are managed in the admin console",
-                    child: Icon(Icons.verified_user_rounded, color: maroon, size: 22),
+                    child: Icon(Icons.verified_user_rounded, color: Theme.of(context).colorScheme.primary, size: 22),
                   ),
                 )
               else if (busy)
@@ -2155,13 +1860,13 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
                   height: 44,
                   child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
                 )
-              else if (role == "pending")
+              else if (role == "inactive")
                 SizedBox(
                   height: 48,
                   child: FilledButton(
                     style: _compactFilled,
-                    onPressed: () => setStatus(customer, true),
-                    child: const Text("Approve"),
+                    onPressed: () => setActive(customer, true),
+                    child: const Text("Reactivate"),
                   ),
                 )
               else
@@ -2169,8 +1874,8 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
                   height: 48,
                   child: OutlinedButton(
                     style: _compactDanger,
-                    onPressed: () => setStatus(customer, false),
-                    child: const Text("Revoke"),
+                    onPressed: () => setActive(customer, false),
+                    child: const Text("Deactivate"),
                   ),
                 ),
             ],
@@ -2236,14 +1941,14 @@ class _AdminNoticeCard extends StatelessWidget {
   }
 }
 
-class _NewRegularSheet extends StatefulWidget {
-  const _NewRegularSheet();
+class _NewCustomerSheet extends StatefulWidget {
+  const _NewCustomerSheet();
 
   @override
-  State<_NewRegularSheet> createState() => _NewRegularSheetState();
+  State<_NewCustomerSheet> createState() => _NewCustomerSheetState();
 }
 
-class _NewRegularSheetState extends State<_NewRegularSheet> {
+class _NewCustomerSheetState extends State<_NewCustomerSheet> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
   bool _saving = false;
@@ -2302,12 +2007,12 @@ class _NewRegularSheetState extends State<_NewRegularSheet> {
             ),
             Row(
               children: [
-                const Expanded(child: Text("New regular account", style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
+                const Expanded(child: Text("New customer account", style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
                 IconButton(tooltip: "Close", onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
               ],
             ),
             const Text(
-              "Creates a counter account for a regular. It starts pending; approve it here to unlock member prices, offers and the privilege card.",
+              "Creates a counter account for a customer. It is active immediately and can place preorders.",
               style: TextStyle(color: muted, fontSize: 12.5, height: 1.45),
             ),
             const SizedBox(height: 14),
@@ -2338,9 +2043,7 @@ class _NewRegularSheetState extends State<_NewRegularSheet> {
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _saving ? null : _create,
-              child: _saving
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: paper))
-                  : const Text("Create account"),
+              child: _saving ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: paper)) : const Text("Create account"),
             ),
           ],
         ),
@@ -2366,7 +2069,9 @@ class _CustomerDetailSheetState extends State<_CustomerDetailSheet> {
     return apiClient.get("/admin/customers/$uid");
   }
 
-  void _retry() => setState(() => _data = _load());
+  void _retry() => setState(() {
+        _data = _load();
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -2386,7 +2091,9 @@ class _CustomerDetailSheetState extends State<_CustomerDetailSheet> {
             future: _data,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
+                // This sheet is always a paper surface, so the campaign primary
+                // (dark green, maroon) stays legible here.
+                return Center(child: CircularProgressIndicator(color: Theme.of(context).colorScheme.primary));
               }
               if (snapshot.hasError) {
                 return Center(
@@ -2403,12 +2110,10 @@ class _CustomerDetailSheetState extends State<_CustomerDetailSheet> {
               }
               final data = snapshot.data ?? const <String, dynamic>{};
               final customer = (data["customer"] as Map?)?.cast<String, dynamic>() ?? widget.customer;
-              final ledger = rows(data, "ledger");
               final orders = rows(data, "orders");
               final name = (customer["name"] as String? ?? "").trim();
               final phone = (customer["phone"] as String? ?? "").trim();
               final role = customerRoleOf(customer);
-              final balance = (customer["balancePaise"] as num?)?.toInt() ?? 0;
               final chipColor = switch (role) {
                 "admin" => maroon,
                 "regular" => leaf,
@@ -2421,10 +2126,10 @@ class _CustomerDetailSheetState extends State<_CustomerDetailSheet> {
                     children: [
                       CircleAvatar(
                         radius: 24,
-                        backgroundColor: maroon,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
                         child: Text(
                           initialsOf(name.isEmpty ? "Customer" : name),
-                          style: const TextStyle(color: marigold, fontWeight: FontWeight.w800, fontSize: 14),
+                          style: TextStyle(color: Theme.of(context).colorScheme.onPrimary, fontWeight: FontWeight.w800, fontSize: 14),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -2438,8 +2143,7 @@ class _CustomerDetailSheetState extends State<_CustomerDetailSheet> {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                             ),
-                            if (phone.isNotEmpty)
-                              Text(phone, style: const TextStyle(color: muted, fontSize: 12.5)),
+                            if (phone.isNotEmpty) Text(phone, style: const TextStyle(color: muted, fontSize: 12.5)),
                           ],
                         ),
                       ),
@@ -2454,38 +2158,42 @@ class _CustomerDetailSheetState extends State<_CustomerDetailSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text("Outstanding balance", style: TextStyle(color: muted, fontSize: 11)),
-                        const SizedBox(height: 2),
-                        Text(formatPaise(balance), style: TextStyle(color: balance > 0 ? brand : leaf, fontSize: 28, fontWeight: FontWeight.w700, height: 1.1)),
-                        const SizedBox(height: 8),
                         Text(
-                          "Joined ${adminDateLabel(customer["createdAt"])}"
-                          "${(customer["oldestUnpaidAt"] as String?) == null ? "" : " · oldest unpaid ${adminDateLabel(customer["oldestUnpaidAt"])}"}",
+                          "Joined ${adminDateLabel(customer["createdAt"])}",
                           style: const TextStyle(color: muted, fontSize: 11.5),
                         ),
                         if (role == "admin") ...[
                           const SizedBox(height: 8),
-                          const Text(
-                            "Admin accounts are managed in the admin console and cannot be approved or revoked here.",
-                            style: TextStyle(color: maroon, fontSize: 11.5, height: 1.4),
+                          Text(
+                            "Admin accounts are managed in the admin console and cannot be deactivated here.",
+                            style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 11.5, height: 1.4),
                           ),
                         ],
                       ],
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      const Text("Statement", style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                      const Spacer(),
-                      Text("${ledger.length} ${ledger.length == 1 ? "entry" : "entries"}", style: const TextStyle(color: muted, fontSize: 11)),
-                    ],
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      key: const ValueKey("customer-chat-button"),
+                      onPressed: () {
+                        final uid = customer["uid"] as String? ?? "";
+                        if (uid.isEmpty) return;
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ChatPage(
+                              admin: true,
+                              customerUid: uid,
+                              customerName: name.isEmpty ? "Unnamed customer" : name,
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.forum_outlined, size: 18),
+                      label: const Text("Chat with customer"),
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  if (ledger.isEmpty)
-                    const Text("No entries yet. Charges appear when an order is completed; settlements appear when the card is cleared.", style: TextStyle(color: muted, fontSize: 12.5, height: 1.45))
-                  else
-                    for (final entry in ledger) _LedgerLine(entry: entry),
                   const SizedBox(height: 18),
                   Row(
                     children: [
@@ -2505,68 +2213,6 @@ class _CustomerDetailSheetState extends State<_CustomerDetailSheet> {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _LedgerLine extends StatelessWidget {
-  const _LedgerLine({required this.entry});
-
-  final Map<String, dynamic> entry;
-
-  @override
-  Widget build(BuildContext context) {
-    final type = entry["type"] as String? ?? "charge";
-    final charge = (entry["chargePaise"] as num?)?.toInt() ?? 0;
-    final paid = (entry["paidPaise"] as num?)?.toInt() ?? 0;
-    final discount = (entry["discountPaise"] as num?)?.toInt() ?? 0;
-    final balanceAfter = (entry["balanceAfterPaise"] as num?)?.toInt();
-    final isCredit = charge == 0 && (paid > 0 || discount > 0);
-    final amount = isCredit ? paid + discount : charge;
-    final note = entry["note"] as String? ?? "";
-    final label = switch (type) {
-      "settlement" => "Settlement",
-      "adjustment" => "Adjustment",
-      _ => "Counter charge",
-    };
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
-      child: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: (isCredit ? leaf : brand).withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(isCredit ? Icons.south_west_rounded : Icons.north_east_rounded, size: 16, color: isCredit ? leaf : brand),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
-                Text(
-                  "${adminDateLabel(entry["createdAt"], pattern: "d MMM · hh:mm a")}"
-                  "${note.isEmpty ? "" : " · $note"}${balanceAfter == null ? "" : " · balance ${formatPaise(balanceAfter)}"}",
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: muted, fontSize: 10.5),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            "${isCredit ? "−" : "+"}${formatPaise(amount)}",
-            style: TextStyle(color: isCredit ? leaf : brand, fontWeight: FontWeight.w700, fontSize: 12.5),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -2593,7 +2239,7 @@ class _CustomerOrderLine extends StatelessWidget {
               children: [
                 Text(
                   status.isEmpty ? "Order" : status[0].toUpperCase() + status.substring(1),
-                  style: TextStyle(color: statusColor(status), fontWeight: FontWeight.w700, fontSize: 11, letterSpacing: 0.5),
+                  style: TextStyle(color: statusTextColor(status), fontWeight: FontWeight.w700, fontSize: 11, letterSpacing: 0.5),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -2616,7 +2262,6 @@ class _CustomerOrderLine extends StatelessWidget {
     );
   }
 }
-
 
 class AdminCampaignsPage extends StatefulWidget {
   const AdminCampaignsPage({super.key});
@@ -2645,12 +2290,17 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
   );
 
   Future<void> refresh() async {
-    setState(() => _data = apiClient.get("/admin/campaigns"));
+    setState(() {
+      _data = apiClient.get("/admin/campaigns");
+    });
     try {
       await _data;
     } catch (_) {
       // The FutureBuilder renders the error and offers a retry.
     }
+    // The admin just changed the live campaign: refresh the shared campaign
+    // state right away so the theme switches without waiting for the poll.
+    if (mounted) await CampaignScope.maybeOf(context)?.refresh();
   }
 
   Map<String, dynamic>? _liveCampaign(List<Map<String, dynamic>> campaigns) {
@@ -2680,11 +2330,15 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
       },
       success: published ? "Campaign unpublished." : "Campaign published.",
       body: published
-          ? "Every customer returns to the default shop theme immediately. This writes an audit row."
+          ? "Customers go back to the default shop look straight away."
           : replaces
-              ? 'This becomes the live campaign. "${live["name"]}" stops being live immediately, so customers see this campaign instead. This writes an audit row.'
-              : "This becomes the live campaign for every customer. This writes an audit row.",
-      confirmLabel: published ? "Unpublish" : replaces ? "Publish and replace" : "Publish",
+              ? 'Customers will see this campaign instead, and "${live["name"]}" will stop being live right away.'
+              : "Customers will see this campaign right away.",
+      confirmLabel: published
+          ? "Unpublish"
+          : replaces
+              ? "Publish and replace"
+              : "Publish",
       destructive: published || replaces,
     );
   }
@@ -2699,38 +2353,70 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
         child: _CampaignDetailSheet(campaign: campaign),
       ),
     );
-    if (!mounted || action != "edit") return;
-    await _edit(campaign);
+    if (!mounted || action == null) return;
+    if (action == "reset") {
+      await _reset(campaign);
+    } else if (action == "edit") {
+      await _edit(campaign);
+    }
+  }
+
+  Future<void> _reset(Map<String, dynamic> campaign) async {
+    final id = campaign["id"] as String? ?? "";
+    if (id.isEmpty || _moving.contains(id)) return;
+    final name = campaign["name"] as String? ?? "this campaign";
+    await confirmAction(
+      context,
+      'Reset "$name"?',
+      () async {
+        setState(() => _moving.add(id));
+        try {
+          await apiClient.post("/admin/campaigns/$id/reset", {});
+          await refresh();
+        } finally {
+          if (mounted) setState(() => _moving.remove(id));
+        }
+      },
+      success: "Campaign reset to draft with no discount.",
+      body: "The campaign becomes a draft and its discount is removed. If it is live now, customers go back to the shop's normal look and prices.",
+      confirmLabel: "Reset",
+      destructive: true,
+    );
   }
 
   Future<void> _create() async {
-    final saved = await showModalBottomSheet<bool>(
+    final saved = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (context) => const _CampaignEditorSheet(),
+      builder: (context) => const CampaignEditorSheet(),
     );
-    if (!mounted || saved != true) return;
+    if (!mounted || saved == null) return;
     await refresh();
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text("Draft created. Publish it when it is ready.")));
+      ..showSnackBar(SnackBar(content: Text(saved == "published" ? "Campaign created and published." : "Draft created. Publish it when it is ready.")));
   }
 
   Future<void> _edit(Map<String, dynamic> campaign) async {
-    final saved = await showModalBottomSheet<bool>(
+    final saved = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (context) => _CampaignEditorSheet(campaign: campaign),
+      builder: (context) => CampaignEditorSheet(campaign: campaign),
     );
-    if (!mounted || saved != true) return;
+    if (!mounted || saved == null) return;
     await refresh();
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text("Campaign saved.")));
+      ..showSnackBar(SnackBar(
+          content: Text(switch (saved) {
+        "published" => "Campaign saved and published.",
+        "reset" => "Campaign reset to draft with no discount.",
+        _ => "Campaign saved.",
+      })));
   }
 
   @override
@@ -2739,14 +2425,14 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
       future: _data,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return Center(child: CircularProgressIndicator(color: surfaceAccent(context)));
         }
         if (snapshot.hasError) {
           return _AdminEmpty(
             icon: Icons.cloud_off_rounded,
             title: "Campaigns unavailable",
             body: apiErrorMessage(snapshot.error!),
-            action: OutlinedButton(onPressed: refresh, child: const Text("Try again")),
+            action: OutlinedButton(onPressed: refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
           );
         }
         final campaigns = rows(snapshot.data ?? {}, "campaigns");
@@ -2760,6 +2446,7 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
             return bd.compareTo(ad);
           });
         return RefreshIndicator(
+          color: surfaceAccent(context),
           onRefresh: refresh,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -2769,7 +2456,7 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
                 _AdminNoticeCard(
                   icon: Icons.campaign_outlined,
                   title: "No campaigns yet",
-                  body: "A campaign gives the shop a festival theme, hero and sections. Create a draft, preview it, then publish when it is ready.",
+                  body: "A campaign gives the shop a festival look, a main banner and extra sections. Create a draft, check it, then publish when it is ready.",
                   action: FilledButton.icon(
                     onPressed: _create,
                     icon: const Icon(Icons.add_rounded, size: 20),
@@ -2784,18 +2471,17 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
                     children: [
                       Text(
                         "${campaigns.length} ${campaigns.length == 1 ? "campaign" : "campaigns"} · ${live == null ? "no live campaign" : "1 live"}",
-                        style: const TextStyle(color: muted, fontSize: 12),
+                        style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72), fontSize: 12),
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        live == null
-                            ? "Customers see the default shop theme until a campaign is published."
-                            : '"${live["name"]}" is live for every customer.',
-                        style: const TextStyle(color: muted, fontSize: 11.5, height: 1.4),
+                        live == null ? "Customers see the normal shop look until a campaign is published." : '"${live["name"]}" is live for every customer.',
+                        style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72), fontSize: 11.5, height: 1.4),
                       ),
                       const SizedBox(height: 10),
                       FilledButton.icon(
                         onPressed: _create,
+                        style: surfaceFilledButtonStyle(context),
                         icon: const Icon(Icons.add_rounded, size: 20),
                         label: const Text("New campaign"),
                       ),
@@ -2816,7 +2502,7 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
     final name = campaign["name"] as String? ?? "Untitled campaign";
     final published = campaign["status"] == "published";
     final busy = _moving.contains(id);
-    final sections = campaignSectionsFor(campaign, asMember: true);
+    final sections = campaignSectionsFor(campaign);
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       clipBehavior: Clip.antiAlias,
@@ -2848,10 +2534,23 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
                 "${sections.length} ${sections.length == 1 ? "section" : "sections"} · updated ${adminDateLabel(campaign["updatedAt"], pattern: "d MMM")}",
                 style: const TextStyle(color: muted, fontSize: 11),
               ),
+              if (((campaign["discountPercent"] as num?)?.toInt() ?? 0) > 0) ...[
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const Icon(Icons.local_offer_outlined, size: 13, color: leaf),
+                    const SizedBox(width: 4),
+                    Text(
+                      adminDiscountLabel(campaign),
+                      key: ValueKey("campaign-card-discount-$id"),
+                      style: const TextStyle(color: leaf, fontSize: 11, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Text("v${campaign["version"] ?? 1}", style: const TextStyle(color: muted, fontSize: 10.5)),
                   const Spacer(),
                   TextButton.icon(
                     style: _compactText,
@@ -2894,40 +2593,6 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
   }
 }
 
-class _CampaignPalette {
-  const _CampaignPalette(this.name, this.colors);
-
-  final String name;
-  final Map<String, String> colors;
-}
-
-const _campaignPalettes = [
-  _CampaignPalette("Festival maroon", {
-    "primary": "#7e1d2d",
-    "accent": "#d99a1e",
-    "surface": "#fbf3e3",
-    "onSurface": "#fff8e7",
-  }),
-  _CampaignPalette("Counter green", {
-    "primary": "#1d5a3a",
-    "accent": "#e6a41c",
-    "surface": "#f6f1e4",
-    "onSurface": "#fff8e7",
-  }),
-  _CampaignPalette("Marigold", {
-    "primary": "#a35f05",
-    "accent": "#7e1d2d",
-    "surface": "#fdf2dc",
-    "onSurface": "#fff8e7",
-  }),
-  _CampaignPalette("Ink", {
-    "primary": "#241512",
-    "accent": "#e6a41c",
-    "surface": "#f4ede2",
-    "onSurface": "#fff8e7",
-  }),
-];
-
 Color _campaignColor(Object? value, Color fallback) {
   final raw = (value ?? "").toString().replaceFirst("#", "").trim();
   if (raw.length != 6) return fallback;
@@ -2939,9 +2604,9 @@ Color _campaignColor(Object? value, Color fallback) {
 IconData _campaignSectionIcon(String? type) => switch (type) {
       "productCarousel" => Icons.view_carousel_outlined,
       "offerGrid" => Icons.local_offer_outlined,
-      "regularOffers" => Icons.card_giftcard_rounded,
       "textBlock" => Icons.notes_rounded,
       "banner" => Icons.image_outlined,
+      "splash" => Icons.auto_awesome_outlined,
       _ => Icons.widgets_outlined,
     };
 
@@ -2951,9 +2616,9 @@ String _campaignSectionDetail(Map<String, dynamic> section) {
   return switch (type) {
     "productCarousel" => "${ids.length} ${ids.length == 1 ? "product" : "products"}",
     "offerGrid" => "${ids.length} ${ids.length == 1 ? "offer" : "offers"}",
-    "regularOffers" => "Visible to approved regulars only",
-    "textBlock" => (section["body"] as String? ?? "").trim().isEmpty ? "Text block" : (section["body"] as String).trim(),
-    "banner" => (section["href"] as String? ?? "").trim().isEmpty ? "Banner" : (section["href"] as String).trim(),
+    "textBlock" => (section["body"] as String? ?? "").trim().isEmpty ? "Text" : (section["body"] as String).trim(),
+    "banner" => campaignDestinationLabel(section["href"] as String? ?? ""),
+    "splash" => (section["imageUrl"] as String? ?? "").trim().isEmpty ? "Built-in opening picture" : "Custom opening picture",
     _ => "Section",
   };
 }
@@ -2968,20 +2633,15 @@ class _CampaignDetailSheet extends StatefulWidget {
 }
 
 class _CampaignDetailSheetState extends State<_CampaignDetailSheet> {
-  bool _asMember = true;
-
   @override
   Widget build(BuildContext context) {
     final campaign = widget.campaign;
     final theme = (campaign["theme"] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{};
     final hero = (campaign["hero"] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{};
     final primary = _campaignColor(theme["primary"], maroon);
-    final onPrimary = _campaignColor(theme["onSurface"], paper);
+    final onPrimary = readableTextOn(primary, preferred: paper);
     final accent = _campaignColor(theme["accent"], marigold);
-    final surface = _campaignColor(theme["surface"], cream);
-    final sections = campaignSectionsFor(campaign, asMember: _asMember);
-    final allSections = campaignSectionsFor(campaign, asMember: true);
-    final hidden = allSections.length - sections.length;
+    final sections = campaignSectionsFor(campaign);
     final published = campaign["status"] == "published";
     return Column(
       children: [
@@ -3010,7 +2670,7 @@ class _CampaignDetailSheetState extends State<_CampaignDetailSheet> {
                         const Spacer(),
                         _swatch(accent),
                         const SizedBox(width: 6),
-                        _swatch(surface),
+                        _swatch(paper),
                         const SizedBox(width: 6),
                         _swatch(onPrimary),
                       ],
@@ -3041,44 +2701,22 @@ class _CampaignDetailSheetState extends State<_CampaignDetailSheet> {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
-              SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: Text("Guest")),
-                  ButtonSegment(value: true, label: Text("Regular")),
-                ],
-                selected: {_asMember},
-                onSelectionChanged: (values) => setState(() => _asMember = values.first),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _asMember
-                    ? "Approved members see every section."
-                    : "Guests see public sections only; member-offer blocks are hidden.",
-                style: const TextStyle(color: muted, fontSize: 11.5),
-              ),
               const SizedBox(height: 18),
               Row(
                 children: [
-                  Text("Sections", style: Theme.of(context).textTheme.titleLarge),
+                  Text("Extra sections", style: Theme.of(context).textTheme.titleLarge),
                   const Spacer(),
                   Text("${sections.length} shown", style: const TextStyle(color: muted, fontSize: 11)),
                 ],
               ),
               const SizedBox(height: 8),
               if (sections.isEmpty)
-                Text(
-                  _asMember || hidden == 0
-                      ? "No sections yet. Edit the campaign to add a text block, banner or member offers."
-                      : "No public sections. Every section in this campaign is for members only.",
-                  style: const TextStyle(color: muted, fontSize: 12.5, height: 1.45),
+                const Text(
+                  "No sections yet. Edit the campaign to add text or a photo banner.",
+                  style: TextStyle(color: muted, fontSize: 12.5, height: 1.45),
                 )
               else
                 for (final section in sections) _sectionLine(section),
-              if (!_asMember && hidden > 0) ...[
-                const SizedBox(height: 4),
-                Text("$hidden member-only ${hidden == 1 ? "section" : "sections"} hidden from guests.", style: const TextStyle(color: marigold, fontSize: 11, fontWeight: FontWeight.w600)),
-              ],
               const SizedBox(height: 18),
               Container(
                 padding: const EdgeInsets.all(14),
@@ -3092,7 +2730,28 @@ class _CampaignDetailSheetState extends State<_CampaignDetailSheet> {
                       Text("Published ${adminDateLabel(campaign["publishedAt"], pattern: "d MMM yyyy · hh:mm a")}", style: const TextStyle(color: muted, fontSize: 11.5)),
                     ],
                     const SizedBox(height: 4),
-                    Text("Version ${campaign["version"] ?? 1} · updated ${adminDateLabel(campaign["updatedAt"])}", style: const TextStyle(color: muted, fontSize: 11.5)),
+                    Text("Last updated ${adminDateLabel(campaign["updatedAt"])}", style: const TextStyle(color: muted, fontSize: 11.5)),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        const Icon(Icons.local_offer_outlined, size: 15, color: leaf),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            adminDiscountLabel(campaign),
+                            key: const ValueKey("campaign-detail-discount"),
+                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      ((campaign["discountPercent"] as num?)?.toInt() ?? 0) > 0
+                          ? "Lower menu prices apply automatically while the campaign is live. Offers and campaign discounts never stack; customers pay the lower price. When the window ends the campaign closes and prices return to normal."
+                          : "Prices stay at the normal menu and any live offers. Edit the campaign to add a percentage discount.",
+                      style: const TextStyle(color: muted, fontSize: 11, height: 1.4),
+                    ),
                   ],
                 ),
               ),
@@ -3102,9 +2761,19 @@ class _CampaignDetailSheetState extends State<_CampaignDetailSheet> {
                 icon: const Icon(Icons.edit_outlined, size: 19),
                 label: const Text("Edit campaign"),
               ),
+              if (published || ((campaign["discountPercent"] as num?)?.toInt() ?? 0) > 0) ...[
+                const SizedBox(height: 6),
+                TextButton.icon(
+                  key: const ValueKey("campaign-detail-reset"),
+                  onPressed: () => Navigator.pop(context, "reset"),
+                  style: TextButton.styleFrom(foregroundColor: brand),
+                  icon: const Icon(Icons.restart_alt_rounded, size: 19),
+                  label: const Text("Reset campaign to draft with no discount"),
+                ),
+              ],
               const SizedBox(height: 6),
               const Text(
-                "Preview only. Publish from the campaign list to change what customers see.",
+                "Preview only. Use Reset to stop a live campaign or clear its discount.",
                 textAlign: TextAlign.center,
                 style: TextStyle(color: muted, fontSize: 10.5),
               ),
@@ -3134,13 +2803,14 @@ class _CampaignDetailSheetState extends State<_CampaignDetailSheet> {
       decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
       child: Row(
         children: [
-          Icon(_campaignSectionIcon(type), size: 18, color: maroon),
+          Icon(_campaignSectionIcon(type), size: 18, color: Theme.of(context).colorScheme.primary),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title.isEmpty ? campaignSectionLabel(type) : title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
+                Text(title.isEmpty ? campaignSectionLabel(type) : title,
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
                 Text(
                   _campaignSectionDetail(section),
                   maxLines: 1,
@@ -3150,642 +2820,11 @@ class _CampaignDetailSheetState extends State<_CampaignDetailSheet> {
               ],
             ),
           ),
-          if (type == "regularOffers") ...[
-            const SizedBox(width: 6),
-            const _AdminChip(label: "MEMBERS", color: leaf),
-          ],
         ],
       ),
     );
   }
 }
-
-class _CampaignEditorSheet extends StatefulWidget {
-  const _CampaignEditorSheet({this.campaign});
-
-  final Map<String, dynamic>? campaign;
-
-  @override
-  State<_CampaignEditorSheet> createState() => _CampaignEditorSheetState();
-}
-
-class _CampaignEditorSheetState extends State<_CampaignEditorSheet> {
-  late final bool _editing = widget.campaign != null;
-  late final TextEditingController _name;
-  late final TextEditingController _slug;
-  late final TextEditingController _heroTitle;
-  late final TextEditingController _heroSubtitle;
-  late final TextEditingController _ctaLabel;
-  late final TextEditingController _ctaHref;
-  late final TextEditingController _imageUrl;
-  late DateTime _startsAt;
-  late DateTime _endsAt;
-  late Map<String, String> _theme;
-  late int _paletteIndex;
-  late List<Map<String, dynamic>> _sections;
-  bool _slugTouched = false;
-  int _step = 0;
-  bool _saving = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    final campaign = widget.campaign ?? const <String, dynamic>{};
-    final hero = (campaign["hero"] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{};
-    final sourceTheme = (campaign["theme"] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{};
-    _name = TextEditingController(text: campaign["name"] as String? ?? "");
-    _slug = TextEditingController(text: campaign["slug"] as String? ?? "");
-    _heroTitle = TextEditingController(text: hero["title"] as String? ?? "");
-    _heroSubtitle = TextEditingController(text: hero["subtitle"] as String? ?? "");
-    _ctaLabel = TextEditingController(text: hero["ctaLabel"] as String? ?? "See the menu");
-    _ctaHref = TextEditingController(text: hero["ctaHref"] as String? ?? "/menu");
-    _imageUrl = TextEditingController(text: hero["imageUrl"] as String? ?? "");
-    _startsAt = DateTime.tryParse(campaign["startsAt"] as String? ?? "")?.toLocal() ?? DateTime.now();
-    _endsAt = DateTime.tryParse(campaign["endsAt"] as String? ?? "")?.toLocal() ?? DateTime.now().add(const Duration(days: 30));
-    if (!_endsAt.isAfter(_startsAt)) _endsAt = _startsAt.add(const Duration(days: 30));
-    final fallback = _campaignPalettes.first.colors;
-    _theme = {
-      "primary": sourceTheme["primary"] as String? ?? fallback["primary"]!,
-      "accent": sourceTheme["accent"] as String? ?? fallback["accent"]!,
-      "surface": sourceTheme["surface"] as String? ?? fallback["surface"]!,
-      "onSurface": sourceTheme["onSurface"] as String? ?? fallback["onSurface"]!,
-    };
-    _paletteIndex = _paletteIndexFor(_theme);
-    _sections = [
-      for (final section in campaignSectionsFor(campaign, asMember: true)) Map<String, dynamic>.from(section),
-    ];
-    _slugTouched = _editing;
-  }
-
-  int _paletteIndexFor(Map<String, String> theme) {
-    for (var index = 0; index < _campaignPalettes.length; index++) {
-      final colors = _campaignPalettes[index].colors;
-      if (colors.entries.every((entry) => theme[entry.key] == entry.value)) return index;
-    }
-    return -1;
-  }
-
-  @override
-  void dispose() {
-    for (final controller in [_name, _slug, _heroTitle, _heroSubtitle, _ctaLabel, _ctaHref, _imageUrl]) {
-      controller.dispose();
-    }
-    super.dispose();
-  }
-
-  void _nameChanged(String value) {
-    if (_slugTouched) return;
-    final slug = campaignSlugFor(value);
-    if (_slug.text != slug) _slug.text = slug;
-  }
-
-  String? _validateStep() {
-    if (_step == 0) {
-      if (_name.text.trim().isEmpty) return "Enter a campaign name.";
-      if (_slug.text.trim().isEmpty) return "Enter a URL slug.";
-      if (!_endsAt.isAfter(_startsAt)) return "The end date must be after the start date.";
-    }
-    if (_step == 1) {
-      if (_heroTitle.text.trim().isEmpty) return "Enter a hero headline.";
-      if (_ctaLabel.text.trim().isEmpty) return "Enter a button label.";
-      if (_ctaHref.text.trim().isEmpty) return "Enter a button link.";
-    }
-    return null;
-  }
-
-  void _next() {
-    final error = _validateStep();
-    if (error != null) {
-      setState(() => _error = error);
-      return;
-    }
-    if (_step < 2) {
-      setState(() {
-        _step++;
-        _error = null;
-      });
-      return;
-    }
-    _save();
-  }
-
-  void _back() {
-    if (_step == 0) return;
-    setState(() {
-      _step--;
-      _error = null;
-    });
-  }
-
-  Future<void> _pickDate(bool start) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: start ? _startsAt : _endsAt,
-      firstDate: DateTime(2024),
-      lastDate: DateTime(2100),
-      helpText: start ? "Campaign starts" : "Campaign ends",
-    );
-    if (picked == null || !mounted) return;
-    setState(() {
-      if (start) {
-        _startsAt = picked;
-        if (!_endsAt.isAfter(_startsAt)) _endsAt = _startsAt.add(const Duration(days: 1));
-      } else {
-        _endsAt = picked;
-        if (!_endsAt.isAfter(_startsAt)) _startsAt = _endsAt.subtract(const Duration(days: 1));
-      }
-      _error = null;
-    });
-  }
-
-  void _moveSection(int index, int delta) {
-    final target = index + delta;
-    if (target < 0 || target >= _sections.length) return;
-    setState(() {
-      final section = _sections.removeAt(index);
-      _sections.insert(target, section);
-    });
-  }
-
-  Future<void> _removeSection(int index) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Remove this section?"),
-        content: const Text("It is removed when you save the campaign."),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text("Keep")),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: brand),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text("Remove"),
-          ),
-        ],
-      ),
-    );
-    if (ok == true && mounted) setState(() => _sections.removeAt(index));
-  }
-
-  Future<void> _addSection() async {
-    final type = await showDialog<String>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text("Add a section"),
-        children: [
-          SimpleDialogOption(onPressed: () => Navigator.pop(context, "textBlock"), child: const Text("Text block")),
-          SimpleDialogOption(onPressed: () => Navigator.pop(context, "banner"), child: const Text("Banner")),
-          SimpleDialogOption(onPressed: () => Navigator.pop(context, "regularOffers"), child: const Text("Member offers")),
-        ],
-      ),
-    );
-    if (type == null || !mounted) return;
-    if (type == "regularOffers") {
-      setState(() => _sections.add({"type": "regularOffers", "title": "Extra for regulars"}));
-      return;
-    }
-    final draft = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (context) => _SectionDraftDialog(type: type),
-    );
-    if (draft != null && mounted) setState(() => _sections.add(draft));
-  }
-
-  Future<void> _save() async {
-    final error = _validateStep();
-    if (error != null) {
-      setState(() => _error = error);
-      return;
-    }
-    if (_saving) return;
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    final body = <String, dynamic>{
-      "name": _name.text.trim(),
-      "slug": _slug.text.trim(),
-      "startsAt": _startsAt.toUtc().toIso8601String(),
-      "endsAt": _endsAt.toUtc().toIso8601String(),
-      "theme": _theme,
-      "hero": {
-        "title": _heroTitle.text.trim(),
-        "subtitle": _heroSubtitle.text.trim(),
-        "imageUrl": _imageUrl.text.trim(),
-        "ctaLabel": _ctaLabel.text.trim(),
-        "ctaHref": _ctaHref.text.trim(),
-      },
-      "sections": _sections,
-    };
-    try {
-      if (_editing) {
-        final id = widget.campaign?["id"] as String? ?? "";
-        await apiClient.patch("/admin/campaigns/$id", body);
-      } else {
-        await apiClient.post("/admin/campaigns", {...body, "status": "draft"});
-      }
-      if (mounted) Navigator.pop(context, true);
-    } catch (error) {
-      if (mounted) setState(() => _error = apiErrorMessage(error));
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    return Padding(
-      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
-      child: SizedBox(
-        height: (media.size.height - media.viewInsets.bottom) * 0.94,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 8, 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(_editing ? "Edit campaign" : "New campaign", style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-                        Text(
-                          _editing ? "Changes reach customers as soon as you save." : "Saved as a draft. Publish it when it is ready.",
-                          style: const TextStyle(color: muted, fontSize: 11.5),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(tooltip: "Close", onPressed: _saving ? null : () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      for (var index = 0; index < 3; index++)
-                        Expanded(
-                          child: Container(
-                            height: 3,
-                            margin: EdgeInsets.only(right: index == 2 ? 0 : 6),
-                            decoration: BoxDecoration(
-                              color: index <= _step ? brand : line,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    "Step ${_step + 1} of 3 · ${["Basics", "Hero", "Look & sections"][_step]}",
-                    style: const TextStyle(color: muted, fontSize: 10.5),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (_step == 0) ..._basicFields() else if (_step == 1) ..._heroFields() else ..._lookFields(),
-                    if (_error != null) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(color: brand.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
-                        child: Text(_error!, style: const TextStyle(color: brand, fontSize: 12.5, height: 1.45)),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: Row(
-                children: [
-                  if (_step > 0) ...[
-                    Expanded(child: OutlinedButton(onPressed: _saving ? null : _back, child: const Text("Back"))),
-                    const SizedBox(width: 10),
-                  ],
-                  Expanded(
-                    flex: 2,
-                    child: FilledButton(
-                      onPressed: _saving ? null : _next,
-                      child: _saving
-                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: paper))
-                          : Text(_step < 2 ? "Continue" : (_editing ? "Save changes" : "Create draft")),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  List<Widget> _basicFields() => [
-        TextField(
-          key: const ValueKey("campaign-name"),
-          controller: _name,
-          onChanged: _nameChanged,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: "Campaign name"),
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          key: const ValueKey("campaign-slug"),
-          controller: _slug,
-          onChanged: (_) => _slugTouched = true,
-          decoration: const InputDecoration(
-            labelText: "URL slug",
-            helperText: "Lowercase letters, numbers and dashes.",
-          ),
-        ),
-        const SizedBox(height: 10),
-        _DateField(label: "Starts", value: adminDateLabel(_startsAt.toIso8601String()), onTap: () => _pickDate(true)),
-        const SizedBox(height: 10),
-        _DateField(label: "Ends", value: adminDateLabel(_endsAt.toIso8601String()), onTap: () => _pickDate(false)),
-        const SizedBox(height: 12),
-        const Text(
-          "A published campaign replaces the shop theme until its end date. Customers still see the default theme if the window has passed.",
-          style: TextStyle(color: muted, fontSize: 11.5, height: 1.45),
-        ),
-      ];
-
-  List<Widget> _heroFields() => [
-        TextField(
-          key: const ValueKey("campaign-hero-title"),
-          controller: _heroTitle,
-          textCapitalization: TextCapitalization.sentences,
-          maxLines: 2,
-          decoration: const InputDecoration(labelText: "Hero headline"),
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: _heroSubtitle,
-          textCapitalization: TextCapitalization.sentences,
-          maxLines: 2,
-          decoration: const InputDecoration(labelText: "Hero subtitle"),
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: _ctaLabel,
-          decoration: const InputDecoration(labelText: "Button label"),
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: _ctaHref,
-          decoration: const InputDecoration(labelText: "Button link", hintText: "/menu"),
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: _imageUrl,
-          decoration: const InputDecoration(
-            labelText: "Hero image path or URL",
-            hintText: "/images/hero-festive-sweets.jpg",
-            helperText: "Image upload is managed in the web editor; paste a hosted path or URL.",
-          ),
-        ),
-      ];
-
-  List<Widget> _lookFields() => [
-        const Text("Theme", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            if (_paletteIndex == -1)
-              ChoiceChip(
-                label: const Text("Current"),
-                selected: true,
-                onSelected: (_) {},
-              ),
-            for (var index = 0; index < _campaignPalettes.length; index++)
-              ChoiceChip(
-                label: Text(_campaignPalettes[index].name),
-                selected: _paletteIndex == index,
-                onSelected: (_) => setState(() {
-                  _paletteIndex = index;
-                  _theme = Map<String, String>.from(_campaignPalettes[index].colors);
-                }),
-              ),
-          ],
-        ),
-        const SizedBox(height: 18),
-        Row(
-          children: [
-            const Text("Sections", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-            const Spacer(),
-            TextButton.icon(
-              onPressed: _addSection,
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text("Add"),
-            ),
-          ],
-        ),
-        if (_sections.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
-            child: const Text(
-              "No sections yet. Add a text block, banner or member offers. Product and offer grids stay on the web editor.",
-              style: TextStyle(color: muted, fontSize: 12, height: 1.45),
-            ),
-          )
-        else
-          for (var index = 0; index < _sections.length; index++) _sectionRow(index),
-        const SizedBox(height: 10),
-        const Text(
-          "Use the arrows to reorder sections. Removing a section is applied when you save.",
-          style: TextStyle(color: muted, fontSize: 10.5),
-        ),
-      ];
-
-  Widget _sectionRow(int index) {
-    final section = _sections[index];
-    final type = section["type"] as String? ?? "";
-    final title = (section["title"] as String? ?? "").trim();
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.fromLTRB(10, 4, 2, 4),
-      decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
-      child: Row(
-        children: [
-          Icon(_campaignSectionIcon(type), size: 18, color: maroon),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title.isEmpty ? campaignSectionLabel(type) : title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
-                Text(campaignSectionLabel(type), style: const TextStyle(color: muted, fontSize: 10)),
-              ],
-            ),
-          ),
-          IconButton(
-            tooltip: "Move section up",
-            onPressed: index == 0 ? null : () => _moveSection(index, -1),
-            icon: const Icon(Icons.arrow_upward_rounded, size: 18),
-          ),
-          IconButton(
-            tooltip: "Move section down",
-            onPressed: index == _sections.length - 1 ? null : () => _moveSection(index, 1),
-            icon: const Icon(Icons.arrow_downward_rounded, size: 18),
-          ),
-          IconButton(
-            tooltip: "Remove section",
-            onPressed: () => _removeSection(index),
-            icon: const Icon(Icons.delete_outline_rounded, size: 18, color: brand),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DateField extends StatelessWidget {
-  const _DateField({required this.label, required this.value, required this.onTap});
-
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton(
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(58),
-        alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-      ),
-      onPressed: onTap,
-      child: Row(
-        children: [
-          const Icon(Icons.calendar_today_outlined, size: 18, color: maroon),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: const TextStyle(color: muted, fontSize: 10.5)),
-              const SizedBox(height: 2),
-              Text(value, style: const TextStyle(color: ink, fontSize: 13.5, fontWeight: FontWeight.w600)),
-            ],
-          ),
-          const Spacer(),
-          const Icon(Icons.chevron_right_rounded, color: muted),
-        ],
-      ),
-    );
-  }
-}
-
-class _SectionDraftDialog extends StatefulWidget {
-  const _SectionDraftDialog({required this.type});
-
-  final String type;
-
-  @override
-  State<_SectionDraftDialog> createState() => _SectionDraftDialogState();
-}
-
-class _SectionDraftDialogState extends State<_SectionDraftDialog> {
-  final _title = TextEditingController();
-  final _body = TextEditingController();
-  final _href = TextEditingController();
-  final _image = TextEditingController();
-  String? _error;
-
-  bool get _isBanner => widget.type == "banner";
-
-  @override
-  void dispose() {
-    for (final controller in [_title, _body, _href, _image]) {
-      controller.dispose();
-    }
-    super.dispose();
-  }
-
-  void _submit() {
-    final title = _title.text.trim();
-    if (title.isEmpty) {
-      setState(() => _error = "Enter a section title.");
-      return;
-    }
-    if (_isBanner) {
-      Navigator.pop(context, <String, dynamic>{
-        "type": "banner",
-        "title": title,
-        "imageUrl": _image.text.trim(),
-        "href": _href.text.trim(),
-      });
-      return;
-    }
-    Navigator.pop(context, <String, dynamic>{
-      "type": "textBlock",
-      "title": title,
-      "body": _body.text.trim(),
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(_isBanner ? "New banner" : "New text block"),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              key: const ValueKey("section-title"),
-              controller: _title,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: "Title"),
-            ),
-            const SizedBox(height: 10),
-            if (_isBanner) ...[
-              TextField(
-                controller: _image,
-                decoration: const InputDecoration(labelText: "Image path or URL"),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _href,
-                decoration: const InputDecoration(labelText: "Link", hintText: "/menu"),
-              ),
-            ] else
-              TextField(
-                controller: _body,
-                maxLines: 3,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: "Text"),
-              ),
-            if (_error != null) ...[
-              const SizedBox(height: 8),
-              Text(_error!, style: const TextStyle(color: brand, fontSize: 12)),
-            ],
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancel")),
-        FilledButton(onPressed: _submit, child: const Text("Add")),
-      ],
-    );
-  }
-}
-
 
 class AdminAuditPage extends StatefulWidget {
   const AdminAuditPage({super.key});
@@ -3798,7 +2837,9 @@ class _AdminAuditPageState extends State<AdminAuditPage> {
   late Future<Map<String, dynamic>> _data = apiClient.get("/admin/audit");
 
   Future<void> refresh() async {
-    setState(() => _data = apiClient.get("/admin/audit"));
+    setState(() {
+      _data = apiClient.get("/admin/audit");
+    });
     try {
       await _data;
     } catch (_) {
@@ -3812,28 +2853,33 @@ class _AdminAuditPageState extends State<AdminAuditPage> {
       future: _data,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return Center(child: CircularProgressIndicator(color: surfaceAccent(context)));
         }
         if (snapshot.hasError) {
           return _AdminEmpty(
             icon: Icons.cloud_off_rounded,
             title: "Audit trail unavailable",
             body: apiErrorMessage(snapshot.error!),
-            action: OutlinedButton(onPressed: refresh, child: const Text("Try again")),
+            action: OutlinedButton(onPressed: refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
           );
         }
         final entries = rows(snapshot.data ?? {}, "entries");
         return RefreshIndicator(
+          color: surfaceAccent(context),
           onRefresh: refresh,
           child: entries.isEmpty
               ? ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(28),
-                  children: const [
-                    SizedBox(height: 60),
-                    Icon(Icons.history_rounded, size: 42, color: muted),
-                    SizedBox(height: 12),
-                    Text("No audit entries yet.", textAlign: TextAlign.center),
+                  children: [
+                    const SizedBox(height: 60),
+                    Icon(Icons.history_rounded, size: 42, color: surfaceMuted(context)),
+                    const SizedBox(height: 12),
+                    Text(
+                      "No audit entries yet.",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                    ),
                   ],
                 )
               : ListView.builder(
@@ -3843,12 +2889,14 @@ class _AdminAuditPageState extends State<AdminAuditPage> {
                   itemBuilder: (context, index) {
                     final entry = entries[index];
                     final at = DateTime.tryParse(entry["at"] as String? ?? "");
+                    final onSurface = Theme.of(context).colorScheme.onSurface;
                     return ListTile(
-                      title: Text(entry["action"] as String? ?? ""),
+                      title: Text(entry["action"] as String? ?? "", style: TextStyle(color: onSurface)),
                       subtitle: Text(
                         "${entry["summary"] ?? ""}${at == null ? "" : " · ${DateFormat("dd MMM · hh:mm a").format(at.toLocal())}"}",
+                        style: TextStyle(color: surfaceMuted(context)),
                       ),
-                      trailing: Text(entry["device"] as String? ?? "", style: const TextStyle(color: muted, fontSize: 11)),
+                      trailing: Text(entry["device"] as String? ?? "", style: TextStyle(color: surfaceMuted(context), fontSize: 11)),
                     );
                   },
                 ),
@@ -3859,7 +2907,10 @@ class _AdminAuditPageState extends State<AdminAuditPage> {
 }
 
 class AdminSettingsPage extends StatefulWidget {
-  const AdminSettingsPage({super.key});
+  const AdminSettingsPage({super.key, this.updateController});
+
+  /// Optional override for widget tests; defaults to the card's own controller.
+  final AppUpdateController? updateController;
 
   @override
   State<AdminSettingsPage> createState() => _AdminSettingsPageState();
@@ -3867,13 +2918,13 @@ class AdminSettingsPage extends StatefulWidget {
 
 class _AdminSettingsPageState extends State<AdminSettingsPage> {
   late Future<Map<String, dynamic>> _data = apiClient.get("/admin/settings");
+  final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _address = TextEditingController();
   final _hours = TextEditingController();
   final _whatsapp = TextEditingController();
-  final _rate = TextEditingController();
-  final _limit = TextEditingController();
+  final _upiId = TextEditingController();
   bool _loaded = false;
   bool _saving = false;
   String? _error;
@@ -3881,14 +2932,14 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
 
   @override
   void dispose() {
-    for (final controller in [_name, _phone, _address, _hours, _whatsapp, _rate, _limit]) {
+    for (final controller in [_name, _phone, _address, _hours, _whatsapp, _upiId]) {
       controller.dispose();
     }
     super.dispose();
   }
 
   /// Fills the fields once. Reassigning text on every build would reset what
-  /// the owner has typed (the rate in particular).
+  /// the owner has typed.
   void _fill(Map<String, dynamic> data) {
     if (_loaded) return;
     _loaded = true;
@@ -3897,19 +2948,15 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
     _address.text = data["address"] as String? ?? "";
     _hours.text = data["hours"] as String? ?? "";
     _whatsapp.text = data["whatsappNumber"] as String? ?? "";
-    final bps = (data["discountRateBps"] as num?)?.toInt() ?? 0;
-    _rate.text = (bps / 100).toStringAsFixed(bps % 100 == 0 ? 0 : 1);
-    final limit = (data["creditLimitPaise"] as num?)?.toInt() ?? 0;
-    _limit.text = (limit / 100).toStringAsFixed(limit % 100 == 0 ? 0 : 2);
+    _upiId.text = data["upiId"] as String? ?? "";
   }
-
-  static String _percentLabel(int bps) => "${(bps / 100).toStringAsFixed(bps % 100 == 0 ? 0 : 1)}%";
 
   Future<void> _reload() async {
     _loaded = false;
     setState(() {
       _data = apiClient.get("/admin/settings");
       _error = null;
+      _message = null;
     });
     try {
       await _data;
@@ -3918,66 +2965,26 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
     }
   }
 
+  /// Only the six customer-facing fields are shown. The API still stores the
+  /// map link, app link and default theme, so spreading [data] keeps them
+  /// intact when the visible fields are saved.
   Future<void> _save(Map<String, dynamic> data) async {
-    final percent = double.tryParse(_rate.text.trim());
-    final limit = double.tryParse(_limit.text.trim());
-    if (percent == null || percent < 0 || percent > 100) {
-      setState(() => _error = "Enter a settlement discount between 0 and 100%.");
-      return;
-    }
-    if (limit == null || limit < 0) {
-      setState(() => _error = "Enter a credit limit of ₹0 or more.");
-      return;
-    }
-    if (_name.text.trim().isEmpty ||
-        _phone.text.trim().isEmpty ||
-        _address.text.trim().isEmpty ||
-        _hours.text.trim().isEmpty ||
-        _whatsapp.text.trim().isEmpty) {
-      setState(() => _error = "Name, phone, address, hours and WhatsApp are all required.");
-      return;
-    }
-
-    // The discount and credit limit apply to every customer, so a correction
-    // to either one is confirmed with the old and new values before saving.
-    final nextRate = (percent * 100).round();
-    final nextLimit = (limit * 100).round();
-    final currentRate = (data["discountRateBps"] as num?)?.toInt() ?? 0;
-    final currentLimit = (data["creditLimitPaise"] as num?)?.toInt() ?? 0;
-    if (nextRate != currentRate || nextLimit != currentLimit) {
-      final changes = <String>[
-        if (nextRate != currentRate) "Settlement discount: ${_percentLabel(currentRate)} → ${_percentLabel(nextRate)}",
-        if (nextLimit != currentLimit) "Credit limit: ${formatPaise(currentLimit)} → ${formatPaise(nextLimit)}",
-      ];
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text("Change shop-wide terms?"),
-          content: Text("${changes.join("\n")}\n\nEvery customer's next settlement and credit check uses these values."),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text("Keep current")),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text("Save changes")),
-          ],
-        ),
-      );
-      if (!mounted || confirmed != true) return;
-    }
-
     setState(() {
-      _saving = true;
       _error = null;
       _message = null;
     });
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    setState(() => _saving = true);
     try {
-      final response = await apiClient.patch("/admin/settings", {
+      final response = await apiClient.patch("/admin/settings/shop", {
         ...data,
         "name": _name.text.trim(),
         "phone": _phone.text.trim(),
         "address": _address.text.trim(),
         "hours": _hours.text.trim(),
         "whatsappNumber": _whatsapp.text.trim(),
-        "discountRateBps": (percent * 100).round(),
-        "creditLimitPaise": (limit * 100).round(),
+        "upiId": _upiId.text.trim(),
       });
       final next = (response["settings"] as Map?)?.cast<String, dynamic>() ?? data;
       if (!mounted) return;
@@ -3993,73 +3000,289 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
     }
   }
 
+  String? _required(String? value, String message) => (value ?? "").trim().isEmpty ? message : null;
+
+  Widget _field({
+    required Key key,
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    required String helper,
+    required IconData icon,
+    required FormFieldValidator<String> validator,
+    TextInputType? keyboardType,
+    TextCapitalization textCapitalization = TextCapitalization.sentences,
+    TextInputAction textInputAction = TextInputAction.next,
+    int minLines = 1,
+    int maxLines = 1,
+    bool autocorrect = true,
+  }) {
+    return TextFormField(
+      key: key,
+      controller: controller,
+      keyboardType: keyboardType,
+      textCapitalization: textCapitalization,
+      textInputAction: textInputAction,
+      minLines: minLines,
+      maxLines: maxLines,
+      autocorrect: autocorrect,
+      enableSuggestions: autocorrect,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      validator: validator,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        helperText: helper,
+        helperMaxLines: 2,
+        errorMaxLines: 2,
+        filled: true,
+        fillColor: cream,
+        prefixIcon: Icon(icon, size: 20),
+        alignLabelWithHint: maxLines > 1,
+        helperStyle: const TextStyle(color: muted, fontSize: 11.5, height: 1.35),
+        hintStyle: TextStyle(color: muted.withValues(alpha: 0.75), fontSize: 14),
+        errorStyle: const TextStyle(color: brand, fontSize: 11.5, height: 1.35),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: line)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: line)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: brand, width: 1.4)),
+        errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: brand)),
+        focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: brand, width: 1.5)),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<Map<String, dynamic>>(
-      future: _data,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return _AdminEmpty(
-            icon: Icons.cloud_off_rounded,
-            title: "Settings unavailable",
-            body: apiErrorMessage(snapshot.error!),
-            action: OutlinedButton(onPressed: _reload, child: const Text("Try again")),
-          );
-        }
-        final data = snapshot.data ?? const <String, dynamic>{};
-        _fill(data);
-        return ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextField(controller: _name, decoration: const InputDecoration(labelText: "Shop name")),
-            TextField(controller: _phone, decoration: const InputDecoration(labelText: "Phone")),
-            TextField(controller: _address, decoration: const InputDecoration(labelText: "Address")),
-            TextField(controller: _hours, decoration: const InputDecoration(labelText: "Hours")),
-            TextField(controller: _whatsapp, decoration: const InputDecoration(labelText: "WhatsApp number")),
-            TextField(
-              controller: _rate,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: "Settlement discount (%)",
-                helperText: "Applies only to a full settlement",
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+      children: [
+        AppUpdateCard(controller: widget.updateController),
+        const SizedBox(height: 16),
+        FutureBuilder<Map<String, dynamic>>(
+          future: _data,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 48),
+                child: Center(child: CircularProgressIndicator(color: surfaceAccent(context))),
+              );
+            }
+            if (snapshot.hasError) {
+              return _AdminEmpty(
+                icon: Icons.cloud_off_rounded,
+                title: "Settings unavailable",
+                body: apiErrorMessage(snapshot.error!),
+                action: OutlinedButton(onPressed: _reload, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
+              );
+            }
+            final data = snapshot.data ?? const <String, dynamic>{};
+            _fill(data);
+            return Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _SettingsSection(
+                    icon: Icons.storefront_rounded,
+                    title: "Shop details",
+                    subtitle: "Shop identity and contact details.",
+                    children: [
+                      _field(
+                        key: const ValueKey("settings-name"),
+                        controller: _name,
+                        label: "Shop name",
+                        hint: "Mother India Food Shop",
+                        helper: "Used as the UPI payee name for preorder payments.",
+                        icon: Icons.storefront_outlined,
+                        textCapitalization: TextCapitalization.words,
+                        validator: (value) => _required(value, "Enter the shop name."),
+                      ),
+                      const SizedBox(height: 14),
+                      _field(
+                        key: const ValueKey("settings-phone"),
+                        controller: _phone,
+                        label: "Phone number",
+                        hint: "+91 98765 43210",
+                        helper: "Shown on the Visit page with a tap-to-call button.",
+                        icon: Icons.call_outlined,
+                        keyboardType: TextInputType.phone,
+                        autocorrect: false,
+                        validator: (value) => _required(value, "Enter the phone number."),
+                      ),
+                      const SizedBox(height: 14),
+                      _field(
+                        key: const ValueKey("settings-whatsapp"),
+                        controller: _whatsapp,
+                        label: "WhatsApp number",
+                        hint: "+91 98765 43210",
+                        helper: "Customers message this number to order on WhatsApp.",
+                        icon: Icons.chat_outlined,
+                        keyboardType: TextInputType.phone,
+                        autocorrect: false,
+                        validator: (value) => _required(value, "Enter the WhatsApp number."),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  _SettingsSection(
+                    icon: Icons.location_on_rounded,
+                    title: "Visit & payment",
+                    subtitle: "Address, hours and UPI shown to customers.",
+                    children: [
+                      _field(
+                        key: const ValueKey("settings-address"),
+                        controller: _address,
+                        label: "Address",
+                        hint: "Street, area, city, PIN",
+                        helper: "Shown on the Visit page and site footer.",
+                        icon: Icons.place_outlined,
+                        keyboardType: TextInputType.streetAddress,
+                        textCapitalization: TextCapitalization.words,
+                        minLines: 1,
+                        maxLines: 2,
+                        validator: (value) => _required(value, "Enter the shop address."),
+                      ),
+                      const SizedBox(height: 14),
+                      _field(
+                        key: const ValueKey("settings-hours"),
+                        controller: _hours,
+                        label: "Opening hours",
+                        hint: "Daily, 8:00 AM - 9:00 PM",
+                        helper: "Shown on the home screen and Visit page.",
+                        icon: Icons.schedule_outlined,
+                        validator: (value) => _required(value, "Enter the opening hours."),
+                      ),
+                      const SizedBox(height: 14),
+                      _field(
+                        key: const ValueKey("settings-upi"),
+                        controller: _upiId,
+                        label: "UPI ID (optional)",
+                        hint: "name@bank",
+                        helper: "Used for preorder UPI payments in the app. Leave blank to hide the UPI option.",
+                        icon: Icons.qr_code_rounded,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.done,
+                        autocorrect: false,
+                        validator: (value) {
+                          final upiId = (value ?? "").trim();
+                          if (upiId.isEmpty || isValidUpiId(upiId)) return null;
+                          return "Enter a UPI ID like name@bank (one @).";
+                        },
+                      ),
+                    ],
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 14),
+                    _SettingsNotice(message: _error!, color: surfaceError(context), icon: Icons.error_outline_rounded),
+                  ],
+                  if (_message != null) ...[
+                    const SizedBox(height: 14),
+                    _SettingsNotice(message: _message!, color: surfaceSuccess(context), icon: Icons.check_circle_outline_rounded),
+                  ],
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    key: const ValueKey("save-settings"),
+                    onPressed: _saving ? null : () => _save(data),
+                    style: surfaceFilledButtonStyle(context),
+                    icon: _saving
+                        ? SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: surfaceFilledForeground(context)),
+                          )
+                        : const Icon(Icons.check_rounded, size: 19),
+                    label: Text(_saving ? "Saving…" : "Save settings"),
+                  ),
+                ],
               ),
-            ),
-            TextField(
-              controller: _limit,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: "Credit limit (₹)"),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: brand.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
-                child: Text(_error!, style: const TextStyle(color: brand, fontSize: 12.5, height: 1.45)),
-              ),
-            ],
-            if (_message != null) ...[
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: leaf.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                child: Text(_message!, style: const TextStyle(color: leaf, fontWeight: FontWeight.w600, fontSize: 12.5)),
-              ),
-            ],
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _saving ? null : () => _save(data),
-              child: _saving
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: paper))
-                  : const Text("Save settings"),
-            ),
-          ],
-        );
-      },
+            );
+          },
+        ),
+      ],
     );
   }
 }
 
+class _SettingsSection extends StatelessWidget {
+  const _SettingsSection({required this.icon, required this.title, required this.subtitle, required this.children});
 
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+      decoration: BoxDecoration(
+        color: paper,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(color: primary.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(11)),
+                child: Icon(icon, size: 18, color: primary),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w700, height: 1.2)),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: const TextStyle(color: muted, fontSize: 11.5, height: 1.35)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingsNotice extends StatelessWidget {
+  const _SettingsNotice({required this.message, required this.color, required this.icon});
+
+  final String message;
+  final Color color;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: color.withValues(alpha: 0.28)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(message, style: TextStyle(color: color, fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w600)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

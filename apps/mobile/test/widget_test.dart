@@ -4,6 +4,7 @@ import "package:flutter_test/flutter_test.dart";
 
 import "package:mother_india_mobile/app.dart";
 import "package:mother_india_mobile/core/auth_service.dart";
+import "package:mother_india_mobile/core/floating_nav_bar.dart";
 
 void main() {
   tearDown(() => authService.current.value = null);
@@ -12,17 +13,20 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: MotherIndiaApp()));
     await tester.pump(const Duration(milliseconds: 1000));
 
-    expect(find.text("Fresh from the counter,\nevery morning."), findsOneWidget);
-    expect(find.text("Step into the shop"), findsOneWidget);
+    expect(find.byType(Image), findsWidgets);
+    expect(find.text("Enter Shop"), findsOneWidget);
     // The app itself is closed until authentication: no app navigation is shown.
     expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(FloatingNavBar), findsNothing);
   });
 
   testWidgets("the shopfront opens the sign-in page", (tester) async {
     await tester.pumpWidget(const ProviderScope(child: MotherIndiaApp()));
     await tester.pump(const Duration(milliseconds: 1000));
 
-    await tester.tap(find.text("Step into the shop"));
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Enter Shop"));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
 
@@ -35,7 +39,9 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: MotherIndiaApp()));
     await tester.pump(const Duration(milliseconds: 1000));
 
-    await tester.tap(find.text("Step into the shop"));
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Enter Shop"));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.text("Welcome to the counter"), findsOneWidget);
@@ -44,31 +50,32 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
 
-    expect(find.text("Step into the shop"), findsOneWidget);
+    expect(find.text("Enter Shop"), findsOneWidget);
     expect(find.text("Welcome to the counter"), findsNothing);
   });
 
-  testWidgets("a pending account never reaches the customer or admin shell", (tester) async {
+  testWidgets("an inactive account never reaches the customer or admin shell", (tester) async {
     authService.current.value = const AuthUser(
-      uid: "supabase-uid",
-      email: "pending@example.com",
-      name: "Pending",
+      uid: "firebase-uid",
+      email: "inactive@example.com",
+      name: "Inactive",
       token: "token",
       role: "pending",
     );
     await tester.pumpWidget(const ProviderScope(child: MotherIndiaApp()));
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.text("Waiting for the counter"), findsOneWidget);
+    expect(find.text("Account inactive"), findsOneWidget);
     expect(find.text("Check again"), findsOneWidget);
     expect(find.text("Sign out"), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(FloatingNavBar), findsNothing);
     expect(find.text("Privilege card"), findsNothing);
   });
 
-  testWidgets("an unconfirmed role is not treated as a regular member", (tester) async {
+  testWidgets("an unconfirmed role is not treated as an active customer", (tester) async {
     authService.current.value = const AuthUser(
-      uid: "supabase-uid",
+      uid: "firebase-uid",
       email: "unknown@example.com",
       name: "Unknown",
       token: "token",
@@ -79,5 +86,6 @@ void main() {
 
     expect(find.text("Access not confirmed"), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(FloatingNavBar), findsNothing);
   });
 }

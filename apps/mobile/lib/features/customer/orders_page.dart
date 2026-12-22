@@ -2,17 +2,23 @@ import "package:flutter/material.dart";
 import "package:intl/intl.dart";
 
 import "../../core/auth_service.dart";
+import "../../core/contact_actions.dart";
 import "../../core/content_repository.dart";
+import "../../core/models.dart";
 import "../../core/theme.dart";
 
 class OrdersPage extends StatefulWidget {
-  const OrdersPage({super.key, required this.onOpenMenu, this.active = true});
+  const OrdersPage({super.key, required this.onOpenMenu, this.active = true, this.focusOrderId});
 
   final VoidCallback onOpenMenu;
 
   /// The tab bar keeps every page mounted, so a newly placed preorder would
   /// otherwise stay invisible until a manual refresh. Reload on activation.
   final bool active;
+
+  /// When opened from a notification, the linked order is brought to the top
+  /// and highlighted.
+  final String? focusOrderId;
 
   @override
   State<OrdersPage> createState() => _OrdersPageState();
@@ -25,7 +31,9 @@ class _OrdersPageState extends State<OrdersPage> {
   void didUpdateWidget(covariant OrdersPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!oldWidget.active && widget.active) {
-      setState(() => _data = _load(refresh: true));
+      setState(() {
+        _data = _load(refresh: true);
+      });
     }
   }
 
@@ -36,7 +44,9 @@ class _OrdersPageState extends State<OrdersPage> {
   }
 
   Future<void> _reload() async {
-    setState(() => _data = _load(refresh: true));
+    setState(() {
+        _data = _load(refresh: true);
+      });
     await _data;
   }
 
@@ -57,40 +67,44 @@ class _OrdersPageState extends State<OrdersPage> {
         future: _data,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator(color: brand));
+            return Center(child: CircularProgressIndicator(color: surfaceAccent(context)));
           }
           final account = snapshot.data;
           if (account == null) {
             return RefreshIndicator(
-              color: brand,
+              color: surfaceAccent(context),
               onRefresh: _reload,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(28),
                 children: [
                   const SizedBox(height: 60),
-                  const Icon(Icons.cloud_off_rounded, size: 46, color: muted),
+                  Icon(Icons.cloud_off_rounded, size: 46, color: surfaceMuted(context)),
                   const SizedBox(height: 14),
-                  const Text(
+                  Text(
                     "Orders unavailable",
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     "Your orders could not be read, so this is not the same as having none.",
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: muted, fontSize: 13, height: 1.5),
+                    style: TextStyle(color: surfaceMuted(context), fontSize: 13, height: 1.5),
                   ),
                   const SizedBox(height: 20),
-                  Center(child: OutlinedButton(onPressed: _reload, child: const Text("Try again"))),
+                  Center(child: OutlinedButton(onPressed: _reload, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again"))),
                 ],
               ),
             );
           }
-          final orders = account.orders;
+          final orders = [...account.orders];
+          final focusIndex = widget.focusOrderId == null
+              ? -1
+              : orders.indexWhere((order) => order["id"] == widget.focusOrderId);
+          if (focusIndex > 0) orders.insert(0, orders.removeAt(focusIndex));
           return RefreshIndicator(
-            color: brand,
+            color: surfaceAccent(context),
             onRefresh: _reload,
             child: orders.isEmpty
                 ? ListView(
@@ -98,17 +112,17 @@ class _OrdersPageState extends State<OrdersPage> {
                     padding: const EdgeInsets.all(28),
                     children: [
                       const SizedBox(height: 60),
-                      const Icon(Icons.receipt_long_outlined, size: 46, color: muted),
+                      Icon(Icons.receipt_long_outlined, size: 46, color: surfaceMuted(context)),
                       const SizedBox(height: 14),
-                      const Text("No preorders yet", textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                      Text("No preorders yet", textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface)),
                       const SizedBox(height: 6),
-                      const Text(
+                      Text(
                         "Pick something from the counter and it will appear here, with its pickup slot.",
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: muted, fontSize: 13, height: 1.5),
+                        style: TextStyle(color: surfaceMuted(context), fontSize: 13, height: 1.5),
                       ),
                       const SizedBox(height: 20),
-                      FilledButton(onPressed: widget.onOpenMenu, child: const Text("Browse the menu")),
+                      FilledButton(onPressed: widget.onOpenMenu, style: surfaceFilledButtonStyle(context), child: const Text("Browse the menu")),
                     ],
                   )
                 : ListView.separated(
@@ -119,9 +133,12 @@ class _OrdersPageState extends State<OrdersPage> {
                     itemBuilder: (context, index) => index == 0
                         ? Text(
                             "Saved ${DateFormat("dd MMM · hh:mm a").format(account.savedAt.toLocal())}",
-                            style: const TextStyle(color: muted, fontSize: 11),
+                            style: TextStyle(color: surfaceMuted(context, alpha: 0.7), fontSize: 11),
                           )
-                        : _OrderCard(order: orders[index - 1]),
+                        : _OrderCard(
+                            order: orders[index - 1],
+                            highlighted: orders[index - 1]["id"] == widget.focusOrderId,
+                          ),
                   ),
           );
         },
@@ -131,24 +148,39 @@ class _OrdersPageState extends State<OrdersPage> {
 }
 
 class _OrderCard extends StatelessWidget {
-  const _OrderCard({required this.order});
+  const _OrderCard({required this.order, this.highlighted = false});
 
   final Map<String, dynamic> order;
+  final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
     final status = order["status"] as String? ?? "placed";
+    final id = order["id"] as String? ?? "";
     final items = ((order["items"] as List?) ?? const []).cast<Map<String, dynamic>>();
     final total = order["totalPaise"] as int? ?? 0;
     final pickup = DateTime.tryParse(order["pickupAt"] as String? ?? "");
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)),
+      decoration: BoxDecoration(
+        color: paper,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: highlighted ? Theme.of(context).colorScheme.primary : line, width: highlighted ? 2 : 1),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
+              Expanded(
+                child: Text(
+                  id.isEmpty ? "Preorder" : "#${id.split("-").last.toUpperCase()}",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                ),
+              ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
@@ -157,26 +189,49 @@ class _OrderCard extends StatelessWidget {
                 ),
                 child: Text(
                   status.toUpperCase(),
-                  style: TextStyle(color: statusColor(status), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.8),
+                  style: TextStyle(color: statusTextColor(status), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.8),
                 ),
               ),
-              const Spacer(),
-              Text(
-                pickup == null ? "" : DateFormat("dd MMM · hh:mm a").format(pickup.toLocal()),
-                style: const TextStyle(color: muted, fontSize: 11),
-              ),
             ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            pickup == null ? "" : DateFormat("d MMM yyyy · hh:mm a").format(pickup.toLocal()),
+            style: const TextStyle(color: muted, fontSize: 11),
           ),
           const SizedBox(height: 12),
           for (final item in items)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text("${item["qty"]} ×", style: const TextStyle(color: muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
-                  const SizedBox(width: 6),
-                  Expanded(child: Text(item["name"] as String? ?? "", style: const TextStyle(fontSize: 13.5))),
-                  Text(formatPaise((item["lineTotalPaise"] as int?) ?? ((item["pricePaise"] as int? ?? 0) * (item["qty"] as int? ?? 1))), style: const TextStyle(fontSize: 12.5)),
+                  Expanded(
+                    child: Text(
+                      item["name"] as String? ?? "",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13.5),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 40,
+                    child: Text(
+                      "×${item["qty"] ?? 1}",
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: muted, fontSize: 12.5, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 82,
+                    child: Text(
+                      formatPaise((item["lineTotalPaise"] as int?) ?? ((item["pricePaise"] as int? ?? 0) * (item["qty"] as int? ?? 1))),
+                      textAlign: TextAlign.right,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: const TextStyle(fontSize: 12.5),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -185,8 +240,24 @@ class _OrderCard extends StatelessWidget {
             children: [
               const Text("Total", style: TextStyle(color: muted, fontSize: 12)),
               const Spacer(),
-              Text(formatPaise(total), style: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 16)),
+              Text(formatPaise(total), style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700, fontSize: 16)),
             ],
+          ),
+          const SizedBox(height: 6),
+          FutureBuilder<Shop>(
+            future: contentRepository.shop(),
+            builder: (context, snapshot) => Align(
+              alignment: Alignment.centerLeft,
+              child: WhatsAppAction(
+                number: snapshot.data?.whatsappNumber ?? "",
+                message: id.isEmpty ? "Hi, I need help with my order" : "Hi, I need help with order $id",
+                label: "WhatsApp about this order",
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.primary,
+                  side: BorderSide(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35)),
+                ),
+              ),
+            ),
           ),
         ],
       ),

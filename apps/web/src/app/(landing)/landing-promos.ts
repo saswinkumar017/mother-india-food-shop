@@ -48,7 +48,6 @@ export function publicPromoRows(offers: Offer[], now: number = Date.now()): Prom
   return offers
     .filter(
       (offer) =>
-        offer.audience === "public" &&
         offer.isActive === true &&
         inWindow(offer, now) &&
         cleanCopy(offer.title) &&

@@ -1,10 +1,15 @@
 import "package:flutter/material.dart";
 
+import "../../core/app_update.dart";
 import "../../core/auth_service.dart";
+import "../../core/campaign_scope.dart";
+import "../../core/floating_nav_bar.dart";
 import "../../core/theme.dart";
+import "../chat/admin_chat_inbox_page.dart";
+import "admin_notifications_page.dart";
 import "admin_pages.dart";
 
-/// Administration has its own chrome: a maroon command bar and a navigation
+/// Administration has its own chrome: a campaign-coloured command bar and a navigation
 /// bar that only contains shop-operations destinations. Customer browsing is a
 /// separate shell, reachable from the "More" tab.
 class AdminShell extends StatefulWidget {
@@ -23,28 +28,28 @@ class _AdminShellState extends State<AdminShell> {
   /// reload instead of showing pre-edit data.
   int _refreshToken = 0;
 
-  static const _labels = ["Dashboard", "Orders", "Settlement", "Catalogue", "More"];
+  static const _labels = ["Dashboard", "Orders", "Catalogue", "More"];
   static const _icons = [
     Icons.space_dashboard_outlined,
     Icons.receipt_long_outlined,
-    Icons.payments_outlined,
     Icons.inventory_2_outlined,
     Icons.grid_view_rounded,
   ];
   static const _selectedIcons = [
     Icons.space_dashboard_rounded,
     Icons.receipt_long_rounded,
-    Icons.payments_rounded,
     Icons.inventory_2_rounded,
     Icons.grid_view_rounded,
   ];
 
   Future<void> _openTool(String title, Widget page) async {
+    final palette = CampaignScope.maybeOf(context)?.palette ?? CampaignPalette.base;
+    final chrome = adminChromeThemeFor(palette);
     await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => Theme(
-          data: adminTheme,
+          data: chrome,
           child: _ToolScaffold(title: title, child: page),
         ),
       ),
@@ -70,18 +75,19 @@ class _AdminShellState extends State<AdminShell> {
   @override
   Widget build(BuildContext context) {
     final user = authService.current.value;
+    final palette = CampaignScope.maybeOf(context)?.palette ?? CampaignPalette.base;
+    final chrome = adminChromeThemeFor(palette);
+    final chromeText = chrome.appBarTheme.foregroundColor ?? paper;
     final pages = [
       AdminDashboardPage(
         onOpenOrders: () => setState(() => _index = 1),
-        onOpenSettlement: () => setState(() => _index = 2),
-        onOpenProducts: () => setState(() => _index = 3),
+        onOpenProducts: () => setState(() => _index = 2),
         onOpenCustomers: () => _openTool("Customers", const AdminCustomersPage()),
         active: _index == 0,
         refreshToken: _refreshToken,
       ),
       AdminOrdersPage(active: _index == 1, refreshToken: _refreshToken),
-      AdminSettlementPage(active: _index == 2, refreshToken: _refreshToken),
-      AdminProductsPage(active: _index == 3, refreshToken: _refreshToken),
+      AdminProductsPage(active: _index == 2, refreshToken: _refreshToken),
       _AdminMore(
         onCustomerView: widget.onCustomerView,
         onOpenTool: _openTool,
@@ -90,13 +96,16 @@ class _AdminShellState extends State<AdminShell> {
     ];
 
     return Theme(
-      data: adminTheme,
+      // Admin wears a darker command bar built from the same campaign palette,
+      // so its chrome never falls back to a fixed maroon while a festival runs.
+      data: chrome,
       child: PopScope(
         canPop: _index == 0,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop && _index != 0) setState(() => _index = 0);
         },
         child: Scaffold(
+          extendBody: true,
           appBar: AppBar(
             titleSpacing: 16,
             title: Row(
@@ -112,10 +121,10 @@ class _AdminShellState extends State<AdminShell> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_labels[_index], style: const TextStyle(fontSize: 18, color: paper)),
-                    const Text(
+                    Text(_labels[_index], style: TextStyle(fontSize: 18, color: chromeText)),
+                    Text(
                       "ADMIN CONSOLE",
-                      style: TextStyle(fontSize: 8.5, color: marigold, fontWeight: FontWeight.w700, letterSpacing: 2),
+                      style: TextStyle(fontSize: 8.5, color: palette.accent, fontWeight: FontWeight.w700, letterSpacing: 2),
                     ),
                   ],
                 ),
@@ -129,13 +138,13 @@ class _AdminShellState extends State<AdminShell> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(
-                        color: marigold.withValues(alpha: 0.18),
+                        color: palette.accent.withValues(alpha: 0.18),
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: marigold.withValues(alpha: 0.35)),
+                        border: Border.all(color: palette.accent.withValues(alpha: 0.35)),
                       ),
-                      child: const Text(
+                      child: Text(
                         "OWNER",
-                        style: TextStyle(color: marigold, fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+                        style: TextStyle(color: palette.accent, fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: 1.1),
                       ),
                     ),
                   ),
@@ -143,21 +152,21 @@ class _AdminShellState extends State<AdminShell> {
               IconButton(
                 tooltip: "Sign out",
                 onPressed: _signOut,
-                icon: const Icon(Icons.logout_rounded, color: cream),
+                icon: Icon(Icons.logout_rounded, color: chromeText),
               ),
               const SizedBox(width: 4),
             ],
           ),
           body: IndexedStack(index: _index, children: pages),
-          bottomNavigationBar: NavigationBar(
+          bottomNavigationBar: FloatingNavBar(
             selectedIndex: _index,
             onDestinationSelected: (index) => setState(() => _index = index),
             destinations: [
               for (var i = 0; i < _labels.length; i++)
-                NavigationDestination(
-                  icon: Icon(_icons[i]),
-                  selectedIcon: Icon(_selectedIcons[i]),
+                FloatingNavDestination(
                   label: _labels[i],
+                  icon: _icons[i],
+                  selectedIcon: _selectedIcons[i],
                 ),
             ],
           ),
@@ -192,23 +201,32 @@ class _AdminMore extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = authService.current.value;
+    // Same authoritative palette as the customer shell, so switching views
+    // never changes the campaign identity.
+    final palette = CampaignScope.maybeOf(context)?.palette ?? CampaignPalette.base;
+    final heroText = readableTextOn(palette.primary, preferred: paper);
+    final heroInk = readableTextOn(palette.accent, preferred: palette.primary);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
+      padding: EdgeInsets.fromLTRB(20, 6, 20, floatingNavClearance(context)),
       children: [
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [maroon, Color(0xFF7A101C)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+            gradient: LinearGradient(
+              colors: [palette.primary, Color.lerp(palette.primary, palette.accent, 0.35)!],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
             borderRadius: BorderRadius.circular(22),
           ),
           child: Row(
             children: [
               CircleAvatar(
                 radius: 25,
-                backgroundColor: marigold,
+                backgroundColor: palette.accent,
                 child: Text(
                   initialsOf(user?.name ?? "Admin"),
-                  style: const TextStyle(color: maroon, fontWeight: FontWeight.w800, fontSize: 15),
+                  style: TextStyle(color: heroInk, fontWeight: FontWeight.w800, fontSize: 15),
                 ),
               ),
               const SizedBox(width: 14),
@@ -216,34 +234,71 @@ class _AdminMore extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(user?.name ?? "Administrator", style: const TextStyle(color: cream, fontSize: 16, fontWeight: FontWeight.w600)),
+                    Text(user?.name ?? "Administrator", style: TextStyle(color: heroText, fontSize: 16, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 2),
-                    Text(user?.email ?? "", maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFD8BFA9), fontSize: 11.5)),
+                    Text(user?.email ?? "", maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: heroText.withValues(alpha: 0.7), fontSize: 11.5)),
                   ],
                 ),
               ),
-              const Icon(Icons.verified_user_rounded, color: marigold, size: 22),
+              Icon(Icons.verified_user_rounded, color: palette.accent, size: 22),
             ],
           ),
         ),
         const SizedBox(height: 22),
         const _Label("Shop tools"),
-        _ToolTile(icon: Icons.local_offer_outlined, title: "Offers", subtitle: "Public and regulars-only offers", onTap: () => onOpenTool("Offers", const AdminOffersPage())),
-        _ToolTile(icon: Icons.people_outline_rounded, title: "Customers", subtitle: "Approve regulars, review balances", onTap: () => onOpenTool("Customers", const AdminCustomersPage())),
+        _ToolTile(icon: Icons.local_offer_outlined, title: "Offers", subtitle: "What the shop is promoting", onTap: () => onOpenTool("Offers", const AdminOffersPage())),
+        _ToolTile(icon: Icons.people_outline_rounded, title: "Customers", subtitle: "Manage customer accounts", onTap: () => onOpenTool("Customers", const AdminCustomersPage())),
+        _ToolTile(
+            icon: Icons.forum_outlined,
+            title: "Customer messages",
+            subtitle: "Private chats and unread replies",
+            onTap: () => onOpenTool("Customer messages", const AdminChatInboxPage())),
+        _ToolTile(
+            icon: Icons.notifications_active_outlined,
+            title: "Notifications",
+            subtitle: "Send in-app alerts and phone pushes",
+            onTap: () => onOpenTool("Notifications", const AdminNotificationsPage())),
         _ToolTile(icon: Icons.campaign_outlined, title: "Campaigns", subtitle: "Festival pages and publishing", onTap: () => onOpenTool("Campaigns", const AdminCampaignsPage())),
         _ToolTile(icon: Icons.history_rounded, title: "Audit trail", subtitle: "Every administrative write", onTap: () => onOpenTool("Audit trail", const AdminAuditPage())),
-        _ToolTile(icon: Icons.tune_rounded, title: "Shop settings", subtitle: "Hours, phone, address, discount", onTap: () => onOpenTool("Shop settings", const AdminSettingsPage())),
+        _ToolTile(
+            icon: Icons.tune_rounded,
+            title: "Shop settings",
+            subtitle: "Hours, phone, address and shop details",
+            onTap: () => onOpenTool("Shop settings", const AdminSettingsPage())),
         const SizedBox(height: 22),
         const _Label("Storefront"),
         _ToolTile(icon: Icons.storefront_outlined, title: "Open customer view", subtitle: "Browse the shop as a customer", onTap: onCustomerView),
         _ToolTile(icon: Icons.logout_rounded, title: "Sign out", subtitle: "End this admin session", onTap: onSignOut, danger: true),
         const SizedBox(height: 26),
-        const Text(
-          "Mother India Food Shop · Admin 0.1.0",
-          textAlign: TextAlign.center,
-          style: TextStyle(color: muted, fontSize: 11),
-        ),
+        const _AdminVersionFooter(),
       ],
+    );
+  }
+}
+
+class _AdminVersionFooter extends StatefulWidget {
+  const _AdminVersionFooter();
+
+  @override
+  State<_AdminVersionFooter> createState() => _AdminVersionFooterState();
+}
+
+class _AdminVersionFooterState extends State<_AdminVersionFooter> {
+  late final Future<AppVersionInfo> _version = AndroidAppUpdateInstaller().installedVersion();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<AppVersionInfo>(
+      future: _version,
+      builder: (context, snapshot) {
+        final version = snapshot.data?.versionName;
+        final label = version == null || version.isEmpty ? "Admin" : "Admin $version";
+        return Text(
+          "Mother India Food Shop · $label",
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6), fontSize: 11),
+        );
+      },
     );
   }
 }
@@ -259,7 +314,12 @@ class _Label extends StatelessWidget {
       padding: const EdgeInsets.only(left: 2, bottom: 8),
       child: Text(
         text.toUpperCase(),
-        style: const TextStyle(color: muted, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.4),
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.68),
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.4,
+        ),
       ),
     );
   }
@@ -276,22 +336,28 @@ class _ToolTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = danger ? brand : maroon;
+    final scheme = Theme.of(context).colorScheme;
+    final accent = danger ? brand : scheme.primary;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: line)),
-      child: ListTile(
-        onTap: onTap,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        leading: Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(color: accent.withValues(alpha: 0.09), borderRadius: BorderRadius.circular(12)),
-          child: Icon(icon, color: accent, size: 20),
+      child: Material(
+        type: MaterialType.transparency,
+        child: ListTile(
+          onTap: onTap,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          leading: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(color: accent.withValues(alpha: 0.09), borderRadius: BorderRadius.circular(12)),
+            child: Icon(icon, color: accent, size: 20),
+          ),
+          // Cards stay on the cream paper, so their title is always dark ink;
+          // only the danger action carries the red semantic colour.
+          title: Text(title, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: danger ? brand : ink)),
+          subtitle: Text(subtitle, style: const TextStyle(fontSize: 11.5, color: muted)),
+          trailing: const Icon(Icons.chevron_right_rounded, color: muted),
         ),
-        title: Text(title, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: danger ? brand : ink)),
-        subtitle: Text(subtitle, style: const TextStyle(fontSize: 11.5)),
-        trailing: const Icon(Icons.chevron_right_rounded, color: muted),
       ),
     );
   }

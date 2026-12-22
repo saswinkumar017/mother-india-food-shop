@@ -35,7 +35,7 @@ const serwist = new Serwist({
       }),
     },
     {
-      // offers_regular and any authenticated/dev response are never cached.
+      // Authenticated and dev responses are never cached.
       matcher: ({ request, sameOrigin, url }) => sameOrigin
         && request.method === "GET"
         && publicContentPaths.has(url.pathname)

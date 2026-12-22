@@ -12,7 +12,7 @@ export default function AppPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
       <p className="eyebrow text-brand">Install · ஆப்</p>
-      <h1 className="font-display mt-4 text-[clamp(2.8rem,6vw,4.75rem)] leading-none tracking-[-0.03em]">Your card, <em>in your pocket.</em></h1>
+      <h1 className="font-display mt-4 text-[clamp(2.8rem,6vw,4.75rem)] leading-none tracking-[-0.03em]">The counter, <em>in your pocket.</em></h1>
       <div className="mt-10 grid gap-4 sm:grid-cols-2">
         <div className="rounded-[1.75rem] border border-line bg-card p-8">
           <Smartphone className="text-brand" size={24} aria-hidden />
@@ -29,7 +29,7 @@ export default function AppPage() {
             <a href={APK_URL} className="button-primary" rel="noreferrer">Download APK</a>
             <a
               href={RELEASES_URL}
-              className="text-sm font-semibold underline decoration-line underline-offset-4"
+              className="inline-flex min-h-11 items-center text-sm font-semibold underline decoration-line underline-offset-4"
               target="_blank"
               rel="noreferrer"
             >

@@ -19,9 +19,7 @@ export default defineWorkersConfig({
           bindings: {
             DEPLOY_ENV: "local",
             ALLOW_DEV_AUTH: "1",
-            SUPABASE_URL: "https://example.supabase.co",
-            SUPABASE_ISSUER: "https://example.supabase.co/auth/v1",
-            SUPABASE_AUDIENCE: "authenticated",
+            FIREBASE_PROJECT_ID: "mother-india-food-shop",
             TEST_MIGRATIONS: migrations,
           },
         },

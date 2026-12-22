@@ -10,8 +10,7 @@ class ApiRepository {
   }) async {
     if (uid.isEmpty) return const [];
     final response = await apiClient.get("/me");
-    final key = collection == "ledger" ? "ledger" : "orders";
-    final rows = (response[key] as List?) ?? const [];
+    final rows = (response["orders"] as List?) ?? const [];
     return rows.whereType<Map>().map((row) => Map<String, dynamic>.from(row)).toList();
   }
 

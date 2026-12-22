@@ -5,9 +5,12 @@
   "compatibility_date": "2026-12-03",
   "vars": {
     "DEPLOY_ENV": "development",
-    "SUPABASE_URL": "https://vgzljfpexywexhozubsz.supabase.co",
-    "SUPABASE_ISSUER": "https://vgzljfpexywexhozubsz.supabase.co/auth/v1",
-    "SUPABASE_AUDIENCE": "authenticated"
+    "FIREBASE_PROJECT_ID": "mother-india-food-shop",
+    "LATEST_APP_VERSION_NAME": "0.3.0",
+    "LATEST_APP_VERSION_CODE": "3"
+  },
+  "triggers": {
+    "crons": ["* * * * *"]
   },
   "d1_databases": [
     {

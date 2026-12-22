@@ -1,8 +1,8 @@
 import "package:intl/intl.dart";
 
 /// Small, pure helpers shared by the admin customer and campaign screens.
-/// They live outside the widgets so behaviour such as search, schedule text
-/// and audience filtering can be unit tested without a network or a device.
+/// They live outside the widgets so behaviour such as search and schedule text
+/// can be unit tested without a network or a device.
 
 String adminDateLabel(Object? value, {String pattern = "d MMM yyyy"}) {
   final raw = value?.toString().trim() ?? "";
@@ -55,9 +55,8 @@ Map<String, dynamic> productPayloadFor({
   required String description,
   required String categoryId,
   required int pricePaise,
-  int? regularPricePaise,
   required String imageUrl,
-  required bool isAvailable,
+  required String availability,
 }) {
   return {
     if (existing == null) "slug": productSlugFor(name),
@@ -66,9 +65,11 @@ Map<String, dynamic> productPayloadFor({
     "description": description.trim(),
     "categoryId": categoryId,
     "pricePaise": pricePaise,
-    "regularPricePaise": regularPricePaise,
     "imageUrl": imageUrl.trim(),
-    "isAvailable": isAvailable,
+    // The boolean stays for older API clients; the three-state field is the
+    // source the customer app displays.
+    "isAvailable": availability == "available",
+    "availability": availability,
     // New products go to the end of the menu; an existing product keeps its
     // position. The API default would otherwise be 0 and jump the queue.
     "sortOrder": (existing?["sortOrder"] as num?)?.toInt() ?? 99,
@@ -82,7 +83,6 @@ Map<String, dynamic> offerPayloadFor({
   required String title,
   required String titleTa,
   required String description,
-  required String audience,
   required String kind,
   int? percentBps,
   int? flatOffPaise,
@@ -93,7 +93,6 @@ Map<String, dynamic> offerPayloadFor({
     "title": title.trim(),
     "titleTa": titleTa.trim(),
     "description": description.trim(),
-    "audience": audience,
     "kind": kind,
     "percentBps": kind == "percent" ? percentBps : null,
     "flatOffPaise": kind == "flat" ? flatOffPaise : null,
@@ -119,41 +118,85 @@ bool matchesCustomerQuery(Map<String, dynamic> customer, String query) {
   return phone.replaceAll(RegExp(r"\D"), "").contains(needleDigits);
 }
 
-/// `admin`, `regular` or `pending`. A row that is active but not explicitly an
-/// admin is treated as a regular, matching the shop's role model.
+/// `admin`, `regular` (any active customer) or `inactive`. A row that is
+/// active but not explicitly an admin is treated as an active customer.
 String customerRoleOf(Map<String, dynamic> customer) {
   if (customer["role"] == "admin") return "admin";
-  return customer["isActive"] == true ? "regular" : "pending";
+  return customer["isActive"] == true ? "regular" : "inactive";
 }
 
 String customerRoleLabel(Map<String, dynamic> customer) => switch (customerRoleOf(customer)) {
       "admin" => "ADMIN",
-      "regular" => "REGULAR",
-      _ => "PENDING",
+      "regular" => "CUSTOMER",
+      _ => "INACTIVE",
     };
 
 String campaignStatusOf(Map<String, dynamic> campaign) =>
     campaign["status"] == "published" ? "live" : "draft";
 
 String campaignSectionLabel(String? type) => switch (type) {
-      "productCarousel" => "Product carousel",
-      "offerGrid" => "Offer grid",
-      "regularOffers" => "Member offers",
-      "textBlock" => "Text block",
-      "banner" => "Banner",
+      "productCarousel" => "Product row",
+      "offerGrid" => "Offers",
+      "textBlock" => "Text",
+      "banner" => "Photo banner",
+      "splash" => "Opening screen",
       _ => "Section",
     };
 
-/// The sections a customer in the chosen audience would see. The member-offer
-/// block is the only audience-aware section today; guests never receive it.
-List<Map<String, dynamic>> campaignSectionsFor(Map<String, dynamic> campaign, {required bool asMember}) {
+/// Where a campaign button or banner can send the customer, in the same order
+/// the editor shows them. The key is the stored href.
+const campaignDestinations = <(String, String)>[
+  ("/menu", "Menu"),
+  ("/offers", "Offers"),
+  ("/visit", "Visit us"),
+];
+
+/// Dropdown value used when the link is not one of the standard pages.
+const campaignCustomDestination = "custom";
+
+/// Maps a stored href to the friendly destination dropdown value. Returns an
+/// empty string for "no link" when [allowNone] is true.
+String campaignDestinationChoiceFor(String href, {bool allowNone = false}) {
+  final value = href.trim();
+  if (value.isEmpty) return allowNone ? "" : campaignCustomDestination;
+  for (final destination in campaignDestinations) {
+    if (destination.$1 == value) return destination.$1;
+  }
+  return campaignCustomDestination;
+}
+
+/// Human-readable destination for campaign previews and detail rows.
+String campaignDestinationLabel(String href) {
+  final value = href.trim();
+  if (value.isEmpty) return "No link";
+  for (final destination in campaignDestinations) {
+    if (destination.$1 == value) return destination.$2;
+  }
+  return value;
+}
+
+/// One-line summary of a campaign's automatic price discount.
+String adminDiscountLabel(Map<String, dynamic> campaign) {
+  final percent = ((campaign["discountPercent"] as num?)?.toInt() ?? 0).clamp(0, 100);
+  if (percent <= 0) return "No discount";
+  final products = ((campaign["discountProductIds"] as List?) ?? const []).whereType<String>().length;
+  final categories = ((campaign["discountCategoryIds"] as List?) ?? const []).whereType<String>().length;
+  final scope = products > 0
+      ? "$products ${products == 1 ? "product" : "products"}"
+      : categories > 0
+          ? "$categories ${categories == 1 ? "category" : "categories"}"
+          : "whole menu";
+  return "$percent% off - $scope";
+}
+
+/// The sections the published campaign renders, in order. Unknown block types
+/// are preserved as-is so the editor never drops content it does not show.
+List<Map<String, dynamic>> campaignSectionsFor(Map<String, dynamic> campaign) {
   final raw = (campaign["sections"] as List?) ?? const [];
   final sections = <Map<String, dynamic>>[];
   for (final item in raw) {
     if (item is! Map) continue;
-    final section = item.map((key, value) => MapEntry(key.toString(), value));
-    if (!asMember && section["type"] == "regularOffers") continue;
-    sections.add(section);
+    sections.add(item.map((key, value) => MapEntry(key.toString(), value)));
   }
   return sections;
 }
