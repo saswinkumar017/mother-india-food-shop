@@ -84,9 +84,15 @@ jobs:
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           CERTS=$("$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk)
           echo "$CERTS"
-          expected="93:36:9B:08:83:F8:6E:29:9D:EF:58:EC:05:C4:77:3E:EA:14:56:D1"
-          if ! echo "$CERTS" | grep -Fq "Signer #1 certificate SHA-1 digest: $expected"; then
-            echo "Release APK is not signed with the Mother India release key (SHA-1 $expected)." >&2
+          expected="93369b0883f86e299def58ec05c4773eea1456d1"
+          actual=$(printf '%s\n' "$CERTS" \
+            | grep -Ei 'certificate SHA-1 digest:' \
+            | sed -E 's/^.*certificate SHA-1 digest:[[:space:]]*//' \
+            | tr -d ':\r' \
+            | tr 'A-F' 'a-f' \
+            | sort -u)
+          if [ "$actual" != "$expected" ]; then
+            echo "Release APK is not signed with the Mother India release key (SHA-1 93:36:9B:08:83:F8:6E:29:9D:EF:58:EC:05:C4:77:3E:EA:14:56:D1)." >&2
             exit 1
           fi
           echo "Signed with the Mother India release keystore."
