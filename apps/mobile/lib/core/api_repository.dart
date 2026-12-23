@@ -20,7 +20,7 @@ class ApiRepository {
     final name = segments.last;
     final data = await localCache.read(LocalCache.publicScope, name);
     if (data != null) return data.data;
-    final response = await apiClient.get("/content/$name");
+    final response = await apiClient.get("/content/$name", authenticated: false);
     final payload = response["payload"];
     return payload is Map ? Map<String, dynamic>.from(payload) : <String, dynamic>{};
   }

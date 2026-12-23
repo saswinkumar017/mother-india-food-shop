@@ -7,6 +7,9 @@ import "../../core/content_repository.dart";
 import "../../core/models.dart";
 import "../../core/theme.dart";
 
+final _savedAtFormat = DateFormat("dd MMM · hh:mm a");
+final _pickupAtFormat = DateFormat("d MMM yyyy · hh:mm a");
+
 class OrdersPage extends StatefulWidget {
   const OrdersPage({super.key, required this.onOpenMenu, this.active = true, this.focusOrderId});
 
@@ -26,6 +29,11 @@ class OrdersPage extends StatefulWidget {
 
 class _OrdersPageState extends State<OrdersPage> {
   late Future<PrivateSnapshot?> _data = _load();
+  Future<Shop>? _shopFuture;
+
+  /// Shared by every order card. The shop details are public and identical
+  /// across cards, so each card must not start its own read or FutureBuilder.
+  Future<Shop> _shop() => _shopFuture ??= contentRepository.shop();
 
   @override
   void didUpdateWidget(covariant OrdersPage oldWidget) {
@@ -132,11 +140,12 @@ class _OrdersPageState extends State<OrdersPage> {
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (context, index) => index == 0
                         ? Text(
-                            "Saved ${DateFormat("dd MMM · hh:mm a").format(account.savedAt.toLocal())}",
+                            "Saved ${_savedAtFormat.format(account.savedAt.toLocal())}",
                             style: TextStyle(color: surfaceMuted(context, alpha: 0.7), fontSize: 11),
                           )
                         : _OrderCard(
                             order: orders[index - 1],
+                            shopFuture: _shop(),
                             highlighted: orders[index - 1]["id"] == widget.focusOrderId,
                           ),
                   ),
@@ -148,9 +157,10 @@ class _OrdersPageState extends State<OrdersPage> {
 }
 
 class _OrderCard extends StatelessWidget {
-  const _OrderCard({required this.order, this.highlighted = false});
+  const _OrderCard({required this.order, required this.shopFuture, this.highlighted = false});
 
   final Map<String, dynamic> order;
+  final Future<Shop> shopFuture;
   final bool highlighted;
 
   @override
@@ -196,7 +206,7 @@ class _OrderCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            pickup == null ? "" : DateFormat("d MMM yyyy · hh:mm a").format(pickup.toLocal()),
+            pickup == null ? "" : _pickupAtFormat.format(pickup.toLocal()),
             style: const TextStyle(color: muted, fontSize: 11),
           ),
           const SizedBox(height: 12),
@@ -245,7 +255,7 @@ class _OrderCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           FutureBuilder<Shop>(
-            future: contentRepository.shop(),
+            future: shopFuture,
             builder: (context, snapshot) => Align(
               alignment: Alignment.centerLeft,
               child: WhatsAppAction(

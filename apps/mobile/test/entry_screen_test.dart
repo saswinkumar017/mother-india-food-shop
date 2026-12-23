@@ -79,7 +79,9 @@ void main() {
     await tester.pumpWidget(_host(EntryScreen(onEnter: () {}, campaign: campaign)));
     final image = tester.widget<Image>(find.byKey(const ValueKey("splash-custom-artwork")));
     expect(image.fit, BoxFit.cover);
-    final provider = image.image as NetworkImage;
+    final resized = image.image as ResizeImage;
+    expect(resized.width, 390);
+    final provider = resized.imageProvider as NetworkImage;
     expect(provider.url, endsWith("/api/v1/media/media-splash"));
     expect(find.byKey(const ValueKey("splash-bundled-artwork")), findsNothing);
     expect(find.byKey(const ValueKey("snow")), findsOneWidget);
@@ -96,7 +98,9 @@ void main() {
     await tester.pumpWidget(_host(EntryScreen(onEnter: () {}, campaign: campaign)));
     expect(find.byKey(const ValueKey("splash-custom-artwork")), findsNothing);
     final image = tester.widget<Image>(find.byKey(const ValueKey("splash-bundled-artwork")));
-    expect((image.image as AssetImage).assetName, "assets/campaigns/christmas-splash.webp");
+    final resized = image.image as ResizeImage;
+    expect(resized.width, 390);
+    expect((resized.imageProvider as AssetImage).assetName, "assets/campaigns/christmas-splash.webp");
     expect(campaign.splashImageUrl, isEmpty);
   });
 }

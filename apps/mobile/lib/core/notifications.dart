@@ -338,9 +338,18 @@ class NotificationsController extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      final page = await _backend.fetchPage(limit: 20);
-      final unread = await _backend.fetchUnreadCount();
+      // The page and unread badge come from separate endpoints; fetch both
+      // together so opening the notification center waits for one round trip.
+      final results = await Future.wait<Object>(
+        [
+          _backend.fetchPage(limit: 20),
+          _backend.fetchUnreadCount(),
+        ],
+        eagerError: true,
+      );
       if (generation != _loadGeneration) return;
+      final page = results[0] as NotificationPage;
+      final unread = results[1] as int;
       items = List<AppNotification>.from(page.notifications);
       nextCursor = page.nextCursor;
       unreadCount = unread < 0 ? 0 : unread;

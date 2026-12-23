@@ -366,6 +366,20 @@ export async function getCampaign(db: D1Database, id: string): Promise<CampaignR
   return row ? campaignFromRow(row) : null;
 }
 
+/** First published campaign whose half-open window [startsAt, endsAt) includes `atMs`. */
+export async function findLiveCampaign(db: D1Database, atMs: number): Promise<CampaignRow | null> {
+  const row = await db
+    .prepare(
+      `SELECT * FROM campaigns
+       WHERE status = 'published' AND starts_at <= ? AND ends_at > ?
+       ORDER BY updated_at DESC, id
+       LIMIT 1`,
+    )
+    .bind(atMs, atMs)
+    .first<Row>();
+  return row ? campaignFromRow(row) : null;
+}
+
 export async function getOrder(db: D1Database, id: string): Promise<OrderRow | null> {
   const row = await db.prepare("SELECT * FROM orders WHERE id = ?").bind(id).first<Row>();
   return row ? orderFromRow(row) : null;
@@ -379,18 +393,30 @@ export async function listOrders(db: D1Database, uid?: string): Promise<OrderRow
   return result.results.map(orderFromRow);
 }
 
-export async function orderItems(db: D1Database, orderId: string): Promise<OrderItemRow[]> {
-  const result = await db
-    .prepare("SELECT * FROM order_items WHERE order_id = ? ORDER BY id")
-    .bind(orderId)
-    .all<Row>();
-  return result.results.map((row) => ({
+function orderItemFromRow(row: Row): OrderItemRow {
+  return {
     productId: text(row, "product_id"),
     name: text(row, "name"),
     pricePaise: integer(row, "price_paise"),
     qty: integer(row, "qty"),
     lineTotalPaise: integer(row, "line_total_paise"),
-  }));
+  };
+}
+
+function statusEventFromRow(row: Row): StatusEvent {
+  return {
+    status: row.status as OrderStatus,
+    at: integer(row, "at"),
+    by: text(row, "actor_uid"),
+  };
+}
+
+export async function orderItems(db: D1Database, orderId: string): Promise<OrderItemRow[]> {
+  const result = await db
+    .prepare("SELECT * FROM order_items WHERE order_id = ? ORDER BY id")
+    .bind(orderId)
+    .all<Row>();
+  return result.results.map(orderItemFromRow);
 }
 
 export async function statusHistory(db: D1Database, orderId: string): Promise<StatusEvent[]> {
@@ -398,16 +424,92 @@ export async function statusHistory(db: D1Database, orderId: string): Promise<St
     .prepare("SELECT status, at, actor_uid FROM status_history WHERE order_id = ? ORDER BY id")
     .bind(orderId)
     .all<Row>();
-  return result.results.map((row) => ({
-    status: row.status as OrderStatus,
-    at: integer(row, "at"),
-    by: text(row, "actor_uid"),
-  }));
+  return result.results.map(statusEventFromRow);
 }
 
-export async function orderToJson(db: D1Database, order: OrderRow) {
-  const items = await orderItems(db, order.id);
-  const history = await statusHistory(db, order.id);
+// D1 allows at most 100 bound parameters per statement.
+const ORDER_DETAIL_BATCH_SIZE = 90;
+
+function batchPlaceholders(count: number): string {
+  return Array.from({ length: count }, () => "?").join(", ");
+}
+
+function orderIdChunks(orderIds: string[]): string[][] {
+  const unique = [...new Set(orderIds)];
+  const chunks: string[][] = [];
+  for (let offset = 0; offset < unique.length; offset += ORDER_DETAIL_BATCH_SIZE) {
+    chunks.push(unique.slice(offset, offset + ORDER_DETAIL_BATCH_SIZE));
+  }
+  return chunks;
+}
+
+/** Batch-loads order lines keyed by order id, preserving each order's line order. */
+export async function orderItemsByOrder(
+  db: D1Database,
+  orderIds: string[],
+): Promise<Map<string, OrderItemRow[]>> {
+  const itemsByOrder = new Map<string, OrderItemRow[]>();
+  const chunks = orderIdChunks(orderIds);
+  if (chunks.length === 0) return itemsByOrder;
+  const results = await Promise.all(
+    chunks.map((ids) =>
+      db
+        .prepare(
+          `SELECT order_id, product_id, name, price_paise, qty, line_total_paise
+           FROM order_items
+           WHERE order_id IN (${batchPlaceholders(ids.length)})
+           ORDER BY order_id, id`,
+        )
+        .bind(...ids)
+        .all<Row>(),
+    ),
+  );
+  for (const result of results) {
+    for (const row of result.results) {
+      const orderId = text(row, "order_id");
+      const item = orderItemFromRow(row);
+      const existing = itemsByOrder.get(orderId);
+      if (existing) existing.push(item);
+      else itemsByOrder.set(orderId, [item]);
+    }
+  }
+  return itemsByOrder;
+}
+
+/** Batch-loads status events keyed by order id, preserving each order's event order. */
+export async function statusHistoryByOrder(
+  db: D1Database,
+  orderIds: string[],
+): Promise<Map<string, StatusEvent[]>> {
+  const historyByOrder = new Map<string, StatusEvent[]>();
+  const chunks = orderIdChunks(orderIds);
+  if (chunks.length === 0) return historyByOrder;
+  const results = await Promise.all(
+    chunks.map((ids) =>
+      db
+        .prepare(
+          `SELECT order_id, status, at, actor_uid
+           FROM status_history
+           WHERE order_id IN (${batchPlaceholders(ids.length)})
+           ORDER BY order_id, id`,
+        )
+        .bind(...ids)
+        .all<Row>(),
+    ),
+  );
+  for (const result of results) {
+    for (const row of result.results) {
+      const orderId = text(row, "order_id");
+      const event = statusEventFromRow(row);
+      const existing = historyByOrder.get(orderId);
+      if (existing) existing.push(event);
+      else historyByOrder.set(orderId, [event]);
+    }
+  }
+  return historyByOrder;
+}
+
+function orderJson(order: OrderRow, items: OrderItemRow[], history: StatusEvent[]) {
   return {
     ...order,
     customerName: order.customerName,
@@ -417,6 +519,24 @@ export async function orderToJson(db: D1Database, order: OrderRow) {
     createdAt: iso(order.createdAt),
     updatedAt: iso(order.updatedAt),
   };
+}
+
+/** Serializes many orders with two batched queries instead of two per order. */
+export async function ordersToJson(db: D1Database, orders: OrderRow[]) {
+  if (orders.length === 0) return [];
+  const orderIds = orders.map((order) => order.id);
+  const [itemsByOrder, historyByOrder] = await Promise.all([
+    orderItemsByOrder(db, orderIds),
+    statusHistoryByOrder(db, orderIds),
+  ]);
+  return orders.map((order) =>
+    orderJson(order, itemsByOrder.get(order.id) ?? [], historyByOrder.get(order.id) ?? []),
+  );
+}
+
+export async function orderToJson(db: D1Database, order: OrderRow) {
+  const [json] = await ordersToJson(db, [order]);
+  return json;
 }
 
 export async function listAudit(db: D1Database, entity?: string): Promise<Array<Record<string, unknown>>> {

@@ -127,6 +127,7 @@ void main() {
 
   tearDown(() {
     apiClient.dio.httpClientAdapter = originalAdapter;
+    cancelNotificationRouteHold();
     authService.current.value = null;
     contentRepository.reset();
   });
@@ -242,5 +243,69 @@ void main() {
 
     expect(find.byType(AdminChatInboxPage), findsOneWidget);
     expect(find.text("Customer messages"), findsOneWidget);
+  });
+
+  testWidgets("a launch notification waits behind the entry splash until it is released", (tester) async {
+    holdNotificationRoutesForLaunch();
+    await pumpRoot(tester);
+    final campaignBefore = campaignRequests;
+
+    openNotificationRoute(const NotificationLink(screen: "campaign", campaignId: "camp-christmas"));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(CampaignPage), findsNothing);
+    expect(campaignRequests, campaignBefore);
+
+    releaseNotificationRoutesAfterLaunch();
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CampaignPage), findsOneWidget);
+    expect(find.text("Christmas at the counter"), findsWidgets);
+    expect(campaignRequests, greaterThan(campaignBefore));
+  });
+
+  testWidgets("a held launch notification is dropped for inactive or signed-out accounts", (tester) async {
+    holdNotificationRoutesForLaunch();
+    await pumpRoot(tester);
+    final campaignBefore = campaignRequests;
+
+    authService.current.value = const AuthUser(
+      uid: "pending-1",
+      email: "pending@example.com",
+      name: "Pending",
+      token: "token-p",
+      role: "pending",
+    );
+    openNotificationRoute(const NotificationLink(screen: "campaign", campaignId: "camp-christmas"));
+    releaseNotificationRoutesAfterLaunch();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(CampaignPage), findsNothing);
+
+    holdNotificationRoutesForLaunch();
+    authService.current.value = null;
+    openNotificationRoute(const NotificationLink(screen: "campaign", campaignId: "camp-christmas"));
+    releaseNotificationRoutesAfterLaunch();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(CampaignPage), findsNothing);
+    expect(campaignRequests, campaignBefore);
+  });
+
+  testWidgets("cancelling the launch hold clears a queued notification", (tester) async {
+    holdNotificationRoutesForLaunch();
+    await pumpRoot(tester);
+
+    openNotificationRoute(const NotificationLink(screen: "campaign", campaignId: "camp-christmas"));
+    cancelNotificationRouteHold();
+    releaseNotificationRoutesAfterLaunch();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(CampaignPage), findsNothing);
   });
 }

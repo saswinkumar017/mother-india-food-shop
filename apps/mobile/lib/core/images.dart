@@ -1,3 +1,5 @@
+import "dart:math" as math;
+
 import "package:flutter/material.dart";
 
 import "api_client.dart";
@@ -49,11 +51,20 @@ Widget _placeholder() => const ColoredBox(
       child: Center(child: Icon(Icons.bakery_dining_outlined, color: Color(0xFF6B4A3A))),
     );
 
-Widget _remote(String path, BoxFit fit) => Image.network(
+Widget _remote(String path, BoxFit fit, {int? cacheWidth}) => Image.network(
       mediaUrl(path),
       fit: fit,
+      cacheWidth: cacheWidth,
       errorBuilder: (_, __, ___) => _placeholder(),
     );
+
+/// Target decode width for a slot of [extent] logical pixels. A little extra
+/// width keeps BoxFit.cover sharp when a landscape photo fills a taller slot.
+int _decodeWidth(BuildContext context, double extent) {
+  final ratio = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
+  if (extent <= 0 || !extent.isFinite) return 0;
+  return (extent * ratio * 1.5).round();
+}
 
 /// One crop, one warm scrim: every product photo reads as part of the same
 /// counter, whether it comes from the bundle or the network.
@@ -68,33 +79,42 @@ class CounterImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = path.split("/").last;
-    final image = bundledImages.contains(name)
-        ? Image.asset(
-            "assets/images/$name",
-            fit: fit,
-            errorBuilder: (_, __, ___) => _remote(path, fit),
-          )
-        : _remote(path, fit);
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          image,
-          if (scrim)
-            const IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x00000000), Color(0x3D000000)],
-                    stops: [0.55, 1],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final screenWidth = MediaQuery.maybeSizeOf(context)?.width ?? 0;
+          final width = constraints.hasBoundedWidth ? constraints.maxWidth : screenWidth;
+          final height = constraints.hasBoundedHeight ? constraints.maxHeight : 0.0;
+          final target = _decodeWidth(context, math.max(width, height));
+          final image = bundledImages.contains(name)
+              ? Image.asset(
+                  "assets/images/$name",
+                  fit: fit,
+                  cacheWidth: target > 0 ? target : null,
+                  errorBuilder: (_, __, ___) => _remote(path, fit, cacheWidth: target > 0 ? target : null),
+                )
+              : _remote(path, fit, cacheWidth: target > 0 ? target : null);
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              image,
+              if (scrim)
+                const IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0x00000000), Color(0x3D000000)],
+                        stops: [0.55, 1],
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }

@@ -88,8 +88,9 @@ class ApiClient {
     return _accessToken;
   }
 
-  Future<Map<String, dynamic>> get(String path) async {
-    final response = await _dio.get<Map<String, dynamic>>(path);
+  Future<Map<String, dynamic>> get(String path, {bool authenticated = true}) async {
+    final options = authenticated ? null : Options(extra: const {_publicRequestKey: true});
+    final response = await _dio.get<Map<String, dynamic>>(path, options: options);
     return response.data ?? <String, dynamic>{};
   }
 
@@ -188,6 +189,8 @@ String newIdempotencyKey() {
   return bytes.map((byte) => byte.toRadixString(16).padLeft(2, "0")).join();
 }
 
+const _publicRequestKey = "mifsPublicRequest";
+
 class _AccessTokenInterceptor extends Interceptor {
   const _AccessTokenInterceptor({required this.token, required this.dio, required this.refresh});
 
@@ -197,8 +200,17 @@ class _AccessTokenInterceptor extends Interceptor {
 
   static const _retriedKey = "mifsRetriedAfterRefresh";
 
+  static bool _isPublic(RequestOptions options) => options.extra[_publicRequestKey] == true;
+
   @override
   Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    // Public reads never need a Firebase ID token: skip the platform token
+    // call and keep the request anonymous even when someone is signed in.
+    if (_isPublic(options)) {
+      options.headers.remove("Authorization");
+      handler.next(options);
+      return;
+    }
     final value = await token();
     if (value == null || value.isEmpty) {
       options.headers.remove("Authorization");
@@ -211,7 +223,7 @@ class _AccessTokenInterceptor extends Interceptor {
   @override
   Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
     final options = err.requestOptions;
-    if (err.response?.statusCode != 401 || options.extra[_retriedKey] == true) {
+    if (_isPublic(options) || err.response?.statusCode != 401 || options.extra[_retriedKey] == true) {
       return handler.next(err);
     }
     options.extra[_retriedKey] = true;

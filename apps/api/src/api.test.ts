@@ -221,6 +221,71 @@ describe("Worker API", () => {
     ).toBe(404);
     expect((await request("/api/v1/content/offers_regular")).status).toBe(404);
   });
+  it("serializes order items and status history consistently on batched reads", async () => {
+    const twoLine = await request("/api/v1/orders", {
+      method: "POST",
+      uid: "dev-regular-a",
+      key: "batch-order-two-lines",
+      body: {
+        userId: "dev-regular-a",
+        items: [
+          { productId: "home-murukku", qty: 1 },
+          { productId: "coconut-bun-300", qty: 2 },
+        ],
+        pickupAt: PICKUP,
+        note: "",
+      },
+    });
+    expect(twoLine.status, JSON.stringify(twoLine.body)).toBe(201);
+    const orderId = twoLine.body.order.id as string;
+    expect(twoLine.body.order.items.map((item: Json) => item.productId)).toEqual([
+      "home-murukku",
+      "coconut-bun-300",
+    ]);
+    expect((await transition(orderId, "confirmed", "batch-confirm")).status).toBe(201);
+    const ready = await transition(orderId, "ready", "batch-ready");
+    expect(ready.status, JSON.stringify(ready.body)).toBe(201);
+    expect(ready.body.order.statusHistory.map((event: Json) => event.status)).toEqual([
+      "placed",
+      "confirmed",
+      "ready",
+    ]);
+
+    const other = await placeOrder("dev-regular-a", "batch-order-other", 1);
+    expect(other.status, JSON.stringify(other.body)).toBe(201);
+
+    const list = await request("/api/v1/orders", { uid: "dev-regular-a" });
+    expect(list.status).toBe(200);
+    expect(list.body.orders).toHaveLength(2);
+    const batched = list.body.orders.find((order: Json) => order.id === orderId);
+    expect(batched.items.map((item: Json) => item.productId)).toEqual([
+      "home-murukku",
+      "coconut-bun-300",
+    ]);
+    expect(batched.statusHistory.map((event: Json) => event.status)).toEqual([
+      "placed",
+      "confirmed",
+      "ready",
+    ]);
+    for (const event of batched.statusHistory) {
+      expect(typeof event.at).toBe("string");
+    }
+    const otherListed = list.body.orders.find((order: Json) => order.id === other.body.order.id);
+    expect(otherListed.items).toHaveLength(1);
+    expect(otherListed.statusHistory.map((event: Json) => event.status)).toEqual(["placed"]);
+
+    const me = await request("/api/v1/me", { uid: "dev-regular-a" });
+    expect(me.status).toBe(200);
+    expect(me.body.orders).toEqual(list.body.orders);
+    const detail = await request("/api/v1/admin/customers/dev-regular-a", {
+      uid: "dev-admin",
+    });
+    expect(detail.status).toBe(200);
+    expect(detail.body.orders).toEqual(list.body.orders);
+    const adminOrders = await request("/api/v1/admin/orders", { uid: "dev-admin" });
+    expect(adminOrders.status).toBe(200);
+    expect(adminOrders.body.orders.find((order: Json) => order.id === orderId)).toEqual(batched);
+  });
   it("gives new and regular customers the same catalogue, prices and offers", async () => {
     const menu = await request("/api/v1/content/menu");
     expect(menu.status).toBe(200);

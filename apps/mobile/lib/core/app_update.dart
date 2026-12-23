@@ -196,7 +196,7 @@ class AppUpdateController extends ChangeNotifier {
   final Future<bool> Function(Uri uri) _openExternal;
 
   static Future<LatestAppVersion> _defaultFetchLatest() async {
-    final data = await apiClient.get("/app/version");
+    final data = await apiClient.get("/app/version", authenticated: false);
     return LatestAppVersion.fromJson(data);
   }
 
@@ -217,9 +217,11 @@ class AppUpdateController extends ChangeNotifier {
 
   bool _disposed = false;
   bool _waitingForPermission = false;
+  bool _awaitingInstall = false;
   int _generation = 0;
 
   bool get waitingForPermission => _waitingForPermission;
+  bool get awaitingInstall => _awaitingInstall;
   bool get isChecking => phase == AppUpdatePhase.checking;
   bool get upToDate => phase == AppUpdatePhase.upToDate;
   bool get updateAvailable => phase == AppUpdatePhase.updateAvailable;
@@ -245,6 +247,7 @@ class AppUpdateController extends ChangeNotifier {
     notice = null;
     canOpenDownloadPage = false;
     _waitingForPermission = false;
+    _awaitingInstall = false;
     _notify();
     try {
       final installedVersion = await _installer.installedVersion();
@@ -277,6 +280,7 @@ class AppUpdateController extends ChangeNotifier {
     progress = null;
     notice = null;
     canOpenDownloadPage = false;
+    _awaitingInstall = false;
     _notify();
     try {
       final allowed = await _installer.canInstallPackages();
@@ -296,12 +300,15 @@ class AppUpdateController extends ChangeNotifier {
         progress = value;
         _notify();
       });
+      _awaitingInstall = true;
       notice = "Install prompt opened. The update happens in place, so your sign-in and data stay on this phone.";
     } catch (error) {
       debugPrint("App update failed: $error");
       _waitingForPermission = false;
-      notice = "Couldn't start the update automatically. Download it in your browser instead.";
-      canOpenDownloadPage = true;
+      _awaitingInstall = false;
+      final failure = _failureNotice(error);
+      notice = failure.notice;
+      canOpenDownloadPage = failure.openBrowser;
     } finally {
       updating = false;
       progress = null;
@@ -309,9 +316,102 @@ class AppUpdateController extends ChangeNotifier {
     }
   }
 
-  /// Continues an update that paused at the system "Install unknown apps"
-  /// screen, as soon as the owner returns with permission granted.
+  /// A human explanation for a failed install attempt. Native PackageInstaller
+  /// failures arrive as PlatformExceptions with codes such as `install_blocked`
+  /// or `install_aborted`; everything else falls back to the safe browser path.
+  ({String notice, bool openBrowser}) _failureNotice(Object error) {
+    if (error is PlatformException) {
+      final detail = error.message?.trim() ?? "";
+      return switch (error.code) {
+        "install_permission" => (
+            notice: "Allow installs from Mother India in the phone settings, then tap Update now again.",
+            openBrowser: false,
+          ),
+        "install_blocked" => (
+            notice:
+                "Android blocked the update. Check that installs from Mother India are allowed, then tap Update now again, or download it in your browser.",
+            openBrowser: true,
+          ),
+        "install_aborted" => (
+            notice: "Update was cancelled. Tap Update now to try again, or download it in your browser.",
+            openBrowser: true,
+          ),
+        "install_prompt_timeout" => (
+            notice:
+                "Android didn't show the install prompt. Tap Update now to try again, or download it in your browser.",
+            openBrowser: true,
+          ),
+        "install_invalid" => (
+            notice:
+                "The downloaded update is damaged. Tap Update now to download it again, or download it in your browser.",
+            openBrowser: true,
+          ),
+        "install_conflict" => (
+            notice: "Another update is already being installed. Wait a moment, then tap Update now again.",
+            openBrowser: true,
+          ),
+        "install_storage" => (
+            notice: "Not enough storage to install the update. Free some space, then tap Update now again.",
+            openBrowser: true,
+          ),
+        "install_incompatible" => (
+            notice: "This update isn't compatible with this phone. Download it in your browser instead.",
+            openBrowser: true,
+          ),
+        "install_timeout" => (
+            notice: "The Android installer timed out. Tap Update now to try again, or download it in your browser.",
+            openBrowser: true,
+          ),
+        "install_failed" || "update_error" when detail.isNotEmpty => (
+            notice: "$detail Download it in your browser instead.",
+            openBrowser: true,
+          ),
+        _ => (
+            notice: "Couldn't start the update automatically. Download it in your browser instead.",
+            openBrowser: true,
+          ),
+      };
+    }
+    return (
+      notice: "Couldn't start the update automatically. Download it in your browser instead.",
+      openBrowser: true,
+    );
+  }
+
+  /// Re-reads the installed version after the system install prompt closes and
+  /// after returning from the "Install unknown apps" settings screen. A newer
+  /// installed build is marked up to date; a cancelled install keeps Update now
+  /// available with the browser fallback.
   Future<void> onAppResumed() async {
+    if (_disposed) return;
+    if (_awaitingInstall && phase == AppUpdatePhase.updateAvailable) {
+      final target = latest;
+      if (target != null) {
+        final generation = _generation;
+        try {
+          final current = await _installer.installedVersion();
+          if (_disposed || generation != _generation) return;
+          installed = current;
+          _awaitingInstall = false;
+          if (current.versionCode >= target.versionCode) {
+            phase = AppUpdatePhase.upToDate;
+            canOpenDownloadPage = false;
+            notice = "Updated to ${current.versionName}. You're still signed in and your data is safe.";
+          } else {
+            canOpenDownloadPage = true;
+            notice = "Update wasn't installed. Tap Update now to try again, or download it in your browser.";
+          }
+        } catch (_) {
+          if (_disposed || generation != _generation) return;
+          _awaitingInstall = false;
+          canOpenDownloadPage = true;
+          notice = "Couldn't confirm the update. Tap Update now to try again, or download it in your browser.";
+        }
+        _notify();
+        return;
+      }
+      _awaitingInstall = false;
+    }
     if (!_waitingForPermission || updating || _disposed || phase != AppUpdatePhase.updateAvailable) return;
     bool allowed;
     try {

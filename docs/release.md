@@ -120,8 +120,12 @@ cd apps/mobile
 flutter build apk --release
 ```
 
-Without these variables, release builds fall back to the pinned debug key so
-local development keeps working. Never publish that APK.
+All four `RELEASE_*` variables are required for release tasks. There is no
+silent debug-key fallback, because a debug-signed APK cannot install in place
+over a published release. For a local-only release test without the release
+keystore, set `ALLOW_DEBUG_RELEASE_SIGNING=true`; never publish that APK. The
+release workflow rejects an APK whose certificate SHA-1 is not
+`93:36:9B:08:83:F8:6E:29:9D:EF:58:EC:05:C4:77:3E:EA:14:56:D1`.
 
 ## Debug build
 

@@ -15,10 +15,30 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
   Firebase session, orders and preferences stay on the phone. The system
   confirmation is launched reliably, the download is verified as an APK, old
   download files are cleared, and the update continues automatically after the
-  "Install unknown apps" setting.
+  "Install unknown apps" setting. The update card follows the Android install
+  prompt, then confirms the installed version on return and keeps Update now
+  and a browser download available if the install is cancelled or blocked.
+- Release builds must be signed with the Mother India release key, so every
+  published APK can update the previous one in place.
+- Every cold launch opens on the branded entry splash, including when a saved
+  signed-in session is restored. Tap **Enter Shop** to continue into the
+  customer or admin app, sign in, or see your account status. Returning from
+  the background, switching pages or receiving a notification while the app is
+  already open never replays the splash; launch notifications wait behind the
+  splash until you enter the shop.
+- Faster startup and screens: preferences, Firebase and the saved session
+  restore in parallel while the splash is visible; menu and prices, and
+  campaign and shop settings, load together instead of one after another.
+  Inactive menu tabs wait until opened, and order details load in batches.
+- Public catalogue reads skip the signed-in token and reuse last good content
+  during a failed refresh, so the menu stays responsive on slow connections
+  and offline.
+- Product photos were recompressed without changing dimensions or visible
+  quality, and unused landing artwork was removed to shrink the download.
+- The website also loads faster with lighter images and fewer unused scripts.
 - Google Sign-In works in the release-signed Android app again.
-- A shopfront landing page for signed-out visitors; the app opens only after
-  Firebase authentication.
+- A shopfront splash and landing page for signed-out visitors; the app opens
+  only after entering the shop and Firebase authentication.
 - Email/password sign-up, sign-in, password reset and Google Sign-In.
 - A customer shell with Home, Menu, Orders and Profile, plus a notification
   center with an unread bell badge.

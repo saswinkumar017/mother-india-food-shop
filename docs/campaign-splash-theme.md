@@ -16,13 +16,31 @@ the only activatable festival campaign. The next planned design is New Year
 | Theme | `apps/mobile/lib/core/theme.dart` | `CampaignPalette`, `campaignThemeFor` (brand chrome only: buttons, links, inputs, selected states, snackbars), `adminChromeThemeFor` (admin command bar). Page/card/sheet surfaces stay fixed cream/paper. |
 | Campaign editor | `apps/mobile/lib/features/admin/campaign_editor.dart` | Full customisable mobile editor: campaign details, schedule, main banner, opening screen, main/highlight colours (presets, colour code entry, colour picker), device image upload, friendly page pickers, and add/edit/reorder/remove for every section type. The UI uses plain-language labels (Campaign code, Main banner, Opening screen, Extra sections). |
 | Media upload | `apps/api/src/routes.ts`, `apps/api/migrations/0009_media.sql` | `POST /api/v1/admin/media` stores compressed JPEG/PNG/WebP bytes in D1 (admin only, ≤ 950 KB); `GET /api/v1/media/:id` serves them publicly with immutable caching. |
-| App wiring | `apps/mobile/lib/app.dart` | `CampaignHost` sits above `MaterialApp`; `EntryScreen` is the signed-out entry screen; `AdminShell` ←→ `CustomerShell` switches in place. |
+| App wiring | `apps/mobile/lib/app.dart` | `CampaignHost` sits above `MaterialApp`; `RootGate` opens every cold launch on the `EntryScreen` splash, then switches in place to `AuthPage`, `AdminShell`, `CustomerShell` or `AccountStatusPage`; `AdminShell` ↔ `CustomerShell` switches in place. |
 | Assets | `apps/mobile/assets/campaigns/` | `default-splash.webp`, `christmas-splash.webp` (already registered in `pubspec.yaml`). |
 
 The artwork is full-bleed (`BoxFit.cover`), so it zooms to fill the screen and
 crops the sides on tall phones instead of leaving bands at the top or bottom.
 The button placement is expressed as fractions of the screen, with
 `SafeArea(bottom)` clearance.
+
+## Launch splash behaviour
+
+Every cold launch opens on the campaign `EntryScreen` splash, including when a
+saved signed-in session is restored. `main()` paints the first Flutter frame
+immediately with the splash while preferences, Firebase, the saved session and
+push restore behind it. After **Enter Shop**:
+
+- signed-out visitors open sign-in (`AuthPage`);
+- restored `admin` and `regular` accounts enter `AdminShell` or `CustomerShell`;
+- `pending` / `unknown` roles stay on `AccountStatusPage`, never a shell.
+
+A tap before restore finishes shows the branded loading bridge (`_StartupScreen`)
+until the role is known. Returning from the background, switching internal
+pages or updating campaign theme/chrome never replays the splash. Signing out
+returns to the signed-out entry shopfront. A notification that launches the app
+is held behind the splash and opens after **Enter Shop** for active members;
+notification taps while the app is already in use route directly.
 
 ## Adding a new festival design
 
@@ -155,7 +173,7 @@ everywhere on the next poll (≤ 8 s, immediately on resume or pull-to-refresh).
 ```powershell
 cd apps/mobile
 flutter analyze
-flutter test test/campaign_theme_test.dart test/campaign_host_test.dart test/campaign_editor_test.dart test/entry_screen_test.dart test/widget_test.dart
+flutter test test/campaign_theme_test.dart test/campaign_host_test.dart test/campaign_editor_test.dart test/entry_screen_test.dart test/widget_test.dart test/notification_navigation_test.dart
 cd ../api
 npm run typecheck
 npm test
@@ -176,7 +194,13 @@ npm test
 - `entry_screen_test.dart` covers full-screen cover, single-entry button,
   double-tap guard, snow on/off, reduced motion, and uploaded splash artwork
   overriding the bundled image with fallback.
-- `widget_test.dart` covers the entry → sign-in flow and role gates.
+- `widget_test.dart` covers the cold-launch splash for signed-out visitors,
+  restored customers/admins and inactive roles, tapping `Enter Shop` before
+  restore finishes, back from sign-in, sign-out, and no replay on app resume or
+  while notifications route.
+- `notification_navigation_test.dart` covers menu/offer/campaign/chat routing
+  and holding, releasing, dropping or cancelling a launch notification behind
+  the splash.
 - API tests cover admin-only media upload, magic-byte validation, public
   retrieval and immutable cache headers.
 

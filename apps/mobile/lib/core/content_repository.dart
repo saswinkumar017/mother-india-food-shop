@@ -47,24 +47,60 @@ class ContentRepository {
   Campaign? _campaign;
   bool _campaignKnown = false;
   PrivateSnapshot? _me;
+  final Map<String, Future<Object?>> _inflight = {};
+
+  /// Shares one in-flight read between callers asking for the same data and
+  /// freshness mode. A refresh never joins a cache-first read, and a
+  /// [requireLive] read never joins one that may fall back to cache/seed.
+  Future<T> _singleFlight<T>(String key, Future<T> Function() load) {
+    final pending = _inflight[key];
+    if (pending != null) return pending.then((value) => value as T);
+    late final Future<T> future;
+    future = load().whenComplete(() {
+      if (identical(_inflight[key], future)) _inflight.remove(key);
+    });
+    _inflight[key] = future;
+    return future;
+  }
 
   /// [requireLive] skips the cached/seed fallback so callers that must prove
   /// live availability (the basket) can show an offline message instead of
   /// treating yesterday's cache as current.
-  Future<MenuContent> menu({bool refresh = false, bool requireLive = false}) async {
+  Future<MenuContent> menu({bool refresh = false, bool requireLive = false}) {
+    if (!refresh && _menu != null) return Future.value(_menu!);
+    return _singleFlight(
+      "menu:$refresh:$requireLive",
+      () => _loadMenu(refresh: refresh, requireLive: requireLive),
+    );
+  }
+
+  Future<MenuContent> _loadMenu({required bool refresh, required bool requireLive}) async {
     if (!refresh && _menu != null) return _menu!;
-    final cached = await localCache.read(LocalCache.publicScope, "menu");
-    if (!refresh && cached != null) {
-      _menu = MenuContent.fromMap(cached.data);
-      return _menu!;
+    final previous = _menu;
+    var cacheChecked = false;
+    CacheEntry? cached;
+    if (!refresh) {
+      cached = await localCache.read(LocalCache.publicScope, "menu");
+      cacheChecked = true;
+      if (cached != null) {
+        _menu = MenuContent.fromMap(cached.data);
+        return _menu!;
+      }
     }
     try {
-      final response = await apiClient.get("/catalog").timeout(_timeout);
+      final response = await apiClient.get("/catalog", authenticated: false).timeout(_timeout);
       _menu = MenuContent.fromMap(response);
       await localCache.write(LocalCache.publicScope, "menu", response);
       return _menu!;
     } catch (_) {
       if (requireLive) rethrow;
+      // A failed refresh keeps the last good menu instead of downgrading it
+      // to an older disk copy or the bundled seed.
+      if (previous != null) {
+        _menu = previous;
+        return previous;
+      }
+      if (!cacheChecked) cached = await localCache.read(LocalCache.publicScope, "menu");
       if (cached != null) {
         _menu = MenuContent.fromMap(cached.data);
         return _menu!;
@@ -76,20 +112,35 @@ class ContentRepository {
 
   /// Prices are always the server's answer and are the same for every
   /// customer. The cache is public because no account-specific pricing exists.
-  Future<Map<String, int>> prices({bool refresh = false}) async {
-    if (!refresh && _prices != null) return _prices!;
-    final cached = await localCache.read(LocalCache.publicScope, "prices");
-    if (!refresh && cached != null) {
-      _prices = _parsePrices(cached.data);
-      return _prices!;
+  Future<Map<String, int>> prices({bool refresh = false}) {
+    if (!refresh && _prices != null) return Future.value(_prices!);
+    return _singleFlight("prices:$refresh", () => _loadPrices(refresh: refresh));
+  }
+
+  Future<Map<String, int>> _loadPrices({required bool refresh}) async {
+    final previous = _prices;
+    var cacheChecked = false;
+    CacheEntry? cached;
+    if (!refresh) {
+      cached = await localCache.read(LocalCache.publicScope, "prices");
+      cacheChecked = true;
+      if (cached != null) {
+        _prices = _parsePrices(cached.data);
+        return _prices!;
+      }
     }
     try {
-      final response = await apiClient.get("/prices").timeout(_timeout);
+      final response = await apiClient.get("/prices", authenticated: false).timeout(_timeout);
       final parsed = _parsePrices(response);
       await localCache.write(LocalCache.publicScope, "prices", {"prices": parsed});
       _prices = parsed;
       return parsed;
     } catch (_) {
+      if (previous != null) {
+        _prices = previous;
+        return previous;
+      }
+      if (!cacheChecked) cached = await localCache.read(LocalCache.publicScope, "prices");
       if (cached != null) {
         _prices = _parsePrices(cached.data);
         return _prices!;
@@ -101,21 +152,36 @@ class ContentRepository {
 
   /// Active offers are public and identical for guests and signed-in
   /// customers.
-  Future<List<Offer>> offers({bool refresh = false}) async {
-    if (!refresh && _offers != null) return _offers!;
-    final cached = await localCache.read(LocalCache.publicScope, "offers");
-    if (!refresh && cached != null) {
-      _offers = _parseOffers(cached.data["offers"]);
-      return _offers!;
+  Future<List<Offer>> offers({bool refresh = false}) {
+    if (!refresh && _offers != null) return Future.value(_offers!);
+    return _singleFlight("offers:$refresh", () => _loadOffers(refresh: refresh));
+  }
+
+  Future<List<Offer>> _loadOffers({required bool refresh}) async {
+    final previous = _offers;
+    var cacheChecked = false;
+    CacheEntry? cached;
+    if (!refresh) {
+      cached = await localCache.read(LocalCache.publicScope, "offers");
+      cacheChecked = true;
+      if (cached != null) {
+        _offers = _parseOffers(cached.data["offers"]);
+        return _offers!;
+      }
     }
     try {
-      final response = await apiClient.get("/offers").timeout(_timeout);
+      final response = await apiClient.get("/offers", authenticated: false).timeout(_timeout);
       final rows = (response["offers"] as List?) ?? const [];
       final parsed = _parseOffers(rows);
       await localCache.write(LocalCache.publicScope, "offers", {"offers": rows});
       _offers = parsed;
       return parsed;
     } catch (_) {
+      if (previous != null) {
+        _offers = previous;
+        return previous;
+      }
+      if (!cacheChecked) cached = await localCache.read(LocalCache.publicScope, "offers");
       if (cached != null) {
         _offers = _parseOffers(cached.data["offers"]);
         return _offers!;
@@ -125,20 +191,35 @@ class ContentRepository {
     }
   }
 
-  Future<Shop> shop({bool refresh = false}) async {
-    if (!refresh && _shop != null) return _shop!;
-    final cached = await localCache.read(LocalCache.publicScope, "shop");
-    if (!refresh && cached != null) {
-      _shop = Shop.fromMap(cached.data);
-      return _shop!;
+  Future<Shop> shop({bool refresh = false}) {
+    if (!refresh && _shop != null) return Future.value(_shop!);
+    return _singleFlight("shop:$refresh", () => _loadShop(refresh: refresh));
+  }
+
+  Future<Shop> _loadShop({required bool refresh}) async {
+    final previous = _shop;
+    var cacheChecked = false;
+    CacheEntry? cached;
+    if (!refresh) {
+      cached = await localCache.read(LocalCache.publicScope, "shop");
+      cacheChecked = true;
+      if (cached != null) {
+        _shop = Shop.fromMap(cached.data);
+        return _shop!;
+      }
     }
     try {
-      final response = await apiClient.get("/content/shop").timeout(_timeout);
+      final response = await apiClient.get("/content/shop", authenticated: false).timeout(_timeout);
       final payload = (response["payload"] as Map?)?.cast<String, dynamic>() ?? response;
       _shop = Shop.fromMap(payload);
       await localCache.write(LocalCache.publicScope, "shop", payload);
       return _shop!;
     } catch (_) {
+      if (previous != null) {
+        _shop = previous;
+        return previous;
+      }
+      if (!cacheChecked) cached = await localCache.read(LocalCache.publicScope, "shop");
       if (cached != null) {
         _shop = Shop.fromMap(cached.data);
         return _shop!;
@@ -151,14 +232,24 @@ class ContentRepository {
   /// The signed-in customer's own details and orders. A failed read returns
   /// null when nothing was successfully saved before — callers show an
   /// unavailable state rather than fabricating empty records.
-  Future<PrivateSnapshot?> me({bool refresh = false, required String uid}) async {
-    if (uid.isEmpty) return null;
-    if (!refresh && _me?.uid == uid) return _me;
+  Future<PrivateSnapshot?> me({bool refresh = false, required String uid}) {
+    if (uid.isEmpty) return Future.value(null);
+    if (!refresh && _me?.uid == uid) return Future.value(_me);
+    return _singleFlight("me:$uid:$refresh", () => _loadMe(refresh: refresh, uid: uid));
+  }
+
+  Future<PrivateSnapshot?> _loadMe({required bool refresh, required String uid}) async {
+    final previous = _me?.uid == uid ? _me : null;
     final scope = LocalCache.privateScope(uid);
-    final cached = await localCache.read(scope, "me");
-    if (!refresh && cached != null) {
-      _me = PrivateSnapshot(uid, cached.data, cached.savedAt);
-      return _me;
+    var cacheChecked = false;
+    CacheEntry? cached;
+    if (!refresh) {
+      cached = await localCache.read(scope, "me");
+      cacheChecked = true;
+      if (cached != null) {
+        _me = PrivateSnapshot(uid, cached.data, cached.savedAt);
+        return _me;
+      }
     }
     try {
       final response = await apiClient.get("/me").timeout(_timeout);
@@ -166,6 +257,11 @@ class ContentRepository {
       _me = PrivateSnapshot(uid, response, DateTime.now().toUtc());
       return _me;
     } catch (_) {
+      if (previous != null) {
+        _me = previous;
+        return previous;
+      }
+      if (!cacheChecked) cached = await localCache.read(scope, "me");
       if (cached != null) {
         _me = PrivateSnapshot(uid, cached.data, cached.savedAt);
         return _me;
@@ -183,22 +279,25 @@ class ContentRepository {
   /// never shown, even offline.
   static const _campaignTtl = Duration(hours: 24);
 
-  Future<Campaign?> campaign({bool refresh = false}) async {
-    if (!refresh && _campaignKnown) return _campaign;
-    final cached = await localCache.read(LocalCache.publicScope, "campaign");
-    final cachedFresh = cached != null && DateTime.now().toUtc().difference(cached.savedAt) < _campaignTtl;
-    Campaign? cachedCampaign;
-    if (cached != null) {
-      final payload = cached.data["payload"];
-      if (payload is Map) cachedCampaign = Campaign.fromMap(payload.cast<String, dynamic>());
-    }
-    if (!refresh && cachedFresh) {
-      _campaign = cachedCampaign;
-      _campaignKnown = true;
-      return _campaign;
+  Future<Campaign?> campaign({bool refresh = false}) {
+    if (!refresh && _campaignKnown) return Future.value(_campaign);
+    return _singleFlight("campaign:$refresh", () => _loadCampaign(refresh: refresh));
+  }
+
+  Future<Campaign?> _loadCampaign({required bool refresh}) async {
+    var cacheChecked = false;
+    CacheEntry? cached;
+    if (!refresh) {
+      cached = await localCache.read(LocalCache.publicScope, "campaign");
+      cacheChecked = true;
+      if (cached != null && _campaignCacheFresh(cached)) {
+        _campaign = _campaignFromCache(cached);
+        _campaignKnown = true;
+        return _campaign;
+      }
     }
     try {
-      final response = await apiClient.get("/content/campaign").timeout(_timeout);
+      final response = await apiClient.get("/content/campaign", authenticated: false).timeout(_timeout);
       final payload = response["payload"];
       final parsed = payload is Map ? Campaign.fromMap(payload.cast<String, dynamic>()) : null;
       // Cache the null answer too: unpublishing every campaign must roll the
@@ -209,13 +308,22 @@ class ContentRepository {
       return parsed;
     } catch (_) {
       if (_campaignKnown) return _campaign;
-      if (cachedFresh) {
-        _campaign = cachedCampaign;
+      if (!cacheChecked) cached = await localCache.read(LocalCache.publicScope, "campaign");
+      if (cached != null && _campaignCacheFresh(cached)) {
+        _campaign = _campaignFromCache(cached);
         _campaignKnown = true;
         return _campaign;
       }
       return null;
     }
+  }
+
+  bool _campaignCacheFresh(CacheEntry cached) =>
+      DateTime.now().toUtc().difference(cached.savedAt) < _campaignTtl;
+
+  Campaign? _campaignFromCache(CacheEntry cached) {
+    final payload = cached.data["payload"];
+    return payload is Map ? Campaign.fromMap(payload.cast<String, dynamic>()) : null;
   }
 
   /// Convenience for callers that only need the account map.
@@ -227,6 +335,7 @@ class ContentRepository {
 
   /// Drop in-memory copies on sign-out, account switch and role change.
   void reset() {
+    _inflight.clear();
     _menu = null;
     _prices = null;
     _offers = null;

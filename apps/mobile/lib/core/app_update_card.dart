@@ -137,8 +137,17 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
     );
   }
 
+  Widget _noticeBox(String notice) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
+      child: Text(notice, style: const TextStyle(color: ink, fontSize: 12, height: 1.4)),
+    );
+  }
+
   Widget _upToDate() {
     final installed = _controller.installed!;
+    final notice = _controller.notice;
     return _card(
       key: const Key("app-update-latest"),
       accent: leaf,
@@ -149,6 +158,10 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
       titleColor: leaf,
       subtitle: "Version ${installed.versionName} is installed. No update is needed.",
       children: [
+        if (notice != null) ...[
+          const SizedBox(height: 10),
+          _noticeBox(notice),
+        ],
         const SizedBox(height: 4),
         _checkAgain(color: leaf, enabled: true),
       ],
@@ -207,11 +220,7 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
         ],
         if (notice != null) ...[
           const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
-            child: Text(notice, style: const TextStyle(color: ink, fontSize: 12, height: 1.4)),
-          ),
+          _noticeBox(notice),
         ],
         const SizedBox(height: 12),
         FilledButton.icon(

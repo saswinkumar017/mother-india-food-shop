@@ -737,3 +737,36 @@ describe("campaign outbox retry, dedupe and outage safety", () => {
     expect(await count("SELECT COUNT(*) AS n FROM campaign_event_outbox")).toBe(before);
   });
 });
+
+describe("live campaign lookup", () => {
+  it("filters published half-open windows in SQL and picks the latest updated row", async () => {
+    const base = 2_000_000_000_000;
+    await env.DB.prepare("UPDATE campaigns SET status = 'draft'").run();
+    const insertCampaign = (
+      id: string,
+      status: "draft" | "published",
+      startsAt: number,
+      endsAt: number,
+      updatedAt: number,
+    ) =>
+      env.DB.prepare(
+        `INSERT INTO campaigns
+           (id, name, slug, status, published_at, published_by, starts_at, ends_at, updated_at)
+         VALUES (?, ?, ?, ?, NULL, NULL, ?, ?, ?)`,
+      ).bind(id, id, id, status, startsAt, endsAt, updatedAt);
+    await env.DB.batch([
+      insertCampaign("camp-draft", "draft", base - 50, base + 50, base + 950),
+      insertCampaign("camp-past", "published", base - 300, base - 100, base + 900),
+      insertCampaign("camp-future", "published", base + 100, base + 300, base + 800),
+      insertCampaign("camp-live-old", "published", base - 50, base + 50, base + 100),
+      insertCampaign("camp-live-new", "published", base - 50, base + 50, base + 200),
+      insertCampaign("camp-live-z", "published", base - 50, base + 50, base + 200),
+    ]);
+
+    expect((await liveCampaignAt(env.DB, base))?.id).toBe("camp-live-new");
+    expect((await liveCampaignAt(env.DB, base - 50))?.id).toBe("camp-live-new");
+    expect(await liveCampaignAt(env.DB, base + 50)).toBeNull();
+    expect((await liveCampaignAt(env.DB, base + 100))?.id).toBe("camp-future");
+    expect(await liveCampaignAt(env.DB, base + 300)).toBeNull();
+  });
+});

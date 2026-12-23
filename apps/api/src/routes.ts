@@ -23,6 +23,7 @@ import {
   nowMs,
   offerToJson,
   orderToJson,
+  ordersToJson,
   parseJson,
   parseTimestamp,
   type CampaignRow,
@@ -656,12 +657,14 @@ app.get("/api/v1/media/:id", async (c) => {
 
 app.get("/api/v1/me", async (c) => {
   const session = await requireAuth(c.req.raw, c.env);
-  const customer = await getCustomer(c.env.DB, session.uid);
-  const orders = await listOrders(c.env.DB, session.uid);
+  const [customer, orders] = await Promise.all([
+    getCustomer(c.env.DB, session.uid),
+    listOrders(c.env.DB, session.uid),
+  ]);
   return c.json({
     session,
     customer: customer ? customerToJson(customer) : null,
-    orders: await Promise.all(orders.map((order) => orderToJson(c.env.DB, order))),
+    orders: await ordersToJson(c.env.DB, orders),
   });
 });
 
@@ -720,7 +723,7 @@ app.patch("/api/v1/me", async (c) => {
 app.get("/api/v1/orders", async (c) => {
   const session = await requireAuth(c.req.raw, c.env);
   const orders = await listOrders(c.env.DB, session.uid);
-  return c.json({ orders: await Promise.all(orders.map((order) => orderToJson(c.env.DB, order))) });
+  return c.json({ orders: await ordersToJson(c.env.DB, orders) });
 });
 
 app.post("/api/v1/orders", async (c) => {
@@ -2217,12 +2220,14 @@ app.get("/api/v1/admin/dashboard", async (c) => {
 app.get("/api/v1/admin/customers/:uid", async (c) => {
   await requireAdmin(c.req.raw, c.env);
   const uid = c.req.param("uid");
-  const customer = await getCustomer(c.env.DB, uid);
+  const [customer, orders] = await Promise.all([
+    getCustomer(c.env.DB, uid),
+    listOrders(c.env.DB, uid),
+  ]);
   if (!customer) throw new ApiError(404, "not_found", "Customer not found");
-  const orders = (await listOrders(c.env.DB)).filter((order) => order.userId === uid);
   return c.json({
     customer: customerToJson(customer),
-    orders: await Promise.all(orders.map((order) => orderToJson(c.env.DB, order))),
+    orders: await ordersToJson(c.env.DB, orders),
   });
 });
 
@@ -2236,7 +2241,7 @@ app.get("/api/v1/admin/:resource", async (c) => {
   const config = configFor(resource);
   if (resource === "orders") {
     const orders = await listOrders(c.env.DB);
-    return c.json({ orders: await Promise.all(orders.map((order) => orderToJson(c.env.DB, order))) });
+    return c.json({ orders: await ordersToJson(c.env.DB, orders) });
   }
   if (resource === "audit") return c.json({ entries: await listAudit(c.env.DB) });
   const rows = await c.env.DB.prepare(`SELECT * FROM ${config.table} ORDER BY rowid`).all<Row>();

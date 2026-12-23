@@ -15,7 +15,15 @@ function OfferCard({ offer }: { offer: Offer }) {
     <article className="surface-card group overflow-hidden">
       <div className="relative h-52 overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={offer.bannerImageUrl || "/images/hero-festive-sweets.jpg"} alt="" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+        <img
+          src={offer.bannerImageUrl || "/images/hero-festive-sweets.jpg"}
+          alt=""
+          width={2000}
+          height={1500}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+        />
         <div className="absolute inset-0 bg-gradient-to-t from-maroon/70 via-maroon/10 to-transparent" aria-hidden />
         <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-marigold px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-ink">
           <Tag size={12} aria-hidden />{valueLabel(offer)}

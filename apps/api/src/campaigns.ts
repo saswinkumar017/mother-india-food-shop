@@ -1,5 +1,5 @@
-import { listCampaigns, newId, type CampaignRow, type Env } from "./db";
-import { isCampaignLiveAt, type CampaignDiscount } from "./domain";
+import { findLiveCampaign, listCampaigns, newId, type CampaignRow, type Env } from "./db";
+import type { CampaignDiscount } from "./domain";
 import { sendFcmPush, type FcmPushPayload, type FcmResult, type NotificationLink } from "./fcm";
 import { listPushTargets } from "./notifications";
 
@@ -68,12 +68,9 @@ export async function liveCampaignAt(
   db: D1Database,
   atMs: number,
 ): Promise<CampaignRow | null> {
-  const campaigns = await listCampaigns(db);
-  return (
-    campaigns.find(
-      (campaign) => campaign.status === "published" && isCampaignLiveAt(campaign, atMs),
-    ) ?? null
-  );
+  // Filter the published/active window and ordering in SQL instead of loading
+  // every campaign (including drafts and expired history) on each price read.
+  return findLiveCampaign(db, atMs);
 }
 
 export async function liveCampaignDiscountAt(

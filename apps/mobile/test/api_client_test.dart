@@ -113,6 +113,79 @@ void main() {
     expect(calls, 1);
   });
 
+  test("public GETs skip the token provider and never carry Authorization", () async {
+    final seen = <String?>[];
+    var tokenCalls = 0;
+    var refreshes = 0;
+    final dio = Dio(BaseOptions(baseUrl: "https://counter.test"));
+    dio.httpClientAdapter = _StubAdapter((options) async {
+      seen.add(options.headers["Authorization"] as String?);
+      return _json('{"ok":true}', 200);
+    });
+    final client = ApiClient(dio: dio);
+    client.setAccessToken("signed-in-token");
+    client.tokenProvider = () async {
+      tokenCalls++;
+      return "firebase-token";
+    };
+    client.refreshToken = () async {
+      refreshes++;
+      return true;
+    };
+
+    final result = await client.get("/catalog", authenticated: false);
+
+    expect(result["ok"], true);
+    expect(tokenCalls, 0);
+    expect(seen, [null]);
+    expect(refreshes, 0);
+  });
+
+  test("a public GET is never replayed after a 401", () async {
+    var calls = 0;
+    var tokenCalls = 0;
+    var refreshes = 0;
+    final dio = Dio(BaseOptions(baseUrl: "https://counter.test"));
+    dio.httpClientAdapter = _StubAdapter((options) async {
+      calls++;
+      return _json("{}", 401);
+    });
+    final client = ApiClient(dio: dio);
+    client.tokenProvider = () async {
+      tokenCalls++;
+      return "firebase-token";
+    };
+    client.refreshToken = () async {
+      refreshes++;
+      return true;
+    };
+
+    await expectLater(client.get("/catalog", authenticated: false), throwsA(isA<DioException>()));
+    expect(calls, 1);
+    expect(tokenCalls, 0);
+    expect(refreshes, 0);
+  });
+
+  test("authenticated GETs still attach the token provider's bearer token", () async {
+    final seen = <String?>[];
+    var tokenCalls = 0;
+    final dio = Dio(BaseOptions(baseUrl: "https://counter.test"));
+    dio.httpClientAdapter = _StubAdapter((options) async {
+      seen.add(options.headers["Authorization"] as String?);
+      return _json('{"ok":true}', 200);
+    });
+    final client = ApiClient(dio: dio);
+    client.tokenProvider = () async {
+      tokenCalls++;
+      return "firebase-token";
+    };
+
+    await client.get("/me");
+
+    expect(tokenCalls, 1);
+    expect(seen, ["Bearer firebase-token"]);
+  });
+
   test("API failures become counter language, never raw codes", () {
     DioException failure(Object data) => DioException(
           requestOptions: RequestOptions(path: "/orders"),

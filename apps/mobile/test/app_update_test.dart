@@ -1,8 +1,8 @@
 import "dart:convert";
-import "dart:typed_data";
 
 import "package:dio/dio.dart";
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:mother_india_mobile/core/api_client.dart";
 import "package:mother_india_mobile/core/app_update.dart";
@@ -38,11 +38,14 @@ class _FakeInstaller implements AppUpdateInstaller {
     this.installed = const AppVersionInfo(versionName: "0.1.0", versionCode: 1),
     this.allowed = true,
     this.failDownload = false,
+    this.nextInstalled,
   });
 
   AppVersionInfo installed;
   bool allowed;
   bool failDownload;
+  Object? downloadError;
+  AppVersionInfo? nextInstalled;
   int permissionOpens = 0;
   int downloads = 0;
   LatestAppVersion? downloaded;
@@ -64,7 +67,19 @@ class _FakeInstaller implements AppUpdateInstaller {
     downloaded = latest;
     onProgress(0.5);
     if (failDownload) throw StateError("network dropped");
+    if (downloadError != null) throw downloadError!;
+    if (nextInstalled != null) installed = nextInstalled!;
     onProgress(1.0);
+  }
+}
+
+class _FakeInstallerWithReadFailure extends _FakeInstaller {
+  bool failReads = false;
+
+  @override
+  Future<AppVersionInfo> installedVersion() async {
+    if (failReads) throw StateError("package manager unavailable");
+    return super.installedVersion();
   }
 }
 
@@ -239,6 +254,96 @@ void main() {
       expect(opened, [_latest.apkUrl]);
       expect(controller.notice, contains("Download the latest APK"));
     });
+
+    test("maps PackageInstaller failures to safe notices with browser fallback", () async {
+      final cases = <String, ({String notice, bool fallback})>{
+        "install_permission": (notice: "Allow installs from Mother India", fallback: false),
+        "install_blocked": (notice: "Android blocked the update", fallback: true),
+        "install_aborted": (notice: "Update was cancelled", fallback: true),
+        "install_prompt_timeout": (notice: "Android didn't show the install prompt", fallback: true),
+        "install_invalid": (notice: "downloaded update is damaged", fallback: true),
+        "install_conflict": (notice: "already being installed", fallback: true),
+        "install_storage": (notice: "Not enough storage", fallback: true),
+        "install_incompatible": (notice: "isn't compatible with this phone", fallback: true),
+        "install_timeout": (notice: "Android installer timed out", fallback: true),
+        "install_failed": (notice: "Download it in your browser instead", fallback: true),
+      };
+      for (final entry in cases.entries) {
+        final installer = _FakeInstaller()
+          ..downloadError = PlatformException(
+            code: entry.key,
+            message: entry.key == "install_failed" ? "Android did not provide an install confirmation." : null,
+          );
+        final controller = AppUpdateController(installer: installer, fetchLatest: () async => _latest);
+        addTearDown(controller.dispose);
+        await controller.check();
+        await controller.update();
+        expect(installer.downloads, 1, reason: entry.key);
+        expect(controller.updating, isFalse, reason: entry.key);
+        expect(controller.awaitingInstall, isFalse, reason: entry.key);
+        expect(controller.notice, contains(entry.value.notice), reason: entry.key);
+        expect(controller.canOpenDownloadPage, entry.value.fallback, reason: entry.key);
+        expect(controller.phase, AppUpdatePhase.updateAvailable, reason: entry.key);
+      }
+    });
+
+    test("on resume after a cancelled install clears await state and keeps Update now available", () async {
+      final installer = _FakeInstaller();
+      final controller = AppUpdateController(installer: installer, fetchLatest: () async => _latest);
+      addTearDown(controller.dispose);
+      await controller.check();
+      await controller.update();
+      expect(controller.awaitingInstall, isTrue);
+      expect(controller.notice, contains("Install prompt opened"));
+      expect(controller.canOpenDownloadPage, isFalse);
+
+      await controller.onAppResumed();
+      expect(controller.awaitingInstall, isFalse);
+      expect(controller.phase, AppUpdatePhase.updateAvailable);
+      expect(controller.notice, contains("wasn't installed"));
+      expect(controller.canOpenDownloadPage, isTrue);
+
+      await controller.update();
+      expect(installer.downloads, 2);
+      expect(controller.notice, contains("Install prompt opened"));
+      expect(controller.awaitingInstall, isTrue);
+    });
+
+    test("on resume after a successful in-place update marks the app up to date", () async {
+      final installer = _FakeInstaller(
+        nextInstalled: const AppVersionInfo(versionName: "0.2.0", versionCode: 2),
+      );
+      final controller = AppUpdateController(installer: installer, fetchLatest: () async => _latest);
+      addTearDown(controller.dispose);
+      await controller.check();
+      await controller.update();
+      expect(controller.awaitingInstall, isTrue);
+      expect(installer.installed.versionCode, 2);
+
+      await controller.onAppResumed();
+      expect(controller.awaitingInstall, isFalse);
+      expect(controller.phase, AppUpdatePhase.upToDate);
+      expect(controller.installed?.versionName, "0.2.0");
+      expect(controller.notice, contains("Updated to 0.2.0"));
+      expect(controller.notice, contains("still signed in"));
+      expect(controller.canOpenDownloadPage, isFalse);
+    });
+
+    test("on resume reports when the installed version cannot be verified", () async {
+      final installer = _FakeInstallerWithReadFailure();
+      final controller = AppUpdateController(installer: installer, fetchLatest: () async => _latest);
+      addTearDown(controller.dispose);
+      await controller.check();
+      await controller.update();
+      expect(controller.awaitingInstall, isTrue);
+
+      installer.failReads = true;
+      await controller.onAppResumed();
+      expect(controller.awaitingInstall, isFalse);
+      expect(controller.phase, AppUpdatePhase.updateAvailable);
+      expect(controller.notice, contains("Couldn't confirm the update"));
+      expect(controller.canOpenDownloadPage, isTrue);
+    });
   });
 
   group("AppUpdateCard", () {
@@ -306,6 +411,28 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.byKey(const Key("app-update-latest")), findsOneWidget);
+    });
+
+    testWidgets("shows the updated notice on the latest card after an in-place update", (tester) async {
+      final installer = _FakeInstaller(
+        nextInstalled: const AppVersionInfo(versionName: "0.2.0", versionCode: 2),
+      );
+      final controller = AppUpdateController(installer: installer, fetchLatest: () async => _latest);
+      addTearDown(controller.dispose);
+      await controller.check();
+      await controller.update();
+      await controller.onAppResumed();
+
+      await tester.pumpWidget(MaterialApp(
+        theme: appTheme,
+        home: Scaffold(body: AppUpdateCard(controller: controller)),
+      ));
+      await tester.pump();
+
+      expect(find.byKey(const Key("app-update-latest")), findsOneWidget);
+      expect(find.textContaining("Updated to 0.2.0"), findsOneWidget);
+      expect(find.textContaining("still signed in"), findsOneWidget);
+      expect(find.byKey(const Key("app-update-available")), findsNothing);
     });
   });
 

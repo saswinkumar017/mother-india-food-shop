@@ -313,6 +313,29 @@ void main() {
     expect(container.read(cartProvider), hasLength(1));
   });
 
+  testWidgets("a menu tab mounted inactive waits until first activation to fetch", (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    Widget app(bool active) => UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: appTheme,
+            home: MenuPage(onOpenBasket: () {}, active: active),
+          ),
+        );
+
+    await tester.pumpWidget(app(false));
+    await tester.pump();
+    await tester.pump();
+    expect(fixture.catalogRequests, 0);
+    expect(find.text("Coconut Bun"), findsNothing);
+
+    await tester.pumpWidget(app(true));
+    await tester.pumpAndSettle();
+    expect(fixture.catalogRequests, greaterThan(0));
+    expect(find.text("Coconut Bun"), findsOneWidget);
+  });
+
   testWidgets("menu cards revalidate availability when the Menu tab becomes active again", (tester) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);

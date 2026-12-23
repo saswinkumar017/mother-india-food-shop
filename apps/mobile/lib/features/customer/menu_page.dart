@@ -29,26 +29,44 @@ class _MenuPageState extends ConsumerState<MenuPage> {
   final _search = TextEditingController();
   String _category = "all";
   String _query = "";
-  late Future<List<Object>> _data = _load();
+  Future<List<Object>>? _data;
+  bool _started = false;
 
   @override
   void initState() {
     super.initState();
     publicContentRevision.addListener(_onPublicContentChanged);
+    if (widget.active) _start();
+  }
+
+  /// The tab bar keeps Menu mounted even while hidden. Waiting until the first
+  /// activation avoids fetching the catalogue and prices twice at startup.
+  void _start() {
+    if (_started) return;
+    _started = true;
+    _data = _load();
     // Show the cached counter immediately, then replace it with the live menu.
     // Without this, an availability change made in the admin console stays
     // invisible to the customer until a manual pull-to-refresh.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _revalidate());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.active) unawaited(_revalidate());
+    });
   }
 
   @override
   void didUpdateWidget(covariant MenuPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!oldWidget.active && widget.active) unawaited(_revalidate());
+    if (!oldWidget.active && widget.active) {
+      if (!_started) {
+        _start();
+      } else {
+        unawaited(_revalidate());
+      }
+    }
   }
 
   void _onPublicContentChanged() {
-    if (!mounted) return;
+    if (!mounted || !widget.active || !_started) return;
     unawaited(_reloadFromRepository());
   }
 
@@ -77,16 +95,20 @@ class _MenuPageState extends ConsumerState<MenuPage> {
   }
 
   Future<List<Object>> _load({bool refresh = false}) async {
-    final menu = await contentRepository.menu(refresh: refresh);
-    final prices = await contentRepository.prices(refresh: refresh);
-    return [menu, prices];
+    // Menu and prices travel together so the counter renders in one round-trip
+    // instead of waiting for the catalogue before asking for prices.
+    return Future.wait<Object>([
+      contentRepository.menu(refresh: refresh),
+      contentRepository.prices(refresh: refresh),
+    ]);
   }
 
   Future<void> _refresh() async {
+    final future = _load(refresh: true);
     setState(() {
-        _data = _load(refresh: true);
-      });
-    await _data;
+      _data = future;
+    });
+    await future;
   }
 
   @override
@@ -126,7 +148,9 @@ class _MenuPageState extends ConsumerState<MenuPage> {
               icon: const Icon(Icons.shopping_basket_rounded),
               label: Text("$cartCount · Basket"),
             ),
-      body: FutureBuilder<List<Object>>(
+      body: _data == null
+          ? const SizedBox.shrink()
+          : FutureBuilder<List<Object>>(
         future: _data,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {

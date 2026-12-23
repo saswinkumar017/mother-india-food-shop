@@ -21,8 +21,24 @@ class UpdateInstallReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_FAILURE,
         )
         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-        Log.i("AppUpdate", "Install session finished: status=$status message=$message")
-        if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) return
+        val sessionId = intent.getIntExtra(UpdateInstallResults.EXTRA_SESSION_ID, -1)
+            .takeIf { it >= 0 }
+        Log.i("AppUpdate", "Install session finished: status=$status message=$message session=$sessionId")
+        when (status) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> openConfirmation(context, intent, sessionId)
+            PackageInstaller.STATUS_SUCCESS -> {
+                UpdateInstallResults.report(sessionId, InstallOutcome.Installed)
+            }
+            else -> {
+                UpdateInstallResults.report(
+                    sessionId,
+                    UpdateInstallResults.failureFor(status, message),
+                )
+            }
+        }
+    }
+
+    private fun openConfirmation(context: Context, intent: Intent, sessionId: Int?) {
         val confirmation = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
         } else {
@@ -31,14 +47,23 @@ class UpdateInstallReceiver : BroadcastReceiver() {
         }
         if (confirmation == null) {
             Log.w("AppUpdate", "Install confirmation intent missing")
+            UpdateInstallResults.report(
+                sessionId,
+                InstallOutcome.Failed("install_failed", "Android did not provide an install confirmation."),
+            )
             return
         }
         confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
             context.startActivity(confirmation)
             Log.i("AppUpdate", "Install confirmation opened")
+            UpdateInstallResults.report(sessionId, InstallOutcome.PromptOpened)
         } catch (error: Exception) {
             Log.e("AppUpdate", "Could not open install confirmation", error)
+            UpdateInstallResults.report(
+                sessionId,
+                InstallOutcome.Failed("install_failed", "Could not open the Android install prompt."),
+            )
         }
     }
 }

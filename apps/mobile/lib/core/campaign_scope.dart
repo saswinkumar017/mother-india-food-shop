@@ -125,8 +125,14 @@ class _CampaignHostState extends State<CampaignHost> with WidgetsBindingObserver
   }
 
   Future<void> _boot() async {
-    final cached = await contentRepository.campaign();
-    final shop = await contentRepository.shop();
+    // The campaign theme and the shop's default palette are independent reads;
+    // loading them together removes one cache/network round-trip from startup.
+    final results = await Future.wait<Object?>([
+      contentRepository.campaign(),
+      contentRepository.shop(),
+    ]);
+    final cached = results[0] as Campaign?;
+    final shop = results[1] as Shop;
     if (!mounted) return;
     _defaultTheme = shop.defaultTheme;
     _apply(cached);

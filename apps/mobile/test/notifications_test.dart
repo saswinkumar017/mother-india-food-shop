@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 
@@ -64,6 +66,23 @@ class _FakeBackend implements NotificationBackend {
 
   @override
   Future<void> unregisterDevice(String deviceId) async {}
+}
+
+class _GatedBackend extends _FakeBackend {
+  _GatedBackend({required this.page, required this.unread});
+
+  final Future<NotificationPage> page;
+  final Future<int> unread;
+  bool unreadStarted = false;
+
+  @override
+  Future<NotificationPage> fetchPage({String? cursor, int limit = 20}) => page;
+
+  @override
+  Future<int> fetchUnreadCount() {
+    unreadStarted = true;
+    return unread;
+  }
 }
 
 class _FakePush implements PushChannel {
@@ -141,6 +160,33 @@ AppNotification _notification({
 Widget _app(Widget home) => MaterialApp(theme: appTheme, home: home);
 
 void main() {
+  test("the first page and unread count load in parallel", () async {
+    final pageCompleter = Completer<NotificationPage>();
+    final unreadCompleter = Completer<int>();
+    final backend = _GatedBackend(page: pageCompleter.future, unread: unreadCompleter.future);
+    final controller = NotificationsController(backend: backend);
+
+    final loading = controller.loadFirst();
+    await Future<void>.delayed(Duration.zero);
+    expect(backend.unreadStarted, isTrue);
+    expect(controller.loading, isTrue);
+
+    pageCompleter.complete(
+      NotificationPage(
+        notifications: [_notification(id: "n1", title: "Ready")],
+        nextCursor: "cursor-1",
+      ),
+    );
+    unreadCompleter.complete(2);
+    await loading;
+
+    expect(controller.loading, isFalse);
+    expect(controller.hasLoaded, isTrue);
+    expect(controller.items.single.title, "Ready");
+    expect(controller.nextCursor, "cursor-1");
+    expect(controller.unreadCount, 2);
+  });
+
   testWidgets("the bell badge shows the unread count and hides at zero", (tester) async {
     final backend = _FakeBackend(
       notifications: [

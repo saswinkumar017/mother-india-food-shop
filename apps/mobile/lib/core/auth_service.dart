@@ -121,6 +121,12 @@ class AuthUser {
 /// header exists.
 class AuthService {
   final ValueNotifier<AuthUser?> current = ValueNotifier<AuthUser?>(null);
+
+  /// False while [init] is restoring the signed-in session. The root gate
+  /// waits on this instead of flashing the landing page at a returning user.
+  /// Defaults to true so widget tests that inject [current] directly work.
+  final ValueNotifier<bool> ready = ValueNotifier<bool>(true);
+
   SharedPreferences? _prefs;
   StreamSubscription<User?>? _authSubscription;
   GoogleSignIn? _googleSignIn;
@@ -132,31 +138,36 @@ class AuthService {
   Future<void> Function()? beforeSignOut;
 
   Future<void> init() async {
-    _prefs = await SharedPreferences.getInstance();
-    apiClient.tokenProvider = () async {
-      final user = _authOrNull?.currentUser;
-      if (user == null) return null;
-      try {
-        return await user.getIdToken();
-      } catch (error) {
-        debugPrint("Session token unavailable: $error");
-        return null;
-      }
-    };
-    apiClient.refreshToken = refreshSessionToken;
-    final auth = _authOrNull;
-    if (auth != null) {
-      await _authSubscription?.cancel();
-      _authSubscription = auth.authStateChanges().listen((user) {
-        if (_suppressAuthEvents) return;
-        if (user == null) {
-          unawaited(_clearStored());
-          return;
+    ready.value = false;
+    try {
+      _prefs = await SharedPreferences.getInstance();
+      apiClient.tokenProvider = () async {
+        final user = _authOrNull?.currentUser;
+        if (user == null) return null;
+        try {
+          return await user.getIdToken();
+        } catch (error) {
+          debugPrint("Session token unavailable: $error");
+          return null;
         }
-        unawaited(_adoptUser(user));
-      });
+      };
+      apiClient.refreshToken = refreshSessionToken;
+      final auth = _authOrNull;
+      if (auth != null) {
+        await _authSubscription?.cancel();
+        _authSubscription = auth.authStateChanges().listen((user) {
+          if (_suppressAuthEvents) return;
+          if (user == null) {
+            unawaited(_clearStored());
+            return;
+          }
+          unawaited(_adoptUser(user));
+        });
+      }
+      await _restore();
+    } finally {
+      ready.value = true;
     }
-    await _restore();
   }
 
   Future<void> _restore() async {
@@ -366,10 +377,17 @@ class AuthService {
     // account switch or role change purges private local chat.
     final storedUid = _prefs?.getString("uid");
     final storedRole = _prefs?.getString("role");
-    await _prefs?.setString("uid", user.uid);
-    await _prefs?.setString("email", user.email);
-    await _prefs?.setString("name", user.name);
-    await _prefs?.setString("role", user.role);
+    final prefs = _prefs;
+    if (prefs != null) {
+      // Independent keys: write them together instead of waiting on four
+      // serial platform round-trips before the app can show the restored user.
+      await Future.wait([
+        prefs.setString("uid", user.uid),
+        prefs.setString("email", user.email),
+        prefs.setString("name", user.name),
+        prefs.setString("role", user.role),
+      ]);
+    }
     final previous = current.value;
     final accountChanged = storedUid != null && storedUid != user.uid;
     final roleChanged = (storedUid == user.uid && storedRole != null && storedRole != user.role) ||
@@ -388,11 +406,16 @@ class AuthService {
 
   Future<void> _clearStored() async {
     _epoch++;
-    await _prefs?.remove("uid");
-    await _prefs?.remove("email");
-    await _prefs?.remove("name");
-    await _prefs?.remove("token");
-    await _prefs?.remove("role");
+    final prefs = _prefs;
+    if (prefs != null) {
+      await Future.wait([
+        prefs.remove("uid"),
+        prefs.remove("email"),
+        prefs.remove("name"),
+        prefs.remove("token"),
+        prefs.remove("role"),
+      ]);
+    }
     apiClient.setAccessToken(null);
     await localCache.clearPrivate();
     await chatStore.clearAll();

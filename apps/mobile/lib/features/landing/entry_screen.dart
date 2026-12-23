@@ -1,6 +1,7 @@
 import "dart:math" as math;
 
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 
 import "../../core/api_client.dart";
 import "../../core/models.dart";
@@ -142,7 +143,8 @@ SplashDesign splashDesignForSlug(String slug) =>
     splashRegistry[splashVisualIdForSlug(slug)] ?? defaultSplash;
 
 /// The single interactive entry screen. It waits for a tap; it never replays on
-/// resume because it is only built by the root gate once per cold launch.
+/// resume because the root gate mounts it once per cold launch (and as the
+/// signed-out shopfront after back or sign-out).
 class EntryScreen extends StatelessWidget {
   const EntryScreen({super.key, required this.onEnter, this.campaign});
 
@@ -153,55 +155,70 @@ class EntryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final design = splashDesignFor(campaign);
     final customArtwork = campaign?.splashImageUrl ?? "";
+    final media = MediaQuery.of(context);
+    final physicalWidth = math.max(1, (media.size.width * media.devicePixelRatio).round());
+    // The bundled art is 1152 px wide; never ask the decoder to upscale it,
+    // and decode smaller screens at their own density instead of full size.
+    final bundledCacheWidth = math.min(physicalWidth, 1152);
     final bundledArtwork = Image.asset(
       design.asset,
       key: const ValueKey("splash-bundled-artwork"),
       fit: BoxFit.cover,
+      cacheWidth: bundledCacheWidth,
       errorBuilder: (_, __, ___) => ColoredBox(color: design.background),
     );
-    return Scaffold(
-      backgroundColor: design.background,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth;
-          final height = constraints.maxHeight;
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              // Full-bleed artwork: cover scales up and crops the sides on
-              // tall phones, so no top/bottom bands ever appear. An uploaded
-              // campaign image replaces the bundled art and falls back to it
-              // if the upload cannot be loaded.
-              if (customArtwork.isNotEmpty)
-                Image.network(
-                  mediaUrl(customArtwork),
-                  key: const ValueKey("splash-custom-artwork"),
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => bundledArtwork,
-                )
-              else
-                bundledArtwork,
-              if (design.snow)
-                const Positioned.fill(
-                  child: SnowLayer(key: ValueKey("snow")),
-                ),
-              Positioned(
-                right: width * design.button.right,
-                bottom: height * design.button.bottom,
-                width: math.min(width * design.button.widthFactor, design.button.maxWidth),
-                child: SafeArea(
-                  top: false,
-                  left: false,
-                  child: EntryButton(
-                    style: design.button,
-                    onPressed: onEnter,
-                    height: design.button.heightFactor == 0 ? null : height * design.button.heightFactor,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The artwork is dark at the top edge; keep status icons light while the
+      // splash is mounted, including when it launches a restored session.
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+        systemStatusBarContrastEnforced: false,
+      ),
+      child: Scaffold(
+        backgroundColor: design.background,
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final height = constraints.maxHeight;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                // Full-bleed artwork: cover scales up and crops the sides on
+                // tall phones, so no top/bottom bands ever appear. An uploaded
+                // campaign image replaces the bundled art and falls back to it
+                // if the upload cannot be loaded.
+                if (customArtwork.isNotEmpty)
+                  Image.network(
+                    mediaUrl(customArtwork),
+                    key: const ValueKey("splash-custom-artwork"),
+                    fit: BoxFit.cover,
+                    cacheWidth: math.min(physicalWidth, 2048),
+                    errorBuilder: (_, __, ___) => bundledArtwork,
+                  )
+                else
+                  bundledArtwork,
+                if (design.snow)
+                  const Positioned.fill(
+                    child: SnowLayer(key: ValueKey("snow")),
+                  ),
+                Positioned(
+                  right: width * design.button.right,
+                  bottom: height * design.button.bottom,
+                  width: math.min(width * design.button.widthFactor, design.button.maxWidth),
+                  child: SafeArea(
+                    top: false,
+                    left: false,
+                    child: EntryButton(
+                      style: design.button,
+                      onPressed: onEnter,
+                      height: design.button.heightFactor == 0 ? null : height * design.button.heightFactor,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

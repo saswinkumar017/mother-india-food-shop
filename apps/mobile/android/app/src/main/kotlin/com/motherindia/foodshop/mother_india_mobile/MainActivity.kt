@@ -122,6 +122,8 @@ class MainActivity : FlutterActivity() {
      */
     private fun startPackageInstaller(apk: File, result: MethodChannel.Result) {
         Thread {
+            var committed = false
+            var sessionId = -1
             try {
                 val installer = packageManager.packageInstaller
                 val params = PackageInstaller.SessionParams(
@@ -132,7 +134,7 @@ class MainActivity : FlutterActivity() {
                         setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
                     }
                 }
-                val sessionId = installer.createSession(params)
+                sessionId = installer.createSession(params)
                 val session = installer.openSession(sessionId)
                 try {
                     session.openWrite("base.apk", 0, apk.length()).use { out ->
@@ -141,6 +143,7 @@ class MainActivity : FlutterActivity() {
                     }
                     val statusIntent = Intent(this, UpdateInstallReceiver::class.java).apply {
                         action = INSTALL_COMMIT_ACTION
+                        putExtra(UpdateInstallResults.EXTRA_SESSION_ID, sessionId)
                     }
                     val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -150,6 +153,7 @@ class MainActivity : FlutterActivity() {
                         }
                     val pending = PendingIntent.getBroadcast(this, sessionId, statusIntent, pendingFlags)
                     session.commit(pending.intentSender)
+                    committed = true
                     Log.i(TAG, "PackageInstaller session $sessionId committed")
                 } finally {
                     // A close failure after commit must not launch a second
@@ -160,18 +164,30 @@ class MainActivity : FlutterActivity() {
                         Log.w(TAG, "Closing install session failed", closeError)
                     }
                 }
-                runOnUiThread { result.success(true) }
             } catch (error: Exception) {
-                Log.e(TAG, "PackageInstaller session failed; using the installer intent", error)
-                runOnUiThread {
-                    try {
-                        launchInstallerIntent(apk)
-                        result.success(true)
-                    } catch (fallback: Exception) {
-                        Log.e(TAG, "Installer intent failed", fallback)
-                        result.error("install_failed", fallback.message ?: error.message, null)
+                if (committed) {
+                    // The commit already happened. Resolve below from the
+                    // receiver's status or the waiter timeout, never fall back
+                    // to a second installer.
+                    Log.w(TAG, "Post-commit cleanup failed", error)
+                } else {
+                    Log.e(TAG, "PackageInstaller session failed; using the installer intent", error)
+                    runOnUiThread {
+                        try {
+                            launchInstallerIntent(apk)
+                            result.success(true)
+                        } catch (fallback: Exception) {
+                            Log.e(TAG, "Installer intent failed", fallback)
+                            result.error("install_failed", fallback.message ?: error.message, null)
+                        }
                     }
+                    return@Thread
                 }
+            }
+            if (committed && sessionId >= 0) {
+                // Resolve only after UpdateInstallReceiver reports whether the
+                // system confirmation actually opened or failed.
+                runOnUiThread { UpdateInstallResults.await(sessionId, result) }
             }
         }.start()
     }

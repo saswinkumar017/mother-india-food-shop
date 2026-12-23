@@ -18,10 +18,42 @@ import "theme.dart";
 /// screen from outside the widget tree.
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
+bool _launchRouteHeld = false;
+({NotificationLink link, String? notificationId})? _pendingLaunchRoute;
+
+/// Keeps notification taps behind the cold-launch entry splash. The root gate
+/// calls this before the first frame so a notification that opened the app
+/// cannot cover the splash, then releases it after "Enter Shop".
+void holdNotificationRoutesForLaunch() {
+  _launchRouteHeld = true;
+}
+
+/// Lets routing proceed after the splash hands off to an authenticated screen.
+/// The queued launch tap opens only if the restored account is an active
+/// member; signed-out or inactive accounts simply drop it.
+void releaseNotificationRoutesAfterLaunch() {
+  _launchRouteHeld = false;
+  final pending = _pendingLaunchRoute;
+  _pendingLaunchRoute = null;
+  if (pending != null) {
+    openNotificationRoute(pending.link, notificationId: pending.notificationId);
+  }
+}
+
+/// Clears a hold and any queued launch route when the root gate is disposed.
+void cancelNotificationRouteHold() {
+  _launchRouteHeld = false;
+  _pendingLaunchRoute = null;
+}
+
 /// Routes a notification tap (from FCM, a local banner or the list) to the
 /// matching screen. Order and offer payloads open those boards with the linked
 /// row highlighted; everything else opens the notification center.
 void openNotificationRoute(NotificationLink link, {String? notificationId}) {
+  if (_launchRouteHeld) {
+    _pendingLaunchRoute = (link: link, notificationId: notificationId);
+    return;
+  }
   final user = authService.current.value;
   if (user == null || !user.isMember) return;
   // Chat pushes are not rows in the notification center, so there is nothing

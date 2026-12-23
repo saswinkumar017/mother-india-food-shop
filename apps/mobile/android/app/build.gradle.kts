@@ -5,6 +5,19 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val releaseStoreFile = System.getenv("RELEASE_STORE_FILE")
+val releaseStorePassword = System.getenv("RELEASE_STORE_PASSWORD")
+val releaseKeyAlias = System.getenv("RELEASE_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+val missingReleaseSigning = buildList {
+    if (releaseStoreFile.isNullOrEmpty()) add("RELEASE_STORE_FILE")
+    if (releaseStorePassword.isNullOrEmpty()) add("RELEASE_STORE_PASSWORD")
+    if (releaseKeyAlias.isNullOrEmpty()) add("RELEASE_KEY_ALIAS")
+    if (releaseKeyPassword.isNullOrEmpty()) add("RELEASE_KEY_PASSWORD")
+}
+val allowDebugReleaseSigning = System.getenv("ALLOW_DEBUG_RELEASE_SIGNING")
+    .equals("true", ignoreCase = true)
+
 android {
     namespace = "com.motherindia.foodshop.mother_india_mobile"
     compileSdk = flutter.compileSdkVersion
@@ -45,26 +58,41 @@ android {
         create("release") {
             // GitHub Actions supplies these from repository secrets. Local
             // release builds can supply the same variables in the shell.
-            val storeFilePath = System.getenv("RELEASE_STORE_FILE")
-            if (storeFilePath != null) {
-                storeFile = rootProject.file(storeFilePath)
-                storePassword = System.getenv("RELEASE_STORE_PASSWORD")
-                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
-                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            if (missingReleaseSigning.isEmpty()) {
+                storeFile = rootProject.file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
             }
         }
     }
 
     buildTypes {
         release {
-            // Fall back to the pinned debug key for unsigned local builds so
-            // `flutter run --release` keeps working without secrets.
-            signingConfig = if (System.getenv("RELEASE_STORE_FILE") != null) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            // Never silently fall back to the debug key: an APK signed with the
+            // debug certificate cannot install in place over a published release.
+            // ALLOW_DEBUG_RELEASE_SIGNING=true is the explicit local-only opt-out
+            // for testing a release build with the pinned debug key.
+            signingConfig = when {
+                missingReleaseSigning.isEmpty() -> signingConfigs.getByName("release")
+                allowDebugReleaseSigning -> signingConfigs.getByName("debug")
+                else -> null
             }
         }
+    }
+}
+
+// Fail only when a release task is actually requested, so `flutter run`
+// (debug) still works on a machine without release signing credentials.
+gradle.taskGraph.whenReady {
+    val hasReleaseTask = allTasks.any { it.name.contains("Release", ignoreCase = true) }
+    if (hasReleaseTask && missingReleaseSigning.isNotEmpty() && !allowDebugReleaseSigning) {
+        throw GradleException(
+            "Release builds must be signed with the Mother India release keystore. " +
+                "Missing ${missingReleaseSigning.joinToString(", ")}. " +
+                "Set all four RELEASE_* variables, or set ALLOW_DEBUG_RELEASE_SIGNING=true " +
+                "for a local debug-key build that must never be published.",
+        )
     }
 }
 

@@ -167,7 +167,15 @@ export default function LoginPage() {
           </div>
           <div className="relative z-10 mt-10 overflow-hidden rounded-2xl border border-cream/15">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/hero-festive-sweets.jpg" alt="Festive sweets at Mother India" className="h-48 w-full object-cover" />
+            <img
+              src="/images/hero-festive-sweets.jpg"
+              alt="Festive sweets at Mother India"
+              width={2000}
+              height={1500}
+              loading="lazy"
+              decoding="async"
+              className="h-48 w-full object-cover"
+            />
           </div>
           <div className="kolam pointer-events-none absolute inset-0 opacity-[0.08]" aria-hidden />
         </aside>

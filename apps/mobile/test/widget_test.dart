@@ -1,70 +1,157 @@
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:shared_preferences/shared_preferences.dart";
 
 import "package:mother_india_mobile/app.dart";
 import "package:mother_india_mobile/core/auth_service.dart";
+import "package:mother_india_mobile/core/content_repository.dart";
 import "package:mother_india_mobile/core/floating_nav_bar.dart";
+import "package:mother_india_mobile/core/notification_navigation.dart";
+import "package:mother_india_mobile/core/notifications.dart";
+import "package:mother_india_mobile/features/admin/admin_shell.dart";
+import "package:mother_india_mobile/features/auth/auth_page.dart";
+import "package:mother_india_mobile/features/customer/customer_shell.dart";
+import "package:mother_india_mobile/features/customer/offers_page.dart";
+import "package:mother_india_mobile/features/landing/entry_screen.dart";
+
+const _customer = AuthUser(
+  uid: "user-1",
+  email: "customer@example.com",
+  name: "Customer",
+  token: "token-1",
+  role: "regular",
+);
+
+const _admin = AuthUser(
+  uid: "admin-1",
+  email: "admin@example.com",
+  name: "Admin",
+  token: "token-a",
+  role: "admin",
+);
+
+const _inactive = AuthUser(
+  uid: "firebase-uid",
+  email: "inactive@example.com",
+  name: "Inactive",
+  token: "token",
+  role: "pending",
+);
+
+const _unknown = AuthUser(
+  uid: "firebase-uid",
+  email: "unknown@example.com",
+  name: "Unknown",
+  token: "token",
+  role: "unknown",
+);
 
 void main() {
-  tearDown(() => authService.current.value = null);
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    contentRepository.reset();
+  });
 
-  testWidgets("signed-out visitors see the shopfront landing page", (tester) async {
+  tearDown(() {
+    cancelNotificationRouteHold();
+    contentRepository.reset();
+    authService.current.value = null;
+    authService.ready.value = true;
+  });
+
+  Future<void> pumpApp(WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: MotherIndiaApp()));
-    await tester.pump(const Duration(milliseconds: 1000));
+    await tester.pump();
+    // Let the first cached/seed reads settle so no HTTP timeout timers remain.
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 
-    expect(find.byType(Image), findsWidgets);
+  Future<void> enterShop(WidgetTester tester) async {
+    await tester.tap(find.text("Enter Shop"));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+  }
+
+  testWidgets("signed-out visitors see the entry splash with no app chrome", (tester) async {
+    await pumpApp(tester);
+
+    expect(find.byType(EntryScreen), findsOneWidget);
     expect(find.text("Enter Shop"), findsOneWidget);
+    expect(find.byType(AuthPage), findsNothing);
     // The app itself is closed until authentication: no app navigation is shown.
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byType(FloatingNavBar), findsNothing);
   });
 
-  testWidgets("the shopfront opens the sign-in page", (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: MotherIndiaApp()));
-    await tester.pump(const Duration(milliseconds: 1000));
+  testWidgets("the splash opens the sign-in page", (tester) async {
+    await pumpApp(tester);
+    await enterShop(tester);
 
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text("Enter Shop"));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 700));
-
+    expect(find.byType(AuthPage), findsOneWidget);
     expect(find.text("Welcome to the counter"), findsOneWidget);
     expect(find.text("Sign in"), findsWidgets);
     expect(find.text("Continue with Google"), findsOneWidget);
   });
 
-  testWidgets("system back from the auth page returns to the landing page", (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: MotherIndiaApp()));
-    await tester.pump(const Duration(milliseconds: 1000));
-
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text("Enter Shop"));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 700));
-    expect(find.text("Welcome to the counter"), findsOneWidget);
+  testWidgets("system back from the auth page returns to the shopfront entry screen", (tester) async {
+    await pumpApp(tester);
+    await enterShop(tester);
+    expect(find.byType(AuthPage), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
 
+    expect(find.byType(EntryScreen), findsOneWidget);
     expect(find.text("Enter Shop"), findsOneWidget);
-    expect(find.text("Welcome to the counter"), findsNothing);
+    expect(find.byType(AuthPage), findsNothing);
   });
 
-  testWidgets("an inactive account never reaches the customer or admin shell", (tester) async {
-    authService.current.value = const AuthUser(
-      uid: "firebase-uid",
-      email: "inactive@example.com",
-      name: "Inactive",
-      token: "token",
-      role: "pending",
-    );
-    await tester.pumpWidget(const ProviderScope(child: MotherIndiaApp()));
-    await tester.pump(const Duration(milliseconds: 600));
+  testWidgets("a restored customer sees the splash first, then enters the customer shell", (tester) async {
+    authService.current.value = _customer;
+    await pumpApp(tester);
 
+    expect(find.byType(EntryScreen), findsOneWidget);
+    expect(find.text("Enter Shop"), findsOneWidget);
+    expect(find.byType(CustomerShell), findsNothing);
+    expect(find.byType(AuthPage), findsNothing);
+    expect(find.byType(FloatingNavBar), findsNothing);
+
+    await enterShop(tester);
+
+    expect(find.byType(CustomerShell), findsOneWidget);
+    expect(find.byType(EntryScreen), findsNothing);
+    expect(find.byType(AuthPage), findsNothing);
+  });
+
+  testWidgets("a restored admin sees the splash first, then enters the admin console", (tester) async {
+    authService.current.value = _admin;
+    await pumpApp(tester);
+
+    expect(find.byType(EntryScreen), findsOneWidget);
+    expect(find.text("Enter Shop"), findsOneWidget);
+    expect(find.byType(AdminShell), findsNothing);
+    expect(find.byType(CustomerShell), findsNothing);
+
+    await enterShop(tester);
+
+    expect(find.byType(AdminShell), findsOneWidget);
+    expect(find.byType(EntryScreen), findsNothing);
+    expect(find.byType(CustomerShell), findsNothing);
+  });
+
+  testWidgets("an inactive account passes the splash before the inactive-account gate", (tester) async {
+    authService.current.value = _inactive;
+    await pumpApp(tester);
+
+    // The splash comes first even when a saved session is restored.
+    expect(find.byType(EntryScreen), findsOneWidget);
+    expect(find.text("Account inactive"), findsNothing);
+
+    await enterShop(tester);
+
+    expect(find.byType(EntryScreen), findsNothing);
     expect(find.text("Account inactive"), findsOneWidget);
     expect(find.text("Check again"), findsOneWidget);
     expect(find.text("Sign out"), findsOneWidget);
@@ -73,19 +160,172 @@ void main() {
     expect(find.text("Privilege card"), findsNothing);
   });
 
-  testWidgets("an unconfirmed role is not treated as an active customer", (tester) async {
-    authService.current.value = const AuthUser(
-      uid: "firebase-uid",
-      email: "unknown@example.com",
-      name: "Unknown",
-      token: "token",
-      role: "unknown",
-    );
-    await tester.pumpWidget(const ProviderScope(child: MotherIndiaApp()));
-    await tester.pump(const Duration(milliseconds: 600));
+  testWidgets("an unconfirmed role keeps the access gate after the splash", (tester) async {
+    authService.current.value = _unknown;
+    await pumpApp(tester);
+    expect(find.byType(EntryScreen), findsOneWidget);
+
+    await enterShop(tester);
 
     expect(find.text("Access not confirmed"), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byType(FloatingNavBar), findsNothing);
+  });
+
+  testWidgets("the splash stays up until Enter Shop, even after session restore finishes", (tester) async {
+    authService.ready.value = false;
+    authService.current.value = _inactive;
+    await pumpApp(tester);
+
+    expect(find.byType(EntryScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey("startup-screen")), findsNothing);
+    expect(find.text("Account inactive"), findsNothing);
+    expect(find.byType(FloatingNavBar), findsNothing);
+
+    authService.ready.value = true;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(EntryScreen), findsOneWidget);
+    expect(find.text("Account inactive"), findsNothing);
+
+    await enterShop(tester);
+
+    expect(find.byType(EntryScreen), findsNothing);
+    expect(find.text("Account inactive"), findsOneWidget);
+    expect(find.byType(FloatingNavBar), findsNothing);
+  });
+
+  testWidgets("tapping Enter Shop before restore finishes waits for the restored session", (tester) async {
+    authService.ready.value = false;
+    authService.current.value = null;
+    await pumpApp(tester);
+    expect(find.byType(EntryScreen), findsOneWidget);
+
+    await tester.tap(find.text("Enter Shop"));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byKey(const ValueKey("startup-screen")), findsOneWidget);
+    expect(find.byType(EntryScreen), findsNothing);
+    expect(find.byType(AuthPage), findsNothing);
+    expect(find.byType(CustomerShell), findsNothing);
+
+    authService.current.value = _customer;
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey("startup-screen")), findsOneWidget);
+    expect(find.byType(CustomerShell), findsNothing);
+
+    authService.ready.value = true;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+
+    expect(find.byType(CustomerShell), findsOneWidget);
+    expect(find.byType(AuthPage), findsNothing);
+    expect(find.byKey(const ValueKey("startup-screen")), findsNothing);
+  });
+
+  testWidgets("tapping Enter Shop before restore finishes opens sign-in when no session is restored", (tester) async {
+    authService.ready.value = false;
+    authService.current.value = null;
+    await pumpApp(tester);
+
+    await tester.tap(find.text("Enter Shop"));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const ValueKey("startup-screen")), findsOneWidget);
+
+    authService.ready.value = true;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+
+    expect(find.byType(AuthPage), findsOneWidget);
+    expect(find.byType(CustomerShell), findsNothing);
+    expect(find.byKey(const ValueKey("startup-screen")), findsNothing);
+  });
+
+  testWidgets("signing out returns to the signed-out shopfront entry screen", (tester) async {
+    authService.current.value = _customer;
+    await pumpApp(tester);
+    await enterShop(tester);
+    expect(find.byType(CustomerShell), findsOneWidget);
+
+    authService.current.value = null;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+
+    expect(find.byType(EntryScreen), findsOneWidget);
+    expect(find.text("Enter Shop"), findsOneWidget);
+    expect(find.byType(CustomerShell), findsNothing);
+    expect(find.byType(AuthPage), findsNothing);
+
+    await enterShop(tester);
+    expect(find.byType(AuthPage), findsOneWidget);
+    expect(find.byType(CustomerShell), findsNothing);
+  });
+
+  testWidgets("returning from the background does not replay the splash", (tester) async {
+    authService.current.value = _customer;
+    await pumpApp(tester);
+    await enterShop(tester);
+    expect(find.byType(CustomerShell), findsOneWidget);
+    expect(find.byType(EntryScreen), findsNothing);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+
+    expect(find.byType(CustomerShell), findsOneWidget);
+    expect(find.byType(EntryScreen), findsNothing);
+    expect(find.text("Enter Shop"), findsNothing);
+
+    // Let the role refresh retry delays finish against the test HTTP stub.
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets("a notification that launches the app waits behind the splash", (tester) async {
+    authService.current.value = _customer;
+    await pumpApp(tester);
+    expect(find.byType(EntryScreen), findsOneWidget);
+
+    openNotificationRoute(const NotificationLink(screen: "offers"));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(EntryScreen), findsOneWidget);
+    expect(find.byType(OffersPage), findsNothing);
+    expect(find.byType(CustomerShell), findsNothing);
+
+    await enterShop(tester);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(CustomerShell), findsOneWidget);
+    expect(find.byType(OffersPage), findsOneWidget);
+  });
+
+  testWidgets("notification taps while the shop is open route directly without the splash", (tester) async {
+    authService.current.value = _customer;
+    await pumpApp(tester);
+    await enterShop(tester);
+    expect(find.byType(CustomerShell), findsOneWidget);
+
+    openNotificationRoute(const NotificationLink(screen: "offers"));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(OffersPage), findsOneWidget);
+    expect(find.byType(EntryScreen), findsNothing);
   });
 }
