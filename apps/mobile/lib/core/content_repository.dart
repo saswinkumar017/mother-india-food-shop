@@ -275,10 +275,10 @@ class ContentRepository {
   /// must check [Campaign.isLiveAt] before showing it. A failed refresh keeps
   /// the last good campaign instead of flickering the customer back to base.
   ///
-  /// Cached campaigns expire after [_campaignTtl]: a splash older than that is
-  /// never shown, even offline.
-  static const _campaignTtl = Duration(hours: 24);
-
+  /// The last authoritative payload stays cached until a later successful
+  /// online read replaces it (including a null answer after unpublishing), so
+  /// an offline relaunch still has the festival splash while its schedule is
+  /// live. Schedule expiry is enforced by CampaignHost, not cache age.
   Future<Campaign?> campaign({bool refresh = false}) {
     if (!refresh && _campaignKnown) return Future.value(_campaign);
     return _singleFlight("campaign:$refresh", () => _loadCampaign(refresh: refresh));
@@ -290,7 +290,7 @@ class ContentRepository {
     if (!refresh) {
       cached = await localCache.read(LocalCache.publicScope, "campaign");
       cacheChecked = true;
-      if (cached != null && _campaignCacheFresh(cached)) {
+      if (cached != null) {
         _campaign = _campaignFromCache(cached);
         _campaignKnown = true;
         return _campaign;
@@ -309,7 +309,7 @@ class ContentRepository {
     } catch (_) {
       if (_campaignKnown) return _campaign;
       if (!cacheChecked) cached = await localCache.read(LocalCache.publicScope, "campaign");
-      if (cached != null && _campaignCacheFresh(cached)) {
+      if (cached != null) {
         _campaign = _campaignFromCache(cached);
         _campaignKnown = true;
         return _campaign;
@@ -317,9 +317,6 @@ class ContentRepository {
       return null;
     }
   }
-
-  bool _campaignCacheFresh(CacheEntry cached) =>
-      DateTime.now().toUtc().difference(cached.savedAt) < _campaignTtl;
 
   Campaign? _campaignFromCache(CacheEntry cached) {
     final payload = cached.data["payload"];

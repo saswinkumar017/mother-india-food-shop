@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 
@@ -26,9 +28,30 @@ class CustomerShell extends StatefulWidget {
 }
 
 class _CustomerShellState extends State<CustomerShell> {
+  static const int _chatDestination = 3;
+  static const int _profileDestination = 4;
+
   int _index = 0;
 
+  // The shell keeps four embedded pages; the nav still shows five destinations.
+  int get _selectedDestination => _index == 3 ? _profileDestination : _index;
+
   void _select(int index) => setState(() => _index = index);
+
+  void _onDestinationSelected(int destination) {
+    if (destination == _chatDestination) {
+      unawaited(_openChat());
+      return;
+    }
+    _select(destination == _profileDestination ? 3 : destination);
+  }
+
+  /// Chat opens as a private full-screen route: no bottom nav, its own back
+  /// button, and a controller that lives only while the conversation is open.
+  Future<void> _openChat() => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const ChatPage()),
+      );
 
   Future<void> _openBasket() => Navigator.push(
         context,
@@ -67,7 +90,6 @@ class _CustomerShellState extends State<CustomerShell> {
       ),
       MenuPage(active: _index == 1, onOpenBasket: _openBasket),
       OrdersPage(onOpenMenu: () => _select(1), active: _index == 2),
-      ChatPage(active: _index == 3),
       ProfilePage(
         onOpenOrders: () => _select(2),
         onOpenOffers: _openOffers,
@@ -97,8 +119,8 @@ class _CustomerShellState extends State<CustomerShell> {
           extendBody: true,
           body: IndexedStack(index: _index, children: pages),
           bottomNavigationBar: FloatingNavBar(
-            selectedIndex: _index,
-            onDestinationSelected: _select,
+            selectedIndex: _selectedDestination,
+            onDestinationSelected: _onDestinationSelected,
             destinations: const [
               FloatingNavDestination(label: "Home", icon: Icons.storefront_outlined, selectedIcon: Icons.storefront_rounded),
               FloatingNavDestination(label: "Menu", icon: Icons.grid_view_outlined, selectedIcon: Icons.grid_view_rounded),

@@ -4,6 +4,7 @@ import "package:flutter/material.dart";
 
 import "content_repository.dart";
 import "models.dart";
+import "splash_artwork_cache.dart";
 import "theme.dart";
 
 /// The live campaign shared with the customer surfaces, plus the palette the
@@ -186,6 +187,11 @@ class _CampaignHostState extends State<CampaignHost> with WidgetsBindingObserver
 
   void _apply(Campaign? raw) {
     _raw = raw;
+    // Keep uploaded festival artwork on disk while online so the entry screen
+    // can still show it on an offline cold launch. Includes campaigns whose
+    // window has not opened yet because the raw published payload arrives.
+    final artwork = raw?.splashImageUrl ?? "";
+    if (artwork.isNotEmpty) unawaited(splashArtworkCache.ensure(artwork));
     _recompute();
   }
 

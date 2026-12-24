@@ -1,3 +1,4 @@
+import "dart:io" show File;
 import "dart:math" as math;
 
 import "package:flutter/material.dart";
@@ -5,6 +6,7 @@ import "package:flutter/services.dart";
 
 import "../../core/api_client.dart";
 import "../../core/models.dart";
+import "../../core/splash_artwork_cache.dart";
 
 /// One entry-screen design. The registry below maps a stable visual id to its
 /// artwork, palette, button geometry/style and optional effect, so a new
@@ -146,15 +148,19 @@ SplashDesign splashDesignForSlug(String slug) =>
 /// resume because the root gate mounts it once per cold launch (and as the
 /// signed-out shopfront after back or sign-out).
 class EntryScreen extends StatelessWidget {
-  const EntryScreen({super.key, required this.onEnter, this.campaign});
+  const EntryScreen({super.key, required this.onEnter, this.campaign, this.artworkCache});
 
   final VoidCallback onEnter;
   final Campaign? campaign;
+
+  /// Optional override for widget tests; defaults to the persisted cache.
+  final SplashArtworkCache? artworkCache;
 
   @override
   Widget build(BuildContext context) {
     final design = splashDesignFor(campaign);
     final customArtwork = campaign?.splashImageUrl ?? "";
+    final cache = artworkCache ?? splashArtworkCache;
     final media = MediaQuery.of(context);
     final physicalWidth = math.max(1, (media.size.width * media.devicePixelRatio).round());
     // The bundled art is 1152 px wide; never ask the decoder to upscale it,
@@ -167,6 +173,25 @@ class EntryScreen extends StatelessWidget {
       cacheWidth: bundledCacheWidth,
       errorBuilder: (_, __, ___) => ColoredBox(color: design.background),
     );
+    Widget customArtworkImage() {
+      final cachedPath = cache.pathFor(customArtwork);
+      if (cachedPath != null) {
+        return Image.file(
+          File(cachedPath),
+          key: const ValueKey("splash-custom-artwork"),
+          fit: BoxFit.cover,
+          cacheWidth: math.min(physicalWidth, 2048),
+          errorBuilder: (_, __, ___) => bundledArtwork,
+        );
+      }
+      return Image.network(
+        mediaUrl(customArtwork),
+        key: const ValueKey("splash-custom-artwork"),
+        fit: BoxFit.cover,
+        cacheWidth: math.min(physicalWidth, 2048),
+        errorBuilder: (_, __, ___) => bundledArtwork,
+      );
+    }
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // The artwork is dark at the top edge; keep status icons light while the
       // splash is mounted, including when it launches a restored session.
@@ -185,15 +210,13 @@ class EntryScreen extends StatelessWidget {
               children: [
                 // Full-bleed artwork: cover scales up and crops the sides on
                 // tall phones, so no top/bottom bands ever appear. An uploaded
-                // campaign image replaces the bundled art and falls back to it
-                // if the upload cannot be loaded.
+                // campaign image replaces the bundled art, using the persisted
+                // local copy offline and falling back to the bundled art only
+                // if neither source can be loaded.
                 if (customArtwork.isNotEmpty)
-                  Image.network(
-                    mediaUrl(customArtwork),
-                    key: const ValueKey("splash-custom-artwork"),
-                    fit: BoxFit.cover,
-                    cacheWidth: math.min(physicalWidth, 2048),
-                    errorBuilder: (_, __, ___) => bundledArtwork,
+                  ListenableBuilder(
+                    listenable: cache,
+                    builder: (context, _) => customArtworkImage(),
                   )
                 else
                   bundledArtwork,

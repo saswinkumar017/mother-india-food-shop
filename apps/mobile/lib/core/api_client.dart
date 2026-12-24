@@ -94,6 +94,21 @@ class ApiClient {
     return response.data ?? <String, dynamic>{};
   }
 
+  /// Downloads public media bytes (for device-side splash caching) without
+  /// attaching a Firebase token or triggering a 401 token refresh.
+  Future<Uint8List> getBytes(String path) async {
+    final response = await _dio.get<List<int>>(
+      path,
+      options: Options(
+        responseType: ResponseType.bytes,
+        extra: const {_publicRequestKey: true},
+      ),
+    );
+    final data = response.data;
+    if (data == null) return Uint8List(0);
+    return data is Uint8List ? data : Uint8List.fromList(data);
+  }
+
   Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body, {String? idempotencyKey}) async {
     final options = Options(headers: {"Idempotency-Key": idempotencyKey ?? newIdempotencyKey()});
     final response = await _dio.post<Map<String, dynamic>>(path, data: body, options: options);

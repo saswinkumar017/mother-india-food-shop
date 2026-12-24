@@ -12,6 +12,7 @@ import "package:mother_india_mobile/core/floating_nav_bar.dart";
 import "package:mother_india_mobile/core/local_cache.dart";
 import "package:mother_india_mobile/core/theme.dart";
 import "package:mother_india_mobile/features/admin/admin_shell.dart";
+import "package:mother_india_mobile/features/chat/chat_page.dart";
 import "package:mother_india_mobile/features/customer/customer_shell.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
@@ -150,13 +151,24 @@ void main() {
 
     await tester.tap(_navItem("Chat"));
     await _pumpFrames(tester);
-    expect(tester.widget<IndexedStack>(find.byType(IndexedStack).first).index, 3);
-    expect(_inNav("Chat", find.byIcon(Icons.forum_rounded)), findsOneWidget);
+    expect(find.byType(ChatPage), findsOneWidget);
     expect(find.text("Chat with the shop"), findsOneWidget);
+    // The pushed chat route covers the shell and owns the visible top bar.
+    expect(find.byType(FloatingNavBar).hitTestable(), findsNothing);
+    expect(find.byType(BackButton), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(find.byType(ChatPage), findsNothing);
+    expect(find.byType(FloatingNavBar), findsOneWidget);
+    expect(tester.widget<IndexedStack>(find.byType(IndexedStack).first).index, 2);
+    expect(_inNav("Orders", find.byIcon(Icons.receipt_long_rounded)), findsOneWidget);
 
     await tester.tap(_navItem("Profile"));
     await _pumpFrames(tester);
-    expect(tester.widget<IndexedStack>(find.byType(IndexedStack).first).index, 4);
+    expect(tester.widget<IndexedStack>(find.byType(IndexedStack).first).index, 3);
     expect(_inNav("Profile", find.byIcon(Icons.person_rounded)), findsOneWidget);
     expect(find.text("YOUR ACCOUNT"), findsOneWidget);
     expect(find.text("Chat with the shop"), findsNothing);

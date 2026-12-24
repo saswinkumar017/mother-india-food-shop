@@ -1,6 +1,12 @@
+import "dart:io";
+
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:shared_preferences/shared_preferences.dart";
+
+import "package:mother_india_mobile/core/api_client.dart";
 import "package:mother_india_mobile/core/models.dart";
+import "package:mother_india_mobile/core/splash_artwork_cache.dart";
 import "package:mother_india_mobile/features/landing/entry_screen.dart";
 
 Campaign _campaign(String slug, {List<CampaignSection> sections = const []}) => Campaign(
@@ -85,6 +91,42 @@ void main() {
     expect(provider.url, endsWith("/api/v1/media/media-splash"));
     expect(find.byKey(const ValueKey("splash-bundled-artwork")), findsNothing);
     expect(find.byKey(const ValueKey("snow")), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets("a saved uploaded splash file renders offline without the network image", (tester) async {
+    final dir = Directory.systemTemp.createTempSync("mifs-entry-splash-");
+    addTearDown(() {
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    });
+    final bytes = File("assets/campaigns/default-splash.webp").readAsBytesSync();
+    final file = File("${dir.path}/splash-pongal.img");
+    file.writeAsBytesSync(bytes, flush: true);
+    SharedPreferences.setMockInitialValues({
+      "splash_artwork_url": mediaUrl("/api/v1/media/pongal-splash"),
+      "splash_artwork_path": file.path,
+    });
+    final cache = SplashArtworkCache(directoryProvider: () async => dir);
+    addTearDown(cache.dispose);
+    await tester.runAsync(cache.init);
+    final campaign = _campaign(
+      "pongal-festival",
+      sections: const [
+        CampaignSection(
+          type: "splash",
+          title: "Launch screen",
+          body: "",
+          imageUrl: "/api/v1/media/pongal-splash",
+          href: "",
+        ),
+      ],
+    );
+    await tester.pumpWidget(_host(EntryScreen(onEnter: () {}, campaign: campaign, artworkCache: cache)));
+    final image = tester.widget<Image>(find.byKey(const ValueKey("splash-custom-artwork")));
+    final resized = image.image as ResizeImage;
+    expect(resized.width, 390);
+    expect(resized.imageProvider, isA<FileImage>());
+    expect(find.byKey(const ValueKey("splash-bundled-artwork")), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

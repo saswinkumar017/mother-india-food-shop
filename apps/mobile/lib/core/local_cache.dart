@@ -52,11 +52,16 @@ class LocalCache {
     }
   }
 
-  Future<void> write(String scope, String name, Map<String, dynamic> data) async {
+  Future<void> write(
+    String scope,
+    String name,
+    Map<String, dynamic> data, {
+    DateTime? savedAt,
+  }) async {
     await init();
     final envelope = <String, dynamic>{
       "v": schemaVersion,
-      "savedAt": DateTime.now().toUtc().toIso8601String(),
+      "savedAt": (savedAt ?? DateTime.now().toUtc()).toIso8601String(),
       "data": data,
     };
     await _prefs?.setString(_key(scope, name), jsonEncode(envelope));

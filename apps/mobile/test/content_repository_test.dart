@@ -181,6 +181,47 @@ void main() {
     await expectLater(live, throwsA(isA<DioException>()));
   });
 
+  test("a cached offline campaign survives cache age until an online null answer clears it", () async {
+    await localCache.write(
+      LocalCache.publicScope,
+      "campaign",
+      {
+        "payload": {
+          "id": "camp-pongal",
+          "name": "Pongal at the counter",
+          "slug": "pongal",
+          "sections": [
+            {"type": "splash", "imageUrl": "/api/v1/media/pongal-splash"},
+          ],
+          "version": 2,
+          "updatedAt": "2026-01-01T00:00:00.000Z",
+          "startsAt": "2020-01-01T00:00:00.000Z",
+          "endsAt": "2030-01-01T00:00:00.000Z",
+        },
+      },
+      savedAt: DateTime.utc(2020, 1, 1),
+    );
+    var calls = 0;
+    apiClient.dio.httpClientAdapter = _StubAdapter((options) async {
+      calls++;
+      return _json('{"payload":null}', 200);
+    });
+    final repository = ContentRepository();
+    final cached = await repository.campaign();
+    expect(cached?.id, "camp-pongal");
+    expect(cached?.splashImageUrl, "/api/v1/media/pongal-splash");
+    expect(calls, 0);
+
+    expect(await repository.campaign(refresh: true), isNull);
+    expect(calls, 1);
+
+    // A later cold launch with no network keeps the authoritative null answer.
+    apiClient.dio.httpClientAdapter = _StubAdapter((options) async {
+      throw DioException(requestOptions: options, type: DioExceptionType.connectionError);
+    });
+    expect(await ContentRepository().campaign(), isNull);
+  });
+
   test("reset stops new callers from joining a request started before sign-out", () async {
     final gates = [Completer<ResponseBody>(), Completer<ResponseBody>()];
     final started = [Completer<void>(), Completer<void>()];

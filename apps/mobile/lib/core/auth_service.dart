@@ -116,6 +116,65 @@ class AuthUser {
       );
 }
 
+const _validAccountRoles = {"admin", "regular", "pending", "unknown"};
+const _confirmedAccountRoles = {"admin", "regular", "pending"};
+
+/// Last confirmed role for an account when `/me` is unreachable. Prefers the
+/// in-memory session, then the persisted snapshot; `unknown` never overrides
+/// a confirmed role.
+({String role, String? apiUid})? preservedOfflineAuth({
+  required String uid,
+  AuthUser? previous,
+  AuthUser? cached,
+}) {
+  for (final candidate in [previous, cached]) {
+    if (candidate == null || candidate.uid != uid) continue;
+    if (!_confirmedAccountRoles.contains(candidate.role)) continue;
+    return (role: candidate.role, apiUid: candidate.apiUid);
+  }
+  return null;
+}
+
+/// Rebuilds this device's last confirmed AuthUser from local preferences when
+/// the persisted Firebase identity matches. Used only for offline-first paint;
+/// the auth stream still revalidates `/me` when reachable.
+AuthUser? restoredAuthUserFromCache({
+  required String uid,
+  String? email,
+  String? displayName,
+  String? photoUrl,
+  required String? storedUid,
+  required String? storedEmail,
+  required String? storedName,
+  required String? storedRole,
+  String? storedPhotoUrl,
+  String? storedApiUid,
+}) {
+  if (uid.isEmpty || storedUid != uid) return null;
+  final role = storedRole?.trim() ?? "";
+  if (!_validAccountRoles.contains(role)) return null;
+  final effectiveEmail = (email?.trim().isNotEmpty ?? false) ? email!.trim() : (storedEmail ?? "");
+  final firebaseName = displayName?.trim() ?? "";
+  final cachedName = storedName?.trim() ?? "";
+  final fallbackName = effectiveEmail.isNotEmpty ? effectiveEmail.split("@").first : "Customer";
+  final effectiveName = firebaseName.isNotEmpty
+      ? firebaseName
+      : cachedName.isNotEmpty
+          ? cachedName
+          : fallbackName;
+  final effectivePhoto = (photoUrl?.trim().isNotEmpty ?? false) ? photoUrl!.trim() : (storedPhotoUrl ?? "");
+  final apiUid = storedApiUid == null || storedApiUid.isEmpty ? null : storedApiUid;
+  return AuthUser(
+    uid: uid,
+    email: effectiveEmail,
+    name: effectiveName,
+    token: "",
+    role: role,
+    photoUrl: effectivePhoto,
+    apiUid: apiUid,
+  );
+}
+
 /// Firebase Authentication owns identity. The Worker owns the authoritative
 /// shop role, read from `/me` on every app start. No client-supplied role
 /// header exists.
@@ -173,10 +232,38 @@ class AuthService {
   Future<void> _restore() async {
     final user = _authOrNull?.currentUser;
     if (user == null) {
-      await _clearStored();
+      // Firebase may still be loading its persisted session. Keep the local
+      // snapshot until the auth stream actually reports signed out, so a cold
+      // offline launch does not erase the restored customer's cached role.
       return;
     }
+    final cached = _cachedUser(user);
+    if (cached != null) {
+      // Last confirmed role/identity renders immediately (including offline).
+      // The auth stream's initial emission revalidates /me in the background;
+      // a live denial still flips the role and wipes private caches.
+      current.value = cached;
+      return;
+    }
+    // No cached role for this identity yet: wait for the authoritative lookup.
     await _adoptUser(user);
+  }
+
+  AuthUser? _cachedUser(User user) {
+    final prefs = _prefs;
+    if (prefs == null) return null;
+    return restoredAuthUserFromCache(
+      uid: user.uid,
+      email: user.email,
+      displayName: user.displayName,
+      photoUrl: user.photoURL,
+      storedUid: prefs.getString("uid"),
+      storedEmail: prefs.getString("email"),
+      storedName: prefs.getString("name"),
+      storedRole: prefs.getString("role"),
+      storedPhotoUrl: prefs.getString("photo_url"),
+      storedApiUid: prefs.getString("api_uid"),
+    );
   }
 
   Future<bool> signUp({required String email, required String password, required String name}) async {
@@ -303,12 +390,14 @@ class AuthService {
     if (epoch != _epoch || _authOrNull?.currentUser?.uid != user.uid) return;
     apiClient.setAccessToken(token.isEmpty ? null : token);
     final previous = current.value;
+    final cached = _cachedUser(user);
     final lookup = await _lookupRole();
     if (epoch != _epoch || _authOrNull?.currentUser?.uid != user.uid) return;
-    // A token refresh must not demote a confirmed customer just because /me was
-    // briefly unreachable. A failed lookup keeps the last confirmed role for
-    // this same identity; a fresh sign-in starts at `unknown`, never `regular`.
-    final keepPrevious = lookup.role == null && previous != null && previous.uid == user.uid;
+    // A token refresh or offline cold launch must not demote a confirmed
+    // customer just because /me was unreachable. Keep the last confirmed role
+    // for this identity from memory or disk; a fresh sign-in with no cache
+    // starts at `unknown`, never `regular`.
+    final preserved = preservedOfflineAuth(uid: user.uid, previous: previous, cached: cached);
     final email = user.email ?? "";
     final displayName = user.displayName?.trim();
     final fallbackName = email.isNotEmpty ? email.split("@").first : "Customer";
@@ -317,9 +406,9 @@ class AuthService {
       email: email,
       name: displayName != null && displayName.isNotEmpty ? displayName : fallbackName,
       token: token,
-      role: lookup.role ?? (keepPrevious ? previous.role : "unknown"),
+      role: lookup.role ?? preserved?.role ?? "unknown",
       photoUrl: user.photoURL ?? "",
-      apiUid: lookup.role != null ? lookup.apiUid : (keepPrevious ? previous.apiUid : null),
+      apiUid: lookup.role != null ? lookup.apiUid : preserved?.apiUid,
     );
     await _persist(authUser);
   }
@@ -368,6 +457,7 @@ class AuthService {
     contentRepository.reset();
     await chatStore.clearAll();
     await _prefs?.setString("role", next.role);
+    await _prefs?.setString("api_uid", next.apiUid ?? "");
     current.value = next;
   }
 
@@ -386,6 +476,8 @@ class AuthService {
         prefs.setString("email", user.email),
         prefs.setString("name", user.name),
         prefs.setString("role", user.role),
+        prefs.setString("photo_url", user.photoUrl),
+        prefs.setString("api_uid", user.apiUid ?? ""),
       ]);
     }
     final previous = current.value;
@@ -414,6 +506,8 @@ class AuthService {
         prefs.remove("name"),
         prefs.remove("token"),
         prefs.remove("role"),
+        prefs.remove("photo_url"),
+        prefs.remove("api_uid"),
       ]);
     }
     apiClient.setAccessToken(null);

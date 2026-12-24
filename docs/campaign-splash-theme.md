@@ -12,7 +12,7 @@ the only activatable festival campaign. The next planned design is New Year
 |---|---|---|
 | Entry screen + design registry | `apps/mobile/lib/features/landing/entry_screen.dart` | `SplashDesign`, `SplashButtonStyle`, `splashRegistry`, `EntryScreen`, `EntryButton`, `SnowLayer`. |
 | Campaign state | `apps/mobile/lib/core/campaign_scope.dart` | `CampaignHost` polls every 8 s, on resume and on pull-to-refresh; exposes `CampaignScope` (campaign, palette, `ready`) and drives `AnimatedTheme`. |
-| Cache | `apps/mobile/lib/core/content_repository.dart` | Cached campaign with a 24 h TTL and stale-cache fallback; splash requires live + window + fresh cache. |
+| Cache | `apps/mobile/lib/core/content_repository.dart`, `apps/mobile/lib/core/splash_artwork_cache.dart` | The last authoritative campaign payload stays cached until a successful online read replaces it (including a null unpublish answer); the campaign schedule still decides liveness. Uploaded `splash` artwork bytes are downloaded to app-support storage and reused offline, so the festival splash opens without a connection. |
 | Theme | `apps/mobile/lib/core/theme.dart` | `CampaignPalette`, `campaignThemeFor` (brand chrome only: buttons, links, inputs, selected states, snackbars), `adminChromeThemeFor` (admin command bar). Page/card/sheet surfaces stay fixed cream/paper. |
 | Campaign editor | `apps/mobile/lib/features/admin/campaign_editor.dart` | Full customisable mobile editor: campaign details, schedule, main banner, opening screen, main/highlight colours (presets, colour code entry, colour picker), device image upload, friendly page pickers, and add/edit/reorder/remove for every section type. The UI uses plain-language labels (Campaign code, Main banner, Opening screen, Extra sections). |
 | Media upload | `apps/api/src/routes.ts`, `apps/api/migrations/0009_media.sql` | `POST /api/v1/admin/media` stores compressed JPEG/PNG/WebP bytes in D1 (admin only, ≤ 950 KB); `GET /api/v1/media/:id` serves them publicly with immutable caching. |
@@ -41,6 +41,26 @@ pages or updating campaign theme/chrome never replays the splash. Signing out
 returns to the signed-out entry shopfront. A notification that launches the app
 is held behind the splash and opens after **Enter Shop** for active members;
 notification taps while the app is already in use route directly.
+
+### Offline launch
+
+- **Festival splash:** cached campaign metadata (schedule, slug/theme and the
+  `splash` section) and the cached uploaded artwork file render the same
+  festival entry screen with no network. `CampaignHost` prefetches a newly
+  published campaign's uploaded artwork while online; an offline refresh keeps
+  the last good payload, while a later online `payload:null` unpublish clears
+  it. Expired schedules still fall back to the bundled Default splash by time,
+  not by cache age.
+- **Saved session:** `AuthService` restores the last confirmed role and
+  profile from local preferences immediately for the same Firebase identity, so
+  a returning customer/admin enters their shell offline and the entry screen's
+  cached content renders. The auth stream revalidates `/me` in the background
+  when reachable (and on resume); an authoritative role change or revocation
+  still replaces the role, resets cached content and clears private chat.
+- **Signed out:** the entry splash still opens sign-in (`AuthPage`) offline.
+  Only operations that genuinely need the server (sign-in, writes, live
+  refresh) surface an offline error; locally cached public content and saved
+  private snapshots remain readable.
 
 ## Adding a new festival design
 
@@ -192,8 +212,13 @@ npm test
   reordered sections, and section editors for text, products, offers, splash,
   banner and unknown types.
 - `entry_screen_test.dart` covers full-screen cover, single-entry button,
-  double-tap guard, snow on/off, reduced motion, and uploaded splash artwork
-  overriding the bundled image with fallback.
+  double-tap guard, snow on/off, reduced motion, uploaded splash artwork
+  overriding the bundled image with fallback, and the saved offline artwork
+  file path.
+- `splash_artwork_cache_test.dart` covers downloading uploaded splash bytes,
+  avoiding duplicate downloads, and restoring the persisted file on a cold
+  offline instance. `auth_service_test.dart` covers restoring the cached
+  role/identity only for the matching Firebase account.
 - `widget_test.dart` covers the cold-launch splash for signed-out visitors,
   restored customers/admins and inactive roles, tapping `Enter Shop` before
   restore finishes, back from sign-in, sign-out, and no replay on app resume or

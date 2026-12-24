@@ -10,6 +10,7 @@ import "core/notification_navigation.dart";
 import "core/notifications.dart";
 import "core/preferences.dart";
 import "core/push_service.dart";
+import "core/splash_artwork_cache.dart";
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,6 +31,9 @@ Future<void> main() async {
 }
 
 Future<void> _bootstrap() async {
+  // Warm the cached festival artwork alongside local prefs; the entry screen
+  // listens for it, so offline splash rendering never waits on the network.
+  unawaited(splashArtworkCache.init());
   await Future.wait([loadPreferences(), initFirebase()]);
   authService.beforeSignOut = pushService.unregisterDevice;
   // Push initializes alongside session restore. An initial notification tap is

@@ -4,6 +4,9 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 
 ## What's in this release
 
+- Festival campaigns now open offline: cached campaign metadata no longer expires, and uploaded splash artwork is saved on the device so the festival entry screen renders on a cold launch without internet.
+- Saved signed-in customers and admins restore from the device on an offline launch, including their role and cached shop content. A failed server lookup keeps the last confirmed role instead of downgrading the account, and only server-dependent actions show an offline message.
+- Chat now opens as a full-screen conversation from the bottom bar, with its own back button and no bottom navigation over the conversation.
 - A refreshed floating bottom tab bar with a compact selected-tab highlight, a softer glass surface, centered layout on wider screens, and consistent bottom clearance on the menu, orders and profile pages so content no longer slips beneath the bar.
 - Shop settings now validates phone and WhatsApp formats, flags placeholder
   numbers that would hide customer actions, and shows a live "What customers
@@ -64,7 +67,9 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 ## Before installing
 
 The app needs an internet connection for sign-in, orders and notifications.
-Public content is cached on the device, so the menu stays browsable offline.
+Saved sessions, the menu and festival splash artwork are cached on the device,
+so returning customers can open the shop and browse offline; server-dependent
+actions show an offline message.
 
 ## Support
 
