@@ -346,6 +346,17 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
   late Future<Map<String, dynamic>> _data = apiClient.get("/admin/orders");
   late final Future<Map<String, dynamic>> _settings = apiClient.get("/admin/settings");
   final Set<String> _moving = {};
+  final TextEditingController _search = TextEditingController();
+  String _query = "";
+  String _filter = "open";
+
+  // Inline row buttons must opt out of the form theme's full-width minimum.
+  static final ButtonStyle _cardActionStyle = FilledButton.styleFrom(
+    minimumSize: const Size(0, 40),
+    padding: const EdgeInsets.symmetric(horizontal: 14),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+  );
 
   @override
   void didUpdateWidget(covariant AdminOrdersPage oldWidget) {
@@ -355,23 +366,41 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
     }
   }
 
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   Future<void> refresh() async {
+    final next = apiClient.get("/admin/orders");
     setState(() {
-      _data = apiClient.get("/admin/orders");
+      _data = next;
     });
+    try {
+      await next;
+    } catch (_) {
+      // The FutureBuilder renders the error and offers a retry.
+    }
   }
 
   Future<void> move(String id, String status) async {
-    if (_moving.contains(id)) return;
+    if (id.isEmpty || _moving.contains(id)) return;
     setState(() => _moving.add(id));
     try {
       await apiClient.post("/orders/$id/status", {"status": status});
       await refresh();
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text("Order marked $status.")));
-      }
+      if (!mounted) return;
+      final message = switch (status) {
+        "confirmed" => "Order confirmed.",
+        "ready" => "Order marked ready for pickup.",
+        "completed" => "Order completed.",
+        "cancelled" => "Order cancelled.",
+        _ => "Order updated.",
+      };
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -387,16 +416,22 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
     final id = order["id"] as String? ?? "";
     if (id.isEmpty || _moving.contains(id)) return;
     final name = (order["customerName"] as String? ?? "").trim();
+    final code = adminOrderShortCode(id);
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text("Cancel this preorder?"),
+        title: Text("Cancel $code?"),
         content: Text(
-          "${name.isEmpty ? "The customer" : name}'s preorder will be marked cancelled and will not be charged. This cannot be undone.",
+          "${name.isEmpty ? "The customer" : name}'s preorder will be marked cancelled and will not be prepared. This cannot be undone.",
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text("Keep order")),
+          TextButton(
+            key: const ValueKey("admin-order-cancel-keep"),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text("Keep order"),
+          ),
           FilledButton(
+            key: const ValueKey("admin-order-cancel-confirm"),
             style: FilledButton.styleFrom(backgroundColor: brand),
             onPressed: () => Navigator.pop(context, true),
             child: const Text("Cancel order"),
@@ -406,6 +441,241 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
     );
     if (ok != true || !mounted) return;
     await move(id, "cancelled");
+  }
+
+  Future<void> _openDetail(Map<String, dynamic> order) async {
+    final id = order["id"] as String? ?? "";
+    final status = order["status"] as String? ?? "placed";
+    final next = adminOrderNextStatus(status);
+    final busy = _moving.contains(id);
+    final canCancel = status == "placed" || status == "confirmed";
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) => _OrderDetailSheet(
+        order: order,
+        settings: _settings,
+        busy: busy,
+        nextStatus: next,
+        onAdvance: next.isEmpty
+            ? null
+            : () {
+                Navigator.of(sheetContext).pop();
+                move(id, next);
+              },
+        onCancel: canCancel
+            ? () {
+                Navigator.of(sheetContext).pop();
+                cancelOrder(order);
+              }
+            : null,
+      ),
+    );
+  }
+
+  bool _matchesFilter(String status, String filter) => switch (filter) {
+        "all" => true,
+        "open" => adminOrderIsOpen(status),
+        "cancelled" => status == "cancelled" || status == "rejected",
+        _ => status == filter,
+      };
+
+  int _orderGroup(String status) => switch (status) {
+        "ready" => 0,
+        "confirmed" => 1,
+        "placed" => 2,
+        "completed" => 3,
+        _ => 4,
+      };
+
+  DateTime? _orderTime(Map<String, dynamic> order, String key) =>
+      DateTime.tryParse(order[key]?.toString() ?? "")?.toLocal();
+
+  int _compareOrders(Map<String, dynamic> a, Map<String, dynamic> b) {
+    final sa = a["status"]?.toString() ?? "";
+    final sb = b["status"]?.toString() ?? "";
+    final group = _orderGroup(sa).compareTo(_orderGroup(sb));
+    if (group != 0) return group;
+    // Open work is ordered by the next pickup slot; history is newest first.
+    if (_orderGroup(sa) <= 2) {
+      final pa = _orderTime(a, "pickupAt");
+      final pb = _orderTime(b, "pickupAt");
+      if (pa != null && pb != null) {
+        final byPickup = pa.compareTo(pb);
+        if (byPickup != 0) return byPickup;
+      } else if (pa != null) {
+        return -1;
+      } else if (pb != null) {
+        return 1;
+      }
+    }
+    final ua = _orderTime(a, "updatedAt") ?? DateTime.fromMillisecondsSinceEpoch(0);
+    final ub = _orderTime(b, "updatedAt") ?? DateTime.fromMillisecondsSinceEpoch(0);
+    return ub.compareTo(ua);
+  }
+
+  void _clearSearch() {
+    _search.clear();
+    setState(() => _query = "");
+  }
+
+  void _showAllOrders() {
+    _search.clear();
+    setState(() {
+      _query = "";
+      _filter = "all";
+    });
+  }
+
+  Widget _emptyFiltered(BuildContext context) {
+    final hasQuery = _query.trim().isNotEmpty;
+    final title = hasQuery
+        ? "No matching orders"
+        : _filter == "open"
+            ? "No open orders"
+            : "No orders in this view";
+    final body = hasQuery
+        ? "Try another customer, phone number, order code or item."
+        : _filter == "open"
+            ? "Everything in the queue is completed or cancelled."
+            : "Choose All to see every preorder on record.";
+    return Padding(
+      padding: const EdgeInsets.only(top: 34),
+      child: Column(
+        children: [
+          Icon(hasQuery ? Icons.search_off_rounded : Icons.inbox_outlined, size: 42, color: surfaceMuted(context)),
+          const SizedBox(height: 12),
+          Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ink)),
+          const SizedBox(height: 5),
+          Text(body, textAlign: TextAlign.center, style: TextStyle(color: surfaceMuted(context), fontSize: 12.5, height: 1.45)),
+          const SizedBox(height: 14),
+          OutlinedButton(
+            onPressed: hasQuery ? _clearSearch : _showAllOrders,
+            style: surfaceOutlinedButtonStyle(context),
+            child: Text(hasQuery ? "Clear search" : "Show all orders"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _summaryHero(
+    BuildContext context, {
+    required int openCount,
+    required int todayPickups,
+    required int newCount,
+    required int confirmedCount,
+    required int readyCount,
+  }) {
+    final palette = CampaignScope.maybeOf(context)?.palette ?? CampaignPalette.base;
+    final heroText = readableTextOn(palette.primary, preferred: paper);
+    final soft = heroText.withValues(alpha: 0.74);
+    final eyebrow = readableTextOn(palette.primary, preferred: palette.accent);
+    final subtitle = openCount == 0
+        ? "New preorders will appear here as customers check out."
+        : todayPickups == 0
+            ? "No pickups scheduled for today"
+            : "$todayPickups ${todayPickups == 1 ? "pickup" : "pickups"} scheduled for today";
+    return Container(
+      key: const ValueKey("admin-orders-summary"),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            palette.primary,
+            Color.lerp(palette.primary, palette.accent, 0.24)!,
+            Color.lerp(palette.primary, palette.accent, 0.42)!,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  "PREORDER QUEUE",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: eyebrow, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.5),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                DateFormat("EEE, d MMM").format(DateTime.now()),
+                style: TextStyle(color: soft, fontSize: 10.5),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            openCount == 0 ? "Queue is clear" : "$openCount open ${openCount == 1 ? "order" : "orders"}",
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: heroText, fontSize: 23, height: 1.15),
+          ),
+          const SizedBox(height: 3),
+          Text(subtitle, style: TextStyle(color: soft, fontSize: 11.5)),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(child: _OrderStat(label: "New", value: newCount, ink: heroText, soft: soft)),
+              const SizedBox(width: 8),
+              Expanded(child: _OrderStat(label: "Confirmed", value: confirmedCount, ink: heroText, soft: soft)),
+              const SizedBox(width: 8),
+              Expanded(child: _OrderStat(label: "Ready", value: readyCount, ink: heroText, soft: soft)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _filterStrip(BuildContext context, Map<String, int> counts) {
+    const filters = <(String, String)>[
+      ("all", "All"),
+      ("open", "Open"),
+      ("placed", "New"),
+      ("confirmed", "Confirmed"),
+      ("ready", "Ready"),
+      ("completed", "Completed"),
+      ("cancelled", "Cancelled"),
+    ];
+    final primary = Theme.of(context).colorScheme.primary;
+    final selectedInk = readableTextOn(primary, preferred: paper);
+    return SizedBox(
+      height: 48,
+      child: ListView.separated(
+        key: const ValueKey("admin-orders-filters"),
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.zero,
+        itemCount: filters.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final (key, label) = filters[index];
+          final selected = _filter == key;
+          return ChoiceChip(
+            key: ValueKey("admin-orders-filter-$key"),
+            label: Text("$label ${counts[key] ?? 0}"),
+            selected: selected,
+            onSelected: (_) => setState(() => _filter = key),
+            showCheckmark: false,
+            selectedColor: primary,
+            backgroundColor: paper,
+            side: BorderSide(color: selected ? primary : line),
+            labelStyle: TextStyle(
+              fontSize: 12,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+              color: selected ? selectedInk : ink,
+            ),
+          );
+        },
+      ),
+    );
   }
 
   @override
@@ -451,146 +721,935 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
             ),
           );
         }
+
+        String statusOf(Map<String, dynamic> order) => order["status"] as String? ?? "placed";
+        int countWhere(bool Function(String status) test) => orders.where((order) => test(statusOf(order))).length;
+        final counts = <String, int>{
+          "all": orders.length,
+          "open": countWhere(adminOrderIsOpen),
+          "placed": countWhere((status) => status == "placed"),
+          "confirmed": countWhere((status) => status == "confirmed"),
+          "ready": countWhere((status) => status == "ready"),
+          "completed": countWhere((status) => status == "completed"),
+          "cancelled": countWhere((status) => status == "cancelled" || status == "rejected"),
+        };
+        final now = DateTime.now();
+        final todayPickups = orders
+            .where((order) => adminOrderIsOpen(statusOf(order)) && adminOrderIsPickupToday(order["pickupAt"], now: now))
+            .length;
+        final visible = orders
+            .where((order) => _matchesFilter(statusOf(order), _filter) && matchesAdminOrderQuery(order, _query))
+            .toList()
+          ..sort(_compareOrders);
+
+        final header = <Widget>[
+          _summaryHero(
+            context,
+            openCount: counts["open"] ?? 0,
+            todayPickups: todayPickups,
+            newCount: counts["placed"] ?? 0,
+            confirmedCount: counts["confirmed"] ?? 0,
+            readyCount: counts["ready"] ?? 0,
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: TextField(
+              key: const ValueKey("admin-orders-search"),
+              controller: _search,
+              onChanged: (value) => setState(() => _query = value),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: "Search customer, phone, order or item",
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: "Clear search",
+                        onPressed: _clearSearch,
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: _filterStrip(context, counts),
+          ),
+          if (_query.trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+              child: Text(
+                "${visible.length} ${visible.length == 1 ? "match" : "matches"} for \"${_query.trim()}\"",
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: muted, fontSize: 11.5),
+              ),
+            ),
+        ];
+        final bodyCount = visible.isEmpty ? 1 : visible.length;
         return RefreshIndicator(
           color: surfaceAccent(context),
           onRefresh: refresh,
           child: ListView.builder(
+            key: const PageStorageKey("admin-orders-list"),
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(12, 8, 12, floatingNavClearance(context)),
-            itemCount: orders.length,
+            padding: EdgeInsets.fromLTRB(16, 10, 16, floatingNavClearance(context)),
+            itemCount: header.length + bodyCount,
             itemBuilder: (context, index) {
-              final order = orders[index];
+              if (index < header.length) return header[index];
+              if (visible.isEmpty) return _emptyFiltered(context);
+              final order = visible[index - header.length];
               final id = order["id"] as String? ?? "";
-              final status = order["status"] as String? ?? "";
-              final next = {"placed": "confirmed", "confirmed": "ready", "ready": "completed"}[status];
-              final pickup = DateTime.tryParse(order["pickupAt"] as String? ?? "");
-              final note = order["note"] as String? ?? "";
-              final phone = order["customerPhone"] as String? ?? "";
-              final items = ((order["items"] as List?) ?? const []).cast<Map<String, dynamic>>();
-              final busy = _moving.contains(id);
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              id.isEmpty ? (order["customerName"] as String? ?? "") : "#${id.split("-").last.toUpperCase()} · ${order["customerName"] as String? ?? ""}",
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: statusColor(status).withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              status.toUpperCase(),
-                              style: TextStyle(color: statusTextColor(status), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.8),
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (phone.isNotEmpty) Text(phone, style: const TextStyle(color: muted, fontSize: 12)),
-                      if (pickup != null) ...[
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            const Icon(Icons.schedule_rounded, size: 14, color: brand),
-                            const SizedBox(width: 5),
-                            Text(
-                              "Pickup ${DateFormat("d MMM yyyy · hh:mm a").format(pickup.toLocal())}",
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                            ),
-                          ],
-                        ),
-                      ],
-                      const SizedBox(height: 8),
-                      for (final item in items)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 2),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  item["name"] as String? ?? "",
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 12.5),
-                                ),
-                              ),
-                              SizedBox(
-                                width: 36,
-                                child: Text(
-                                  "×${item["qty"] ?? 1}",
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(color: muted, fontSize: 12),
-                                ),
-                              ),
-                              SizedBox(
-                                width: 78,
-                                child: Text(
-                                  formatPaise((item["lineTotalPaise"] as num?)?.toInt() ?? 0),
-                                  textAlign: TextAlign.right,
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: const TextStyle(fontSize: 12),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      if (note.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Text("Note: $note", style: const TextStyle(color: muted, fontSize: 12, height: 1.4)),
-                      ],
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Text("Total", style: const TextStyle(color: muted, fontSize: 12)),
-                          const Spacer(),
-                          Text(formatPaise((order["totalPaise"] as num?)?.toInt() ?? 0),
-                              style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700, fontSize: 15)),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      if (busy)
-                        const LinearProgressIndicator(minHeight: 3)
-                      else
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            if (next != null) OutlinedButton(onPressed: () => move(id, next), child: Text("Mark $next")),
-                            if (status == "placed" || status == "confirmed") OutlinedButton(onPressed: () => cancelOrder(order), child: const Text("Cancel")),
-                          ],
-                        ),
-                      FutureBuilder<Map<String, dynamic>>(
-                        future: _settings,
-                        builder: (context, snapshot) => Align(
-                          alignment: Alignment.centerLeft,
-                          child: WhatsAppAction(
-                            number: snapshot.data?["whatsappNumber"] as String? ?? "",
-                            message: id.isEmpty ? "Hi, I need help with an order" : "Hi, I need help with order $id",
-                            label: "WhatsApp",
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+              final status = statusOf(order);
+              final next = adminOrderNextStatus(status);
+              return Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: _OrderCard(
+                  order: order,
+                  status: status,
+                  nextStatus: next,
+                  busy: _moving.contains(id),
+                  onOpen: () => _openDetail(order),
+                  onAdvance: next.isEmpty ? null : () => move(id, next),
+                  actionStyle: _cardActionStyle,
                 ),
               );
             },
           ),
         );
       },
+    );
+  }
+}
+
+class _OrderStat extends StatelessWidget {
+  const _OrderStat({required this.label, required this.value, required this.ink, required this.soft});
+
+  final String label;
+  final int value;
+  final Color ink;
+  final Color soft;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: ink.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: ink.withValues(alpha: 0.16)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text("$value", style: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w700, height: 1.1)),
+          const SizedBox(height: 1),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: soft, fontSize: 9.5, fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+}
+
+class _OrderBadge extends StatelessWidget {
+  const _OrderBadge({required this.label, required this.color, this.textColor});
+
+  final String label;
+  final Color color;
+  final Color? textColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.13),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.24)),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(color: textColor ?? color, fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.2),
+      ),
+    );
+  }
+}
+
+class _OrderAvatar extends StatelessWidget {
+  const _OrderAvatar({required this.name, this.size = 38});
+
+  final String name;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final initials = _orderInitials(name);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: primary.withValues(alpha: 0.10), shape: BoxShape.circle),
+      child: Text(
+        initials,
+        style: TextStyle(color: primary, fontSize: size * 0.34, fontWeight: FontWeight.w800),
+      ),
+    );
+  }
+}
+
+String _orderInitials(String name) {
+  final parts = name.trim().split(RegExp(r"\s+")).where((part) => part.isNotEmpty).toList();
+  if (parts.isEmpty) return "?";
+  if (parts.length == 1) return parts.first.characters.first.toUpperCase();
+  return (parts.first.characters.first + parts[1].characters.first).toUpperCase();
+}
+
+class _OrderCard extends StatelessWidget {
+  const _OrderCard({
+    required this.order,
+    required this.status,
+    required this.nextStatus,
+    required this.busy,
+    required this.onOpen,
+    required this.onAdvance,
+    required this.actionStyle,
+  });
+
+  final Map<String, dynamic> order;
+  final String status;
+  final String nextStatus;
+  final bool busy;
+  final VoidCallback onOpen;
+  final VoidCallback? onAdvance;
+  final ButtonStyle actionStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = order["id"] as String? ?? "";
+    final code = adminOrderShortCode(id);
+    final name = (order["customerName"] as String? ?? "").trim().isEmpty ? "Customer" : (order["customerName"] as String).trim();
+    final phone = (order["customerPhone"] as String? ?? "").trim();
+    final note = (order["note"] as String? ?? "").trim();
+    final items = adminOrderItems(order);
+    final totalPaise = (order["totalPaise"] as num?)?.toInt() ?? 0;
+    final itemCount = items.fold<int>(0, (sum, item) => sum + ((item["qty"] as num?)?.toInt() ?? 1));
+    final preview = items.take(2).map((item) {
+      final qty = (item["qty"] as num?)?.toInt() ?? 1;
+      return "${qty}x ${item["name"] ?? "Item"}";
+    }).join(", ");
+    final itemSummary = items.isEmpty
+        ? "No items listed"
+        : "$itemCount ${itemCount == 1 ? "item" : "items"} - $preview${items.length > 2 ? " +${items.length - 2} more" : ""}";
+    final pickupRaw = order["pickupAt"];
+    final pickup = DateTime.tryParse(pickupRaw?.toString() ?? "")?.toLocal();
+    final pickupToday = adminOrderIsPickupToday(pickupRaw);
+    final overdue = adminOrderIsOpen(status) && pickup != null && pickup.isBefore(DateTime.now());
+    final primary = Theme.of(context).colorScheme.primary;
+
+    return Material(
+      key: ValueKey("admin-order-$id"),
+      color: paper,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: status == "ready" ? statusColor(status).withValues(alpha: 0.45) : line),
+      ),
+      child: InkWell(
+        onTap: busy ? null : onOpen,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(height: 3, color: statusColor(status)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: primary.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          code,
+                          style: TextStyle(color: primary, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.4),
+                        ),
+                      ),
+                      if (note.isNotEmpty) ...[
+                        const SizedBox(width: 7),
+                        const Icon(Icons.sticky_note_2_outlined, size: 14, color: muted),
+                      ],
+                      const Spacer(),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: _OrderBadge(
+                          label: adminOrderStatusLabel(status),
+                          color: statusColor(status),
+                          textColor: statusTextColor(status),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      _OrderAvatar(name: name),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: ink),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              phone.isEmpty ? "No phone on account" : phone,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: muted, fontSize: 11.5),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          const Text("TOTAL", style: TextStyle(color: muted, fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                          const SizedBox(height: 1),
+                          Text(
+                            formatPaise(totalPaise),
+                            style: TextStyle(color: primary, fontSize: 16, fontWeight: FontWeight.w800, height: 1.15),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: cream,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: line),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.event_rounded, size: 16, color: primary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                "PICKUP",
+                                style: TextStyle(color: muted, fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: 1),
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                adminOrderPickupLabel(pickupRaw),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: ink),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (overdue) ...[
+                          const SizedBox(width: 6),
+                          const _OrderBadge(label: "PAST DUE", color: brand, textColor: brand),
+                        ] else if (pickupToday) ...[
+                          const SizedBox(width: 6),
+                          _OrderBadge(label: "TODAY", color: statusColor("ready"), textColor: statusTextColor("ready")),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 1),
+                        child: Icon(Icons.inventory_2_outlined, size: 15, color: muted),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          itemSummary,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12.5, color: ink, height: 1.35),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (note.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 1),
+                          child: Icon(Icons.sticky_note_2_outlined, size: 14, color: muted),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            note,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: muted, fontSize: 11.5, height: 1.35),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  if (busy)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(minHeight: 4, color: primary, backgroundColor: line),
+                      ),
+                    )
+                  else
+                    Row(
+                      children: [
+                        TextButton.icon(
+                          onPressed: onOpen,
+                          icon: const Icon(Icons.visibility_outlined, size: 16),
+                          label: const Text("Details"),
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(0, 40),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            foregroundColor: primary,
+                            textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        if (nextStatus.isNotEmpty && onAdvance != null)
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: FilledButton(
+                                key: ValueKey("admin-order-action-$id"),
+                                onPressed: onAdvance,
+                                style: actionStyle,
+                                child: Text(
+                                  adminOrderActionLabel(nextStatus),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OrderDetailSheet extends StatelessWidget {
+  const _OrderDetailSheet({
+    required this.order,
+    required this.settings,
+    required this.busy,
+    required this.nextStatus,
+    required this.onAdvance,
+    required this.onCancel,
+  });
+
+  final Map<String, dynamic> order;
+  final Future<Map<String, dynamic>> settings;
+  final bool busy;
+  final String nextStatus;
+  final VoidCallback? onAdvance;
+  final VoidCallback? onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = order["id"] as String? ?? "";
+    final status = order["status"] as String? ?? "placed";
+    final code = adminOrderShortCode(id);
+    final name = (order["customerName"] as String? ?? "").trim().isEmpty ? "Customer" : (order["customerName"] as String).trim();
+    final phone = (order["customerPhone"] as String? ?? "").trim();
+    final note = (order["note"] as String? ?? "").trim();
+    final items = adminOrderItems(order);
+    final totalPaise = (order["totalPaise"] as num?)?.toInt() ?? 0;
+    final totalQty = items.fold<int>(0, (sum, item) => sum + ((item["qty"] as num?)?.toInt() ?? 1));
+    final pickupRaw = order["pickupAt"];
+    final pickup = DateTime.tryParse(pickupRaw?.toString() ?? "")?.toLocal();
+    final pickupToday = adminOrderIsPickupToday(pickupRaw);
+    final overdue = adminOrderIsOpen(status) && pickup != null && pickup.isBefore(DateTime.now());
+    final statusText = adminOrderStatusLabel(status);
+    final history = <Map<String, dynamic>>[];
+    for (final event in (order["statusHistory"] as List?) ?? const []) {
+      if (event is Map) history.add(event.map((key, value) => MapEntry(key.toString(), value)));
+    }
+    final created = DateTime.tryParse(order["createdAt"]?.toString() ?? "")?.toLocal();
+    final placedLine = created == null ? "Placed time not recorded" : "Placed ${DateFormat("d MMM, h:mm a").format(created)}";
+    final nextLabel = adminOrderActionLabel(nextStatus);
+    final nextIcon = switch (nextStatus) {
+      "confirmed" => Icons.verified_rounded,
+      "ready" => Icons.shopping_bag_rounded,
+      "completed" => Icons.done_all_rounded,
+      _ => Icons.arrow_forward_rounded,
+    };
+
+    return SafeArea(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.88),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 8, 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          "ORDER DETAILS",
+                          style: TextStyle(color: muted, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.3),
+                        ),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            Text(
+                              code,
+                              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: 22, fontWeight: FontWeight.w700),
+                            ),
+                            _OrderBadge(
+                              label: statusText,
+                              color: statusColor(status),
+                              textColor: statusTextColor(status),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: "Close",
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const _OrderSectionTitle("CUSTOMER"),
+                    Row(
+                      children: [
+                        _OrderAvatar(name: name, size: 40),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ink)),
+                              const SizedBox(height: 2),
+                              Text(
+                                phone.isEmpty ? "No phone on account" : phone,
+                                style: const TextStyle(color: muted, fontSize: 12),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    const _OrderSectionTitle("PICKUP"),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: cream,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: line),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.event_rounded, size: 18, color: Theme.of(context).colorScheme.primary),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  adminOrderPickupLabel(pickupRaw),
+                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: ink),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(placedLine, style: const TextStyle(color: muted, fontSize: 11.5)),
+                              ],
+                            ),
+                          ),
+                          if (overdue)
+                            const _OrderBadge(label: "PAST DUE", color: brand, textColor: brand)
+                          else if (pickupToday)
+                            _OrderBadge(label: "TODAY", color: statusColor("ready"), textColor: statusTextColor("ready")),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (adminOrderIsOpen(status) || status == "completed") ...[
+                      const _OrderSectionTitle("ORDER PROGRESS"),
+                      _OrderProgress(status: status, history: history),
+                    ] else ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: statusColor(status).withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: statusColor(status).withValues(alpha: 0.24)),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              status == "rejected" ? Icons.block_rounded : Icons.cancel_outlined,
+                              size: 18,
+                              color: statusTextColor(status),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                statusText == "Rejected" ? "This preorder was rejected." : "This preorder was cancelled.",
+                                style: TextStyle(color: statusTextColor(status), fontSize: 12.5, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (note.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      const _OrderSectionTitle("KITCHEN NOTE"),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: marigold.withValues(alpha: 0.11),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: marigold.withValues(alpha: 0.32)),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.sticky_note_2_outlined, size: 17, color: statusTextColor("ready")),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(note, style: const TextStyle(color: ink, fontSize: 13, height: 1.45)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        _OrderSectionTitle("ITEMS ($totalQty)"),
+                        const Spacer(),
+                        Text(
+                          "${items.length} ${items.length == 1 ? "line" : "lines"}",
+                          style: const TextStyle(color: muted, fontSize: 11),
+                        ),
+                      ],
+                    ),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                      decoration: BoxDecoration(
+                        color: paper,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: line),
+                      ),
+                      child: Column(
+                        children: [
+                          if (items.isEmpty)
+                            const Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text("Item details unavailable.", style: TextStyle(color: muted, fontSize: 12.5)),
+                            )
+                          else
+                            for (var i = 0; i < items.length; i++) ...[
+                              if (i > 0) const SizedBox(height: 8),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      items[i]["name"] as String? ?? "Item",
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: ink, height: 1.35),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  SizedBox(
+                                    width: 34,
+                                    child: Text(
+                                      "x${(items[i]["qty"] as num?)?.toInt() ?? 1}",
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(color: muted, fontSize: 12),
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: 80,
+                                    child: Text(
+                                      formatPaise((items[i]["lineTotalPaise"] as num?)?.toInt() ?? 0),
+                                      textAlign: TextAlign.right,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: ink),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          const SizedBox(height: 10),
+                          const Divider(height: 1),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              const Text("Total", style: TextStyle(color: muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                              const Spacer(),
+                              Text(
+                                formatPaise(totalPaise),
+                                style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 17, fontWeight: FontWeight.w800),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    FutureBuilder<Map<String, dynamic>>(
+                      future: settings,
+                      builder: (context, snapshot) {
+                        final number = snapshot.data?["whatsappNumber"] as String? ?? "";
+                        if (number.trim().isEmpty) return const SizedBox.shrink();
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 14),
+                          child: WhatsAppAction(
+                            number: number,
+                            message: "Hi, I need help with order $id",
+                            label: "WhatsApp the shop",
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 44),
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              foregroundColor: brand,
+                              side: const BorderSide(color: line),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              decoration: const BoxDecoration(
+                color: paper,
+                border: Border(top: BorderSide(color: line)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (nextStatus.isNotEmpty)
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        key: const ValueKey("admin-order-detail-action"),
+                        onPressed: busy ? null : onAdvance,
+                        icon: Icon(nextIcon, size: 18),
+                        label: Text(nextLabel),
+                      ),
+                    ),
+                  if (nextStatus.isNotEmpty && onCancel != null) const SizedBox(height: 8),
+                  if (onCancel != null)
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        key: const ValueKey("admin-order-detail-cancel"),
+                        onPressed: busy ? null : onCancel,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(46),
+                          foregroundColor: brand,
+                          side: BorderSide(color: brand.withValues(alpha: 0.35)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                        label: const Text("Cancel order"),
+                      ),
+                    ),
+                  if (nextStatus.isEmpty && onCancel == null)
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        key: const ValueKey("admin-order-detail-close"),
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text("Close"),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OrderSectionTitle extends StatelessWidget {
+  const _OrderSectionTitle(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        label,
+        style: const TextStyle(color: muted, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.2),
+      ),
+    );
+  }
+}
+
+class _OrderProgress extends StatelessWidget {
+  const _OrderProgress({required this.status, required this.history});
+
+  final String status;
+  final List<Map<String, dynamic>> history;
+
+  @override
+  Widget build(BuildContext context) {
+    const steps = <(String, String, IconData)>[
+      ("placed", "Placed", Icons.receipt_long_rounded),
+      ("confirmed", "Confirmed", Icons.verified_rounded),
+      ("ready", "Ready", Icons.shopping_bag_rounded),
+      ("completed", "Completed", Icons.done_all_rounded),
+    ];
+    final current = steps.indexWhere((step) => step.$1 == status);
+    if (current < 0) return const SizedBox.shrink();
+    final accent = statusColor(status);
+    final accentInk = readableTextOn(accent, preferred: paper);
+    final activeLine = statusTextColor(status);
+    final times = <String, DateTime>{};
+    for (final event in history) {
+      final key = event["status"]?.toString() ?? "";
+      final at = DateTime.tryParse(event["at"]?.toString() ?? "");
+      if (key.isNotEmpty && at != null) times[key] = at.toLocal();
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < steps.length; i++)
+          Expanded(
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        height: 2.5,
+                        color: i == 0
+                            ? Colors.transparent
+                            : i <= current
+                                ? activeLine
+                                : line,
+                      ),
+                    ),
+                    Container(
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: i <= current ? accent : paper,
+                        border: Border.all(color: i <= current ? accent : line, width: 1.5),
+                      ),
+                      child: Center(
+                        child: Icon(
+                          i < current ? Icons.check_rounded : steps[i].$3,
+                          size: 14,
+                          color: i <= current ? accentInk : muted.withValues(alpha: 0.55),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Container(
+                        height: 2.5,
+                        color: i == steps.length - 1
+                            ? Colors.transparent
+                            : i < current
+                                ? activeLine
+                                : line,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  steps[i].$2,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: i == current ? FontWeight.w800 : FontWeight.w600,
+                    color: i <= current ? ink : muted,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                SizedBox(
+                  height: 13,
+                  child: Text(
+                    times[steps[i].$1] == null ? "" : DateFormat("h:mm a").format(times[steps[i].$1]!),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 8.5, color: muted),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

@@ -251,4 +251,58 @@ void main() {
       expect(payload.containsKey("audience"), isFalse);
     });
   });
+
+  group("admin order helpers", () {
+    test("status labels, open states and next actions are plain language", () {
+      expect(adminOrderStatusLabel("placed"), "New");
+      expect(adminOrderStatusLabel("confirmed"), "Confirmed");
+      expect(adminOrderStatusLabel("ready"), "Ready for pickup");
+      expect(adminOrderStatusLabel("completed"), "Completed");
+      expect(adminOrderStatusLabel("cancelled"), "Cancelled");
+      expect(adminOrderStatusLabel("rejected"), "Rejected");
+      expect(adminOrderIsOpen("placed"), isTrue);
+      expect(adminOrderIsOpen("ready"), isTrue);
+      expect(adminOrderIsOpen("completed"), isFalse);
+      expect(adminOrderNextStatus("placed"), "confirmed");
+      expect(adminOrderNextStatus("confirmed"), "ready");
+      expect(adminOrderNextStatus("ready"), "completed");
+      expect(adminOrderNextStatus("completed"), "");
+      expect(adminOrderActionLabel("confirmed"), "Confirm order");
+      expect(adminOrderActionLabel("ready"), "Mark ready");
+      expect(adminOrderActionLabel("completed"), "Complete order");
+    });
+
+    test("order codes are short and pickup labels are friendly around today", () {
+      expect(adminOrderShortCode("ord-abc-7f3a2"), "#7F3A2");
+      expect(adminOrderShortCode(""), "Preorder");
+      final now = DateTime(2026, 12, 24, 10, 0);
+      String iso(DateTime local) => local.toUtc().toIso8601String();
+      expect(adminOrderPickupLabel(iso(DateTime(2026, 12, 24, 17, 30)), now: now), "Today, 5:30 PM");
+      expect(adminOrderPickupLabel(iso(DateTime(2026, 12, 25, 9, 5)), now: now), "Tomorrow, 9:05 AM");
+      expect(adminOrderPickupLabel(iso(DateTime(2026, 12, 23, 8, 0)), now: now), "Yesterday, 8:00 AM");
+      expect(adminOrderPickupLabel(iso(DateTime(2027, 1, 3, 12, 0)), now: now), "3 Jan 2027, 12:00 PM");
+      expect(adminOrderPickupLabel(null, now: now), "Not set");
+      expect(adminOrderIsPickupToday(iso(DateTime(2026, 12, 24, 23, 0)), now: now), isTrue);
+      expect(adminOrderIsPickupToday(iso(DateTime(2026, 12, 25, 9, 0)), now: now), isFalse);
+    });
+
+    test("order search covers code, customer, phone digits, note and items", () {
+      final Map<String, dynamic> order = {
+        "id": "ord-abc-7f3a2",
+        "customerName": "Anand Kumar",
+        "customerPhone": "+91 90000 11111",
+        "note": "Less sugar",
+        "items": [
+          {"name": "Gulab Jamun", "qty": 2},
+        ],
+      };
+      expect(matchesAdminOrderQuery(order, ""), isTrue);
+      expect(matchesAdminOrderQuery(order, "#7f3a"), isTrue);
+      expect(matchesAdminOrderQuery(order, "anand"), isTrue);
+      expect(matchesAdminOrderQuery(order, "900001"), isTrue);
+      expect(matchesAdminOrderQuery(order, "sugar"), isTrue);
+      expect(matchesAdminOrderQuery(order, "jamun"), isTrue);
+      expect(matchesAdminOrderQuery(order, "murukku"), isFalse);
+    });
+  });
 }

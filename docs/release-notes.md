@@ -4,6 +4,8 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 
 ## What's in this release
 
+- The update prompt now waits until one second after the splash screen hands off to the shop, so it no longer interrupts the launch animation.
+- Admin **Orders** is now a full preorder queue: a summary of open orders and today's pickups, status filters with counts, search by customer, phone, order code or item, clearer order cards, and an order detail sheet with a progress timeline, itemised totals, kitchen note and a WhatsApp shortcut. Confirming, marking ready, completing and cancelling preorders keep the same flow.
 - Festival campaigns now open offline: cached campaign metadata no longer expires, and uploaded splash artwork is saved on the device so the festival entry screen renders on a cold launch without internet.
 - Saved signed-in customers and admins restore from the device on an offline launch, including their role and cached shop content. A failed server lookup keeps the last confirmed role instead of downgrading the account, and only server-dependent actions show an offline message.
 - Chat now opens as a full-screen conversation from the bottom bar, with its own back button and no bottom navigation over the conversation.

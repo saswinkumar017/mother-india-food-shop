@@ -66,6 +66,7 @@ class RootGate extends StatefulWidget {
 
 class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
   static const _autoEnterDelay = Duration(seconds: 3);
+  static const _updateModalDelay = Duration(seconds: 1);
 
   bool _showSplash = true;
   bool _showAuth = false;
@@ -77,6 +78,8 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
   bool _updateDialogOpen = false;
   bool _updatesSettled = false;
   bool _campaignPopupHandled = false;
+  bool _updateModalReady = false;
+  Timer? _updateModalTimer;
 
   @override
   void initState() {
@@ -100,6 +103,7 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
   @override
   void dispose() {
     _autoEnterTimer?.cancel();
+    _updateModalTimer?.cancel();
     _updates.removeListener(_onUpdateChanged);
     if (_ownsUpdates) _updates.dispose();
     cancelNotificationRouteHold();
@@ -166,6 +170,20 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
       _showSplash = false;
       _showAuth = signedOut;
     });
+    _startUpdateModalAfterSplash();
+  }
+
+  /// The update prompt waits until the splash has handed off plus one second,
+  /// so a restored launch opens it four seconds after startup (three-second
+  /// splash + one second) instead of covering the splash.
+  void _startUpdateModalAfterSplash() {
+    if (_updateModalReady || _updateModalTimer != null) return;
+    _updateModalTimer = Timer(_updateModalDelay, () {
+      _updateModalTimer = null;
+      if (!mounted) return;
+      _updateModalReady = true;
+      _maybeShowUpdateDialog();
+    });
   }
 
   void _onUpdateChanged() {
@@ -174,7 +192,11 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
     if (settled != _updatesSettled) {
       setState(() => _updatesSettled = settled);
     }
-    if (_updateDialogOpen) return;
+    _maybeShowUpdateDialog();
+  }
+
+  void _maybeShowUpdateDialog() {
+    if (!mounted || !_updateModalReady || _updateDialogOpen) return;
     if (_updates.phase != AppUpdatePhase.updateAvailable) return;
     _updateDialogOpen = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -184,6 +206,9 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
       }
       unawaited(_presentUpdateDialog());
     });
+    // A timer callback marks no widgets dirty; request a frame so the
+    // post-frame callback runs and the prompt appears without user input.
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   Future<void> _presentUpdateDialog() async {
@@ -198,7 +223,7 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
     // If the dialog was closed without an update (for example the activity was
     // recreated), keep the pending prompt in front of the user.
     if (_updates.phase == AppUpdatePhase.updateAvailable) {
-      _onUpdateChanged();
+      _maybeShowUpdateDialog();
     }
   }
 

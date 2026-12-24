@@ -201,3 +201,97 @@ List<Map<String, dynamic>> campaignSectionsFor(Map<String, dynamic> campaign) {
   }
   return sections;
 }
+
+/// Order states that still need counter action.
+const adminOpenOrderStatuses = <String>{"placed", "confirmed", "ready"};
+
+bool adminOrderIsOpen(String status) => adminOpenOrderStatuses.contains(status);
+
+String adminOrderStatusLabel(String status) => switch (status) {
+      "placed" => "New",
+      "confirmed" => "Confirmed",
+      "ready" => "Ready for pickup",
+      "completed" => "Completed",
+      "cancelled" => "Cancelled",
+      "rejected" => "Rejected",
+      _ => "Order",
+    };
+
+String adminOrderNextStatus(String status) => switch (status) {
+      "placed" => "confirmed",
+      "confirmed" => "ready",
+      "ready" => "completed",
+      _ => "",
+    };
+
+String adminOrderActionLabel(String nextStatus) => switch (nextStatus) {
+      "confirmed" => "Confirm order",
+      "ready" => "Mark ready",
+      "completed" => "Complete order",
+      _ => "Update order",
+    };
+
+String adminOrderShortCode(String id) {
+  final trimmed = id.trim();
+  if (trimmed.isEmpty) return "Preorder";
+  final tail = trimmed.split("-").last;
+  final code = tail.isEmpty ? trimmed : tail;
+  return "#${code.toUpperCase()}";
+}
+
+List<Map<String, dynamic>> adminOrderItems(Map<String, dynamic> order) {
+  final raw = (order["items"] as List?) ?? const [];
+  return [
+    for (final item in raw)
+      if (item is Map) item.map((key, value) => MapEntry(key.toString(), value)),
+  ];
+}
+
+DateTime? _parseOrderDate(Object? value) {
+  final raw = value?.toString().trim() ?? "";
+  if (raw.isEmpty) return null;
+  return DateTime.tryParse(raw)?.toLocal();
+}
+
+bool _sameLocalDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
+/// Today / Tomorrow wording for the pickup slot, with a full date otherwise.
+String adminOrderPickupLabel(Object? value, {DateTime? now}) {
+  final pickup = _parseOrderDate(value);
+  if (pickup == null) return "Not set";
+  final current = (now ?? DateTime.now()).toLocal();
+  final time = DateFormat("h:mm a").format(pickup);
+  if (_sameLocalDay(pickup, current)) return "Today, $time";
+  final tomorrow = DateTime(current.year, current.month, current.day).add(const Duration(days: 1));
+  final yesterday = DateTime(current.year, current.month, current.day).subtract(const Duration(days: 1));
+  if (_sameLocalDay(pickup, tomorrow)) return "Tomorrow, $time";
+  if (_sameLocalDay(pickup, yesterday)) return "Yesterday, $time";
+  final pattern = pickup.year == current.year ? "d MMM, h:mm a" : "d MMM yyyy, h:mm a";
+  return DateFormat(pattern).format(pickup);
+}
+
+bool adminOrderIsPickupToday(Object? value, {DateTime? now}) {
+  final pickup = _parseOrderDate(value);
+  if (pickup == null) return false;
+  return _sameLocalDay(pickup, (now ?? DateTime.now()).toLocal());
+}
+
+/// Search across order code, customer, phone, note and item names.
+bool matchesAdminOrderQuery(Map<String, dynamic> order, String query) {
+  final needle = query.trim().toLowerCase();
+  if (needle.isEmpty) return true;
+  final id = (order["id"] ?? "").toString().toLowerCase();
+  final name = (order["customerName"] ?? "").toString().toLowerCase();
+  final phone = (order["customerPhone"] ?? "").toString().toLowerCase();
+  final note = (order["note"] ?? "").toString().toLowerCase();
+  final shortCode = adminOrderShortCode(id).toLowerCase();
+  if (id.contains(needle) || shortCode.contains(needle) || name.contains(needle) || phone.contains(needle) || note.contains(needle)) {
+    return true;
+  }
+  final digits = needle.replaceAll(RegExp(r"\D"), "");
+  if (digits.isNotEmpty && phone.replaceAll(RegExp(r"\D"), "").contains(digits)) return true;
+  for (final item in adminOrderItems(order)) {
+    if ((item["name"] ?? "").toString().toLowerCase().contains(needle)) return true;
+  }
+  return false;
+}

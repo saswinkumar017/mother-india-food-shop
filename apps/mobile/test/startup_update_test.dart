@@ -44,6 +44,13 @@ LatestAppVersion _latest() => LatestAppVersion(
 
 const _oldInstalled = AppVersionInfo(versionName: "0.3.8", versionCode: 11);
 const _newInstalled = AppVersionInfo(versionName: "0.3.9", versionCode: 12);
+const _restoredCustomer = AuthUser(
+  uid: "user-1",
+  email: "customer@example.com",
+  name: "Customer",
+  token: "token-1",
+  role: "regular",
+);
 
 void main() {
   setUp(() {
@@ -65,12 +72,27 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 400));
+    // Most startup-update tests launch signed out. Enter Shop hands the splash
+    // off to sign-in; the update prompt follows one second later.
+    if (find.text("Enter Shop").evaluate().isNotEmpty) {
+      await tester.tap(find.text("Enter Shop"));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
   }
 
   Future<void> resumeApp(WidgetTester tester) async {
+    // Replicate the platform's full background/resume sequence; lifecycle
+    // observers validate each intermediate state.
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     await tester.pump();
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.pump();
@@ -78,6 +100,42 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
   }
+
+  testWidgets("a restored launch shows the update modal after the three-second splash plus one second", (tester) async {
+    authService.current.value = _restoredCustomer;
+    final installer = _FakeInstaller(installed: _oldInstalled);
+    final updates = AppUpdateController(
+      fetchLatest: () async => _latest(),
+      installer: installer,
+      openExternal: (_) async => true,
+    );
+    addTearDown(updates.dispose);
+
+    await tester.pumpWidget(ProviderScope(child: MotherIndiaApp(updateController: updates)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text("Entering into shop..."), findsOneWidget);
+    expect(updates.updateAvailable, isTrue);
+    expect(find.byKey(const Key("startup-update-dialog")), findsNothing);
+
+    // The splash auto-enters after three seconds. Let its 320ms handoff
+    // transition finish so the splash label is gone before checking the modal.
+    await tester.pump(const Duration(milliseconds: 2900));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text("Entering into shop..."), findsNothing);
+    expect(find.byKey(const Key("startup-update-dialog")), findsNothing);
+
+    // Still inside the extra one-second pause before the prompt appears.
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const Key("startup-update-dialog")), findsNothing);
+
+    // Advance through the one-second pause and let the dialog route settle.
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key("startup-update-dialog")), findsOneWidget);
+  });
 
   testWidgets("a pending update opens a modal on app entry and blocks dismissing it", (tester) async {
     final installer = _FakeInstaller(installed: _oldInstalled);
