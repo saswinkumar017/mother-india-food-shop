@@ -148,9 +148,21 @@ SplashDesign splashDesignForSlug(String slug) =>
 /// resume because the root gate mounts it once per cold launch (and as the
 /// signed-out shopfront after back or sign-out).
 class EntryScreen extends StatelessWidget {
-  const EntryScreen({super.key, required this.onEnter, this.campaign, this.artworkCache});
+  const EntryScreen({
+    super.key,
+    this.onEnter,
+    this.buttonLabel = "Enter Shop",
+    this.campaign,
+    this.artworkCache,
+  });
 
-  final VoidCallback onEnter;
+  /// Runs when the entry button is tapped. Null while the app is restoring a
+  /// saved session or entering it automatically; the button is then inactive.
+  final VoidCallback? onEnter;
+
+  /// Signed-out launches show "Enter Shop"; a restored session shows
+  /// "Entering into shop..." until the next page opens automatically.
+  final String buttonLabel;
   final Campaign? campaign;
 
   /// Optional override for widget tests; defaults to the persisted cache.
@@ -233,6 +245,7 @@ class EntryScreen extends StatelessWidget {
                     left: false,
                     child: EntryButton(
                       style: design.button,
+                      label: buttonLabel,
                       onPressed: onEnter,
                       height: design.button.heightFactor == 0 ? null : height * design.button.heightFactor,
                     ),
@@ -248,10 +261,17 @@ class EntryScreen extends StatelessWidget {
 }
 
 class EntryButton extends StatefulWidget {
-  const EntryButton({super.key, required this.style, required this.onPressed, this.height});
+  const EntryButton({
+    super.key,
+    required this.style,
+    this.onPressed,
+    this.label = "Enter Shop",
+    this.height,
+  });
 
   final SplashButtonStyle style;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
+  final String label;
   final double? height;
 
   @override
@@ -262,9 +282,9 @@ class _EntryButtonState extends State<EntryButton> {
   bool _busy = false;
 
   void _tap() {
-    if (_busy) return;
+    if (_busy || widget.onPressed == null) return;
     _busy = true;
-    widget.onPressed();
+    widget.onPressed!();
   }
 
   @override
@@ -272,7 +292,8 @@ class _EntryButtonState extends State<EntryButton> {
     final style = widget.style;
     return Semantics(
       button: true,
-      label: "Enter Shop",
+      enabled: widget.onPressed != null,
+      label: widget.label,
       child: Material(
         color: Colors.transparent,
         borderRadius: style.radius,
@@ -286,7 +307,7 @@ class _EntryButtonState extends State<EntryButton> {
           ),
           child: InkWell(
             borderRadius: style.radius,
-            onTap: _tap,
+            onTap: widget.onPressed == null ? null : _tap,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48),
               child: Padding(
@@ -295,16 +316,19 @@ class _EntryButtonState extends State<EntryButton> {
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     Flexible(
-                      child: Text(
-                        "Enter Shop",
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: style.labelColor,
-                          fontFamily: "serif",
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                          letterSpacing: 0.3,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          widget.label,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            color: style.labelColor,
+                            fontFamily: "serif",
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            letterSpacing: 0.3,
+                          ),
                         ),
                       ),
                     ),

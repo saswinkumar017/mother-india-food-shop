@@ -3,9 +3,11 @@ import "dart:async";
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 
+import "../../core/campaign_scope.dart";
 import "../../core/floating_nav_bar.dart";
 import "../../core/notification_navigation.dart";
 import "../../core/theme.dart";
+import "campaign_popup.dart";
 import "../chat/chat_page.dart";
 import "home_page.dart";
 import "menu_page.dart";
@@ -19,9 +21,20 @@ import "visit_page.dart";
 /// Customer chrome. Admin tools are never in this bar; an administrator gets a
 /// separate shell with its own navigation.
 class CustomerShell extends StatefulWidget {
-  const CustomerShell({super.key, this.onAdminView});
+  const CustomerShell({
+    super.key,
+    this.onAdminView,
+    this.allowCampaignPopup = false,
+    this.onCampaignPopupHandled,
+  });
 
   final VoidCallback? onAdminView;
+
+  /// True on a fresh app entry after the startup update check has settled.
+  /// The shell consumes it once so the popup is never replayed on rebuids,
+  /// resumes or returning from the admin view.
+  final bool allowCampaignPopup;
+  final VoidCallback? onCampaignPopupHandled;
 
   @override
   State<CustomerShell> createState() => _CustomerShellState();
@@ -32,9 +45,59 @@ class _CustomerShellState extends State<CustomerShell> {
   static const int _profileDestination = 4;
 
   int _index = 0;
+  bool _campaignPopupScheduled = false;
 
   // The shell keeps four embedded pages; the nav still shows five destinations.
   int get _selectedDestination => _index == 3 ? _profileDestination : _index;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _maybeOfferCampaignPopup();
+  }
+
+  @override
+  void didUpdateWidget(covariant CustomerShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _maybeOfferCampaignPopup();
+  }
+
+  void _maybeOfferCampaignPopup() {
+    if (!widget.allowCampaignPopup || _campaignPopupScheduled || !mounted) return;
+    final scope = CampaignScope.maybeOf(context);
+    if (scope == null || !scope.ready) return;
+    _campaignPopupScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final campaign = scope.campaign;
+      widget.onCampaignPopupHandled?.call();
+      if (campaign == null || !campaign.hasOfferPopup) return;
+      final eligibility = await claimCampaignPopupView(campaign.id);
+      if (!eligibility.show || !mounted) return;
+      final result = await showDialog<CampaignPopupResult>(
+        context: context,
+        useSafeArea: true,
+        builder: (_) => CampaignPopupDialog(
+          campaign: campaign,
+          showDontShowAgain: eligibility.showDontShowAgain,
+          hasAction: _campaignActionFor(campaign.hero.ctaHref) != null,
+        ),
+      );
+      if (!mounted) return;
+      if (result == CampaignPopupResult.dontShowAgain) {
+        await dismissCampaignPopupForever(campaign.id);
+      } else if (result == CampaignPopupResult.open) {
+        _campaignActionFor(campaign.hero.ctaHref)?.call();
+      }
+    });
+  }
+
+  VoidCallback? _campaignActionFor(String href) => switch (href.trim()) {
+        "/menu" => () => _select(1),
+        "/offers" => () => unawaited(_openOffers()),
+        "/visit" => () => unawaited(_openVisit()),
+        _ => null,
+      };
 
   void _select(int index) => setState(() => _index = index);
 

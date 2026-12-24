@@ -250,6 +250,17 @@ class Campaign {
   /// A campaign asks for the launch screen with a `splash` section.
   bool get hasSplash => sections.any((section) => section.type == "splash");
 
+  /// Admin can opt a campaign into an app-entry popup with an `offerPopup`
+  /// section. The popup reuses the campaign hero content.
+  CampaignSection? get offerPopupSection {
+    for (final section in sections) {
+      if (section.type == "offerPopup") return section;
+    }
+    return null;
+  }
+
+  bool get hasOfferPopup => offerPopupSection != null;
+
   /// Custom full-screen launch artwork uploaded in the campaign editor. Empty
   /// means the entry screen uses the bundled design matched by [slug].
   String get splashImageUrl {

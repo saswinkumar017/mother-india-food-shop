@@ -25,11 +25,22 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 - Release builds must be signed with the Mother India release key, so every
   published APK can update the previous one in place.
 - Every cold launch opens on the branded entry splash, including when a saved
-  signed-in session is restored. Tap **Enter Shop** to continue into the
-  customer or admin app, sign in, or see your account status. Returning from
-  the background, switching pages or receiving a notification while the app is
-  already open never replays the splash; launch notifications wait behind the
-  splash until you enter the shop.
+  signed-in session is restored. Signed-out visitors see **Enter Shop** to sign
+  in, while restored customers and admins see **Entering into shop...** and are
+  taken into their shell automatically after about three seconds. Returning
+  from the background, switching pages or receiving a notification while the
+  app is already open never replays the splash; launch notifications wait behind
+  the splash until you enter the shop.
+- Fresh app entries now check for a pending release once and, while an update
+  is available, show a blocking **Update available** modal over the splash
+  until the new build is installed. It has no Remind later, Not now or Don't
+  show again option, and returning from recents never replays it.
+- Admins can now turn on a campaign **Offer popup** in the campaign editor.
+  The popup reuses the campaign's banner headline, message, photo and button
+  and appears to customers on each fresh app entry. After three displays it
+  adds a **Don't show again** action that hides that campaign's popup on future
+  launches. A pending update modal always takes priority over the campaign
+  popup, and neither replays when resuming from recents.
 - Faster startup and screens: preferences, Firebase and the saved session
   restore in parallel while the splash is visible; menu and prices, and
   campaign and shop settings, load together instead of one after another.

@@ -647,6 +647,10 @@ class _CampaignEditorSheetState extends State<CampaignEditorSheet> {
   late String _discountScope;
   late final Set<String> _discountCategoryIds;
   late final Set<String> _discountProductIds;
+
+  /// Campaign-specific app-entry popup. Stored as an `offerPopup` section
+  /// alongside the other sections so no API or database migration is needed.
+  late bool _offerPopup;
   List<Category> _categories = const [];
   List<Product> _products = const [];
   bool _catalogLoading = false;
@@ -683,6 +687,7 @@ class _CampaignEditorSheetState extends State<CampaignEditorSheet> {
     _sections = [
       for (final section in campaignSectionsFor(campaign)) Map<String, dynamic>.from(section),
     ];
+    _offerPopup = _sections.any((section) => section["type"] == "offerPopup");
     final existingSplash = _sections.firstWhere(
       (section) => section["type"] == "splash",
       orElse: () => const <String, dynamic>{},
@@ -850,6 +855,7 @@ class _CampaignEditorSheetState extends State<CampaignEditorSheet> {
       setState(() {
         final removed = _sections.removeAt(index);
         if (removed["type"] == "splash") _splashImage.clear();
+        if (removed["type"] == "offerPopup") _offerPopup = false;
       });
     }
   }
@@ -965,6 +971,13 @@ class _CampaignEditorSheetState extends State<CampaignEditorSheet> {
       }
     } else if (splashArtwork.isNotEmpty) {
       sections.add({"type": "splash", "title": "Launch screen", "imageUrl": splashArtwork});
+    }
+    // Keep the popup marker in sync with the dedicated switch above.
+    final popupIndex = sections.indexWhere((section) => section["type"] == "offerPopup");
+    if (_offerPopup) {
+      if (popupIndex < 0) sections.add({"type": "offerPopup"});
+    } else {
+      sections.removeWhere((section) => section["type"] == "offerPopup");
     }
     final discountPercent = _parsedDiscountPercent() ?? 0;
     final body = <String, dynamic>{
@@ -1310,6 +1323,8 @@ class _CampaignEditorSheetState extends State<CampaignEditorSheet> {
                           },
                         ),
                         const SizedBox(height: 12),
+                        _buildOfferPopupCard(),
+                        const SizedBox(height: 12),
                         _EditorCard(
                           icon: Icons.palette_outlined,
                           title: "Colours",
@@ -1444,6 +1459,48 @@ class _CampaignEditorSheetState extends State<CampaignEditorSheet> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildOfferPopupCard() {
+    return _EditorCard(
+      icon: Icons.picture_in_picture_outlined,
+      title: "Offer popup",
+      subtitle: "A campaign popup shown when customers open the app.",
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "Show campaign popup",
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: ink),
+                  ),
+                  SizedBox(height: 3),
+                  Text(
+                    "Uses the main banner headline, message, button and photo above. The popup appears once per app open; after 3 views customers can choose Don't show again.",
+                    style: TextStyle(fontSize: 11.5, color: muted, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Switch.adaptive(
+              key: const ValueKey("campaign-offer-popup-toggle"),
+              value: _offerPopup,
+              onChanged: (value) => setState(() {
+                _offerPopup = value;
+                _sections.removeWhere((section) => section["type"] == "offerPopup");
+                if (value) _sections.add({"type": "offerPopup"});
+                _error = null;
+              }),
+            ),
+          ],
+        ),
+      ],
     );
   }
 

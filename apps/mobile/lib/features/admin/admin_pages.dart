@@ -2607,6 +2607,7 @@ IconData _campaignSectionIcon(String? type) => switch (type) {
       "textBlock" => Icons.notes_rounded,
       "banner" => Icons.image_outlined,
       "splash" => Icons.auto_awesome_outlined,
+      "offerPopup" => Icons.picture_in_picture_outlined,
       _ => Icons.widgets_outlined,
     };
 
@@ -2619,6 +2620,7 @@ String _campaignSectionDetail(Map<String, dynamic> section) {
     "textBlock" => (section["body"] as String? ?? "").trim().isEmpty ? "Text" : (section["body"] as String).trim(),
     "banner" => campaignDestinationLabel(section["href"] as String? ?? ""),
     "splash" => (section["imageUrl"] as String? ?? "").trim().isEmpty ? "Built-in opening picture" : "Custom opening picture",
+    "offerPopup" => "Shown as a popup on app entry",
     _ => "Section",
   };
 }

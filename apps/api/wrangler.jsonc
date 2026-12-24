@@ -6,8 +6,8 @@
   "vars": {
     "DEPLOY_ENV": "development",
     "FIREBASE_PROJECT_ID": "mother-india-food-shop",
-    "LATEST_APP_VERSION_NAME": "0.3.9",
-    "LATEST_APP_VERSION_CODE": "12"
+    "LATEST_APP_VERSION_NAME": "0.4.0",
+    "LATEST_APP_VERSION_CODE": "13"
   },
   "triggers": {
     "crons": ["* * * * *"]

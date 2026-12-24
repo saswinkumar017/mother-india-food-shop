@@ -88,6 +88,21 @@ The card also shows the real installed version on Profile's About tile and
 dialog. The phone must be able to install the APK over the current build, so
 every published APK must use the same release signing key.
 
+On each fresh app entry (not when returning from recents), `RootGate` also
+checks `GET /api/v1/app/version` once. When a newer build exists, a blocking
+**Update available** modal covers the splash and stays until the update is
+installed, showing download progress, any install notice and the browser
+fallback. It closes automatically once the resumed app reports the new
+`versionCode` and reappears on the next fresh launch while the old build is
+still installed. An offline or failed check shows no modal. The update modal
+has no remind-later or don't-show-again action.
+
+A campaign with the admin **Offer popup** option opens its campaign popup on a
+fresh app entry after the splash (and after any pending update modal is
+resolved). It shows on the first three app opens, adds **Don't show again**
+from the fourth, and remembers a dismissal per campaign; resuming from recents
+never replays it.
+
 ## Download link
 
 The public site's **Get the app** card points at the latest release:

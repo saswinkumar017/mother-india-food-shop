@@ -59,6 +59,17 @@ void main() {
     expect(taps, 1);
   });
 
+  testWidgets("a restoring session shows Entering into shop and the button is inactive", (tester) async {
+    await tester.pumpWidget(_host(EntryScreen(onEnter: null, buttonLabel: "Entering into shop...")));
+    expect(find.text("Entering into shop..."), findsOneWidget);
+    expect(find.text("Enter Shop"), findsNothing);
+    final inkWell = tester.widget<InkWell>(find.byType(InkWell));
+    expect(inkWell.onTap, isNull);
+    await tester.tap(find.text("Entering into shop..."));
+    await tester.pump();
+    expect(find.text("Entering into shop..."), findsOneWidget);
+  });
+
   testWidgets("the artwork covers the whole screen", (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;

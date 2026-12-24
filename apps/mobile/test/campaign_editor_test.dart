@@ -481,6 +481,38 @@ void main() {
       expect(sections.last["type"], "textBlock");
     });
 
+    testWidgets("turns on the campaign offer popup and saves it", (tester) async {
+      await openEditor(tester, campaign: _campaignFixture());
+      final toggle = find.byKey(const ValueKey("campaign-offer-popup-toggle"));
+      await revealInEditor(tester, toggle);
+      expect(find.text("Offer popup"), findsOneWidget);
+      await tester.tap(toggle);
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey("campaign-save")));
+      await tester.pumpAndSettle();
+
+      final patch = requests.where((request) => request.path == "/admin/campaigns/camp-christmas").single;
+      final sections = (_bodyOf(patch.data)!["sections"] as List).cast<Map>();
+      expect(sections.where((section) => section["type"] == "offerPopup").length, 1);
+    });
+
+    testWidgets("prefills an existing offer popup and removes it when switched off", (tester) async {
+      final campaign = _campaignFixture();
+      (campaign["sections"] as List).add({"type": "offerPopup"});
+      await openEditor(tester, campaign: campaign);
+      final toggle = find.byKey(const ValueKey("campaign-offer-popup-toggle"));
+      await revealInEditor(tester, toggle);
+      expect(tester.widget<Switch>(toggle).value, isTrue);
+      await tester.tap(toggle);
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey("campaign-save")));
+      await tester.pumpAndSettle();
+
+      final patch = requests.where((request) => request.path == "/admin/campaigns/camp-christmas").single;
+      final sections = (_bodyOf(patch.data)!["sections"] as List).cast<Map>();
+      expect(sections.where((section) => section["type"] == "offerPopup"), isEmpty);
+    });
+
     testWidgets("exposes a splash image picker and saves uploaded artwork", (tester) async {
       await openEditor(tester, campaign: _campaignFixture());
       await revealInEditor(tester, find.byKey(const ValueKey("campaign-splash-image-upload")));

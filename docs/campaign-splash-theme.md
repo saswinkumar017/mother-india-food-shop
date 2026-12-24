@@ -29,17 +29,19 @@ The button placement is expressed as fractions of the screen, with
 Every cold launch opens on the campaign `EntryScreen` splash, including when a
 saved signed-in session is restored. `main()` paints the first Flutter frame
 immediately with the splash while preferences, Firebase, the saved session and
-push restore behind it. After **Enter Shop**:
+push restore behind it. The entry button shows **Enter Shop** only after restore
+confirms the visitor is signed out; tapping it opens sign-in (`AuthPage`).
+While restore is pending or a session is signed in, the button reads
+**Entering into shop...** and is inactive. Restored active sessions then open
+their shell automatically after about three seconds:
 
-- signed-out visitors open sign-in (`AuthPage`);
 - restored `admin` and `regular` accounts enter `AdminShell` or `CustomerShell`;
-- `pending` / `unknown` roles stay on `AccountStatusPage`, never a shell.
+- `pending` / `unknown` roles open `AccountStatusPage`, never a shell.
 
-A tap before restore finishes shows the branded loading bridge (`_StartupScreen`)
-until the role is known. Returning from the background, switching internal
-pages or updating campaign theme/chrome never replays the splash. Signing out
-returns to the signed-out entry shopfront. A notification that launches the app
-is held behind the splash and opens after **Enter Shop** for active members;
+Returning from the background, switching internal pages or updating campaign
+theme/chrome never replays the splash. Signing out returns to the signed-out
+entry shopfront with **Enter Shop**. A notification that launches the app is
+held behind the splash and opens after the splash hands off for active members;
 notification taps while the app is already in use route directly.
 
 ### Offline launch
@@ -61,6 +63,28 @@ notification taps while the app is already in use route directly.
   Only operations that genuinely need the server (sign-in, writes, live
   refresh) surface an offline error; locally cached public content and saved
   private snapshots remain readable.
+
+## Campaign offer popup
+
+A campaign can also open as an app-entry offer popup. In the admin campaign
+editor, turn on **Offer popup** under the campaign content; it stores an
+`{"type":"offerPopup"}` section alongside the other sections, so no API or
+database migration is needed. (The web admin can add the same section in its
+Sections JSON.)
+
+- The popup reuses the campaign's main banner content: headline, message,
+  banner image, discount badge and button destination (`/menu`, `/offers` or
+  `/visit`). Closing it leaves the customer on the page they entered.
+- It appears at most once per cold app entry for a signed-in customer, after
+  the splash and only once the startup update check has settled.
+- A pending app update modal always takes priority: no campaign popup is
+  shown or counted until the update modal is resolved.
+- Resuming from recents or returning from the admin view never replays it.
+- The first three app opens show it without an opt-out. From the fourth open
+  onward the popup includes **Don't show again**; choosing it hides that
+  campaign's popup on that device permanently. Counts and opt-outs are stored
+  per campaign in SharedPreferences (`campaign_popup.shown.<id>` and
+  `campaign_popup.dismissed.<id>`).
 
 ## Adding a new festival design
 
@@ -220,9 +244,12 @@ npm test
   offline instance. `auth_service_test.dart` covers restoring the cached
   role/identity only for the matching Firebase account.
 - `widget_test.dart` covers the cold-launch splash for signed-out visitors,
-  restored customers/admins and inactive roles, tapping `Enter Shop` before
-  restore finishes, back from sign-in, sign-out, and no replay on app resume or
-  while notifications route.
+  restored customers/admins and inactive roles, the inactive
+  **Entering into shop...** state with automatic entry, back from sign-in,
+  sign-out, and no replay on app resume or while notifications route.
+  `startup_update_test.dart` covers the blocking pending-update modal, quiet
+  up-to-date/offline launches, no recheck on recents resume, install completion
+  closing it, and the browser fallback on install failure.
 - `notification_navigation_test.dart` covers menu/offer/campaign/chat routing
   and holding, releasing, dropping or cancelling a launch notification behind
   the splash.

@@ -140,6 +140,7 @@ String campaignSectionLabel(String? type) => switch (type) {
       "textBlock" => "Text",
       "banner" => "Photo banner",
       "splash" => "Opening screen",
+      "offerPopup" => "Offer popup",
       _ => "Section",
     };
 

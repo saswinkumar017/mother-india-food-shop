@@ -1,6 +1,10 @@
+import "dart:async";
+
 import "package:flutter/material.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 
+import "core/app_update.dart";
+import "core/app_update_dialog.dart";
 import "core/auth_service.dart";
 import "core/campaign_scope.dart";
 import "core/notification_navigation.dart";
@@ -14,19 +18,24 @@ import "features/customer/customer_shell.dart";
 import "features/landing/entry_screen.dart";
 
 class MotherIndiaApp extends ConsumerWidget {
-  const MotherIndiaApp({super.key});
+  const MotherIndiaApp({super.key, this.updateController});
+
+  /// Optional override for tests; production owns its startup update check.
+  final AppUpdateController? updateController;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // The campaign host sits above MaterialApp so one authoritative palette
     // reaches every route, dialog and overlay (admin, customer and auth),
     // instead of each shell re-theming its own subtree.
-    return const CampaignHost(child: _CampaignApp());
+    return CampaignHost(child: _CampaignApp(updateController: updateController));
   }
 }
 
 class _CampaignApp extends StatelessWidget {
-  const _CampaignApp();
+  const _CampaignApp({this.updateController});
+
+  final AppUpdateController? updateController;
 
   @override
   Widget build(BuildContext context) {
@@ -36,53 +45,77 @@ class _CampaignApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: campaignThemeFor(palette),
       navigatorKey: appNavigatorKey,
-      home: const RootGate(),
+      home: RootGate(updateController: updateController),
     );
   }
 }
 
-/// Every cold launch opens on the campaign entry splash. After "Enter Shop"
-/// signed-out visitors reach sign-in, active accounts enter their role's shell,
-/// and inactive or unconfirmed accounts stay on the status gate. Returning from
-/// the background does not replay the splash.
+/// Every cold launch opens on the campaign entry splash. Signed-out visitors
+/// tap "Enter Shop" to reach sign-in. A restored session shows "Entering into
+/// shop..." and opens its role's shell (or account gate) automatically after a
+/// short beat. A pending update pauses the launch with a modal until installed.
+/// Returning from the background does not replay the splash or update modal.
 class RootGate extends StatefulWidget {
-  const RootGate({super.key});
+  const RootGate({super.key, this.updateController});
+
+  final AppUpdateController? updateController;
 
   @override
   State<RootGate> createState() => _RootGateState();
 }
 
 class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
+  static const _autoEnterDelay = Duration(seconds: 3);
+
   bool _showSplash = true;
   bool _showAuth = false;
   bool? _adminView;
   bool _launchRoutesReleased = false;
+  Timer? _autoEnterTimer;
+  late final AppUpdateController _updates;
+  late final bool _ownsUpdates;
+  bool _updateDialogOpen = false;
+  bool _updatesSettled = false;
+  bool _campaignPopupHandled = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     authService.current.addListener(_sync);
+    authService.ready.addListener(_sync);
     // A notification that launches the app must not skip the entry splash;
     // it waits until the splash hands off to the restored destination.
     holdNotificationRoutesForLaunch();
+    _updates = widget.updateController ?? AppUpdateController();
+    _ownsUpdates = widget.updateController == null;
+    _updatesSettled = _updates.phase == AppUpdatePhase.upToDate || _updates.phase == AppUpdatePhase.error;
+    _updates.addListener(_onUpdateChanged);
+    _scheduleAutoEntry();
+    if (_updates.phase == AppUpdatePhase.idle) {
+      unawaited(_updates.check());
+    }
   }
 
   @override
   void dispose() {
+    _autoEnterTimer?.cancel();
+    _updates.removeListener(_onUpdateChanged);
+    if (_ownsUpdates) _updates.dispose();
     cancelNotificationRouteHold();
     WidgetsBinding.instance.removeObserver(this);
     authService.current.removeListener(_sync);
+    authService.ready.removeListener(_sync);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    unawaited(_updates.onAppResumed());
     // Activation and deactivation happen at the counter; re-read the role when
     // the app comes back instead of trusting the role captured at sign-in.
-    if (state == AppLifecycleState.resumed &&
-        authService.ready.value &&
-        authService.current.value != null) {
+    if (authService.ready.value && authService.current.value != null) {
       authService.refreshRole();
       notificationsController.onAppResumed();
     }
@@ -95,17 +128,78 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
       if (user != null) _showAuth = false;
       if (user == null || !user.isAdmin) _adminView = null;
     });
+    _scheduleAutoEntry();
+  }
+
+  /// A restored, signed-in session waits briefly on the splash and then enters
+  /// its next screen on its own. Signed-out launches keep the manual Enter Shop
+  /// button; an unconfirmed restore never offers it.
+  void _scheduleAutoEntry() {
+    final shouldAutoEnter =
+        _showSplash && authService.ready.value && authService.current.value != null;
+    if (!shouldAutoEnter) {
+      _autoEnterTimer?.cancel();
+      _autoEnterTimer = null;
+      return;
+    }
+    if (_autoEnterTimer != null) return;
+    _autoEnterTimer = Timer(_autoEnterDelay, () {
+      _autoEnterTimer = null;
+      if (!mounted ||
+          !_showSplash ||
+          !authService.ready.value ||
+          authService.current.value == null) {
+        return;
+      }
+      _enterShop();
+    });
   }
 
   void _enterShop() {
     if (!mounted || !_showSplash) return;
-    // A signed-out tap opens sign-in once restore finishes; if a session is
-    // still restoring, _sync clears this again as soon as the user arrives.
+    _autoEnterTimer?.cancel();
+    _autoEnterTimer = null;
+    // A signed-out tap opens sign-in; a restored session clears _showAuth in
+    // _sync as soon as its user is known.
     final signedOut = authService.current.value == null;
     setState(() {
       _showSplash = false;
       _showAuth = signedOut;
     });
+  }
+
+  void _onUpdateChanged() {
+    if (!mounted) return;
+    final settled = _updates.phase == AppUpdatePhase.upToDate || _updates.phase == AppUpdatePhase.error;
+    if (settled != _updatesSettled) {
+      setState(() => _updatesSettled = settled);
+    }
+    if (_updateDialogOpen) return;
+    if (_updates.phase != AppUpdatePhase.updateAvailable) return;
+    _updateDialogOpen = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _updates.phase != AppUpdatePhase.updateAvailable) {
+        _updateDialogOpen = false;
+        return;
+      }
+      unawaited(_presentUpdateDialog());
+    });
+  }
+
+  Future<void> _presentUpdateDialog() async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      useSafeArea: true,
+      builder: (_) => StartupUpdateDialog(controller: _updates),
+    );
+    _updateDialogOpen = false;
+    if (!mounted) return;
+    // If the dialog was closed without an update (for example the activity was
+    // recreated), keep the pending prompt in front of the user.
+    if (_updates.phase == AppUpdatePhase.updateAvailable) {
+      _onUpdateChanged();
+    }
   }
 
   @override
@@ -119,10 +213,12 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
           builder: (context, user, _) {
             final Widget screen;
             if (_showSplash) {
+              final showEnterShop = ready && user == null;
               screen = EntryScreen(
                 key: const ValueKey("landing"),
                 campaign: campaign,
-                onEnter: _enterShop,
+                buttonLabel: showEnterShop ? "Enter Shop" : "Entering into shop...",
+                onEnter: showEnterShop ? _enterShop : null,
               );
             } else if (!ready) {
               screen = const _StartupScreen(key: ValueKey("startup-screen"));
@@ -153,6 +249,11 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
               screen = CustomerShell(
                 key: const ValueKey("customer"),
                 onAdminView: user.isAdmin ? () => setState(() => _adminView = true) : null,
+                allowCampaignPopup: _updatesSettled && !_campaignPopupHandled,
+                onCampaignPopupHandled: () {
+                  if (!mounted || _campaignPopupHandled) return;
+                  setState(() => _campaignPopupHandled = true);
+                },
               );
             }
             if (!_showSplash && ready && !_launchRoutesReleased) {
