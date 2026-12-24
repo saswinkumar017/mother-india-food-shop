@@ -139,6 +139,7 @@ class ChatConversationSummary {
     required this.customerPhone,
     required this.unreadCount,
     required this.lastMessage,
+    this.nickname = "",
     this.lastMessageAt,
     this.updatedAt,
     this.customerActive = true,
@@ -149,9 +150,20 @@ class ChatConversationSummary {
   final String customerPhone;
   final int unreadCount;
   final String lastMessage;
+
+  /// Admin-only label for this customer, shared by the admin inbox and thread.
+  final String nickname;
   final DateTime? lastMessageAt;
   final DateTime? updatedAt;
   final bool customerActive;
+
+  /// The nickname when an admin has set one, otherwise the real customer name.
+  String get displayName {
+    final alias = nickname.trim();
+    if (alias.isNotEmpty) return alias;
+    final real = customerName.trim();
+    return real.isEmpty ? "Unnamed customer" : real;
+  }
 
   factory ChatConversationSummary.fromMap(Map<String, dynamic> map) => ChatConversationSummary(
         customerUid: map["customerUid"] as String? ?? map["id"] as String? ?? "",
@@ -159,6 +171,7 @@ class ChatConversationSummary {
         customerPhone: map["customerPhone"] as String? ?? "",
         unreadCount: (map["unreadCount"] as num?)?.toInt() ?? 0,
         lastMessage: map["lastMessage"] as String? ?? "",
+        nickname: (map["nickname"] as String? ?? "").trim(),
         lastMessageAt: DateTime.tryParse(map["lastMessageAt"] as String? ?? "")?.toLocal(),
         updatedAt: DateTime.tryParse(map["updatedAt"] as String? ?? "")?.toLocal(),
         customerActive: map["customerActive"] as bool? ?? true,
@@ -204,6 +217,11 @@ abstract class ChatBackend {
   Future<int> markRead({required String role, String? customerUid});
 
   Future<List<ChatConversationSummary>> fetchInbox();
+
+  Future<ChatConversationSummary> updateNickname({
+    required String customerUid,
+    required String nickname,
+  });
 }
 
 class ApiChatBackend implements ChatBackend {
@@ -281,6 +299,22 @@ class ApiChatBackend implements ChatBackend {
         .map((row) => ChatConversationSummary.fromMap(row.cast<String, dynamic>()))
         .where((row) => row.customerUid.isNotEmpty)
         .toList();
+  }
+
+  @override
+  Future<ChatConversationSummary> updateNickname({
+    required String customerUid,
+    required String nickname,
+  }) async {
+    final uid = customerUid.trim();
+    if (uid.isEmpty) throw ArgumentError("customerUid is required for admin chat");
+    final response = await apiClient.patch(
+      "/admin/chat/${Uri.encodeComponent(uid)}/nickname",
+      {"nickname": nickname.trim()},
+    );
+    final conversation = response["conversation"];
+    if (conversation is! Map) throw StateError("Invalid chat conversation response");
+    return ChatConversationSummary.fromMap(conversation.cast<String, dynamic>());
   }
 }
 

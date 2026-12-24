@@ -12,6 +12,7 @@ import "package:mother_india_mobile/core/floating_nav_bar.dart";
 import "package:mother_india_mobile/core/local_cache.dart";
 import "package:mother_india_mobile/core/theme.dart";
 import "package:mother_india_mobile/features/admin/admin_shell.dart";
+import "package:mother_india_mobile/features/chat/admin_chat_inbox_page.dart";
 import "package:mother_india_mobile/features/chat/chat_page.dart";
 import "package:mother_india_mobile/features/customer/customer_shell.dart";
 import "package:shared_preferences/shared_preferences.dart";
@@ -211,11 +212,19 @@ void main() {
     expect(tester.widget<IndexedStack>(find.byType(IndexedStack).first).index, 2);
     expect(_inNav("Catalogue", find.byIcon(Icons.inventory_2_rounded)), findsOneWidget);
 
-    await tester.tap(_navItem("More"));
+    await tester.tap(_navItem("Chat"));
     await _pumpFrames(tester);
     expect(tester.widget<IndexedStack>(find.byType(IndexedStack).first).index, 3);
+    expect(_inNav("Chat", find.byIcon(Icons.forum_rounded)), findsOneWidget);
+    expect(find.byType(AdminChatInboxPage), findsOneWidget);
+    expect(find.text("No conversations yet"), findsOneWidget);
+
+    await tester.tap(_navItem("More"));
+    await _pumpFrames(tester);
+    expect(tester.widget<IndexedStack>(find.byType(IndexedStack).first).index, 4);
     expect(_inNav("More", find.byIcon(Icons.grid_view_rounded)), findsOneWidget);
     expect(find.text("SHOP TOOLS"), findsOneWidget);
+    expect(find.text("Customer messages"), findsNothing);
     expect(tester.takeException(), isNull);
 
     await tester.scrollUntilVisible(find.text("Open customer view"), 200);

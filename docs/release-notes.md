@@ -7,6 +7,7 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 - Festival campaigns now open offline: cached campaign metadata no longer expires, and uploaded splash artwork is saved on the device so the festival entry screen renders on a cold launch without internet.
 - Saved signed-in customers and admins restore from the device on an offline launch, including their role and cached shop content. A failed server lookup keeps the last confirmed role instead of downgrading the account, and only server-dependent actions show an offline message.
 - Chat now opens as a full-screen conversation from the bottom bar, with its own back button and no bottom navigation over the conversation.
+- Admin chat now lives in the admin bottom navigation as its own **Chat** tab, so all incoming customer conversations are one tap away with unread badges and latest-message previews. Admins can give any customer a private nickname that appears in the inbox and chat thread so regulars are easy to recognise; customers never see it.
 - A refreshed floating bottom tab bar with a compact selected-tab highlight, a softer glass surface, centered layout on wider screens, and consistent bottom clearance on the menu, orders and profile pages so content no longer slips beneath the bar.
 - Shop settings now validates phone and WhatsApp formats, flags placeholder
   numbers that would hide customer actions, and shows a live "What customers
@@ -61,8 +62,8 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
   notification center.
 - In-app customer and shop chat, so customers can ask questions and preorders
   can be coordinated without leaving the app.
-- A separate administrator console with Dashboard, Orders, Catalogue and a
-  tools tab for offers, customers, campaigns, notifications, chat and shop
+- A separate administrator console with Dashboard, Orders, Catalogue, Chat
+  and a More tab for offers, customers, campaigns, notifications and shop
   settings. The audit trail screen has been removed from the admin console.
 - Shop settings with the six customer-facing fields grouped under Shop details
   and Visit & payment: shop name, phone, WhatsApp number, address, opening

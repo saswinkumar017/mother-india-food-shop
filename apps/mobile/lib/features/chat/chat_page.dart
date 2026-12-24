@@ -3,6 +3,7 @@ import "dart:async";
 import "package:flutter/material.dart";
 import "package:intl/intl.dart";
 
+import "../../core/api_client.dart";
 import "../../core/auth_service.dart";
 import "../../core/campaign_scope.dart";
 import "../../core/chat.dart";
@@ -18,6 +19,7 @@ class ChatPage extends StatefulWidget {
     this.admin = false,
     this.customerUid,
     this.customerName = "",
+    this.customerNickname = "",
     this.backend,
     this.store,
     this.pollInterval = const Duration(seconds: 5),
@@ -27,6 +29,9 @@ class ChatPage extends StatefulWidget {
   final bool admin;
   final String? customerUid;
   final String customerName;
+
+  /// Admin-only nickname for this customer, shown in the admin chat header.
+  final String customerNickname;
   final ChatBackend? backend;
   final ChatStore? store;
   final Duration? pollInterval;
@@ -46,18 +51,23 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   Timer? _poll;
   bool _signedOut = false;
   bool _openingOlder = false;
+  String _nickname = "";
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _draft.addListener(_onDraftChanged);
+    _nickname = widget.customerNickname.trim();
     if (widget.active) unawaited(_init());
   }
 
   @override
   void didUpdateWidget(covariant ChatPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.customerNickname.trim() != oldWidget.customerNickname.trim()) {
+      _nickname = widget.customerNickname.trim();
+    }
     if (widget.active == oldWidget.active) return;
     if (!widget.active) {
       _poll?.cancel();
@@ -70,6 +80,45 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     } else {
       _startPolling();
       unawaited(controller.refresh());
+    }
+  }
+
+  String get _customerLabel {
+    final alias = _nickname.trim();
+    if (alias.isNotEmpty) return alias;
+    final real = widget.customerName.trim();
+    return real.isEmpty ? "Customer" : real;
+  }
+
+  String get _threadTitle {
+    if (!widget.admin) return "Chat with the shop";
+    final alias = _nickname.trim();
+    if (alias.isNotEmpty) return alias;
+    final real = widget.customerName.trim();
+    return real.isEmpty ? "Customer chat" : real;
+  }
+
+  Future<void> _editNickname() async {
+    final uid = (widget.customerUid ?? "").trim();
+    if (!widget.admin || uid.isEmpty) return;
+    final value = await showCustomerNicknameDialog(
+      context,
+      customerName: widget.customerName,
+      currentNickname: _nickname,
+    );
+    if (value == null || !mounted) return;
+    try {
+      final updated = await (widget.backend ?? chatBackend).updateNickname(
+        customerUid: uid,
+        nickname: value,
+      );
+      if (mounted) setState(() => _nickname = updated.nickname.trim());
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(apiErrorMessage(error))),
+        );
+      }
     }
   }
 
@@ -174,7 +223,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
 
   Widget _buildScaffold(BuildContext context) {
     final controller = _controller;
-    final title = widget.admin ? (widget.customerName.trim().isEmpty ? "Customer chat" : widget.customerName.trim()) : "Chat with the shop";
+    final title = _threadTitle;
     final subtitle = widget.admin ? "Private customer conversation" : "Private · Mother India Food Shop";
     final scheme = Theme.of(context).colorScheme;
     final barInk = Theme.of(context).appBarTheme.foregroundColor;
@@ -187,6 +236,13 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         subtitleColor: barInk?.withValues(alpha: 0.78),
         accentSubtitle: widget.admin,
         actions: [
+          if (widget.admin && controller != null)
+            IconButton(
+              key: const ValueKey("chat-nickname-edit"),
+              tooltip: "Edit customer nickname",
+              onPressed: _editNickname,
+              icon: const Icon(Icons.edit_outlined),
+            ),
           if (controller != null && controller.unreadCount > 0)
             Center(
               child: Container(
@@ -285,7 +341,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         icon: Icons.forum_outlined,
         title: widget.admin ? "Start the conversation" : "Say hello to the shop",
         body: widget.admin
-            ? "Send ${widget.customerName.trim().isEmpty ? "this customer" : widget.customerName.trim()} a private message. They will see it in their app."
+            ? "Send ${_nickname.trim().isNotEmpty ? _nickname.trim() : (widget.customerName.trim().isEmpty ? "this customer" : widget.customerName.trim())} a private message. They will see it in their app."
             : "Ask about today's menu, a preorder or pickup. Only you and Mother India Food Shop can read this thread.",
       );
     }
@@ -348,7 +404,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         _MessageBubble(
           message: message,
           viewerRole: controller.viewerRole,
-          otherName: widget.admin ? (widget.customerName.trim().isEmpty ? "Customer" : widget.customerName.trim()) : "Mother India Food Shop",
+          otherName: widget.admin ? _customerLabel : "Mother India Food Shop",
           onRetry: message.failed
               ? () {
                   unawaited(controller.retryOutbox());
@@ -680,4 +736,48 @@ class _ChatStateCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Asks the admin for a private nickname for this customer. Returns null when
+/// cancelled, or the trimmed text (an empty string removes the nickname).
+Future<String?> showCustomerNicknameDialog(
+  BuildContext context, {
+  required String customerName,
+  String currentNickname = "",
+}) {
+  var value = currentNickname;
+  final real = customerName.trim();
+  return showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text("Customer nickname"),
+      content: TextFormField(
+        key: const ValueKey("chat-nickname-field"),
+        initialValue: currentNickname,
+        autofocus: true,
+        maxLength: 40,
+        textCapitalization: TextCapitalization.words,
+        onChanged: (text) => value = text,
+        onFieldSubmitted: (_) => Navigator.of(context).pop(value.trim()),
+        decoration: InputDecoration(
+          labelText: "Nickname",
+          hintText: real.isEmpty ? "e.g. Anand" : real,
+          helperText: "Only admins see this. Leave blank to remove it.",
+          helperMaxLines: 2,
+        ),
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey("chat-nickname-cancel"),
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text("Cancel"),
+        ),
+        FilledButton(
+          key: const ValueKey("chat-nickname-save"),
+          onPressed: () => Navigator.of(context).pop(value.trim()),
+          child: const Text("Save"),
+        ),
+      ],
+    ),
+  );
 }

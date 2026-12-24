@@ -54,6 +54,75 @@ describe("Private chat API", () => {
     expect((await request("/api/v1/admin/chat/dev-ghost", { uid: "dev-admin" })).status).toBe(404);
   });
 
+  it("lets an admin set and clear a customer nickname without exposing it to the customer", async () => {
+    expect(
+      (await request("/api/v1/admin/chat/dev-regular-a/nickname", {
+        method: "PATCH",
+        body: { nickname: "Anand Bakery" },
+      })).status,
+    ).toBe(401);
+    expect(
+      (await request("/api/v1/admin/chat/dev-regular-a/nickname", {
+        method: "PATCH",
+        uid: "dev-regular-a",
+        body: { nickname: "Anand Bakery" },
+      })).status,
+    ).toBe(403);
+    expect(
+      (await request("/api/v1/admin/chat/dev-ghost/nickname", {
+        method: "PATCH",
+        uid: "dev-admin",
+        body: { nickname: "Ghost" },
+      })).status,
+    ).toBe(404);
+    expect(
+      (await request("/api/v1/admin/chat/dev-regular-a/nickname", {
+        method: "PATCH",
+        uid: "dev-admin",
+        body: { nickname: "x".repeat(41) },
+      })).status,
+    ).toBe(400);
+    expect(
+      (await request("/api/v1/admin/chat/dev-regular-a/nickname", {
+        method: "PATCH",
+        uid: "dev-admin",
+        body: { nickname: 123 },
+      })).status,
+    ).toBe(400);
+    expect(
+      (await request("/api/v1/admin/chat/dev-regular-a/nickname", {
+        method: "PATCH",
+        uid: "dev-admin",
+        body: { nickname: "Anand", extra: true },
+      })).status,
+    ).toBe(400);
+
+    const saved = await request("/api/v1/admin/chat/dev-regular-a/nickname", {
+      method: "PATCH",
+      uid: "dev-admin",
+      body: { nickname: "  Anand Bakery  " },
+    });
+    expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+    expect(saved.body.conversation.nickname).toBe("Anand Bakery");
+
+    const adminThread = await request("/api/v1/admin/chat/dev-regular-a", { uid: "dev-admin" });
+    expect(adminThread.body.conversation.nickname).toBe("Anand Bakery");
+    const inbox = await request("/api/v1/admin/chat", { uid: "dev-admin" });
+    expect(
+      inbox.body.conversations.find((row: Json) => row.customerUid === "dev-regular-a")?.nickname,
+    ).toBe("Anand Bakery");
+    const customerThread = await request("/api/v1/chat", { uid: "dev-regular-a" });
+    expect(customerThread.body.conversation.nickname).toBeUndefined();
+
+    const cleared = await request("/api/v1/admin/chat/dev-regular-a/nickname", {
+      method: "PATCH",
+      uid: "dev-admin",
+      body: { nickname: "   " },
+    });
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.conversation.nickname).toBe("");
+  });
+
   it("shares one thread across admin-first and customer-first conversations", async () => {
     const first = await send("dev-regular-a", "msg-a-0001", "  Hello shop  ");
     expect(first.status, JSON.stringify(first.body)).toBe(201);

@@ -5,6 +5,7 @@ import "package:intl/intl.dart";
 
 import "../../core/api_client.dart";
 import "../../core/chat.dart";
+import "../../core/floating_nav_bar.dart";
 import "../../core/theme.dart";
 import "chat_page.dart";
 
@@ -12,10 +13,24 @@ import "chat_page.dart";
 /// preview and unread count. Starting a brand new conversation happens from
 /// Customers → select a customer → Chat.
 class AdminChatInboxPage extends StatefulWidget {
-  const AdminChatInboxPage({super.key, this.backend, this.store});
+  const AdminChatInboxPage({
+    super.key,
+    this.backend,
+    this.store,
+    this.embedded = false,
+    this.active = true,
+  });
 
   final ChatBackend? backend;
   final ChatStore? store;
+
+  /// True when hosted inside the admin shell's tab stack; skips the nested
+  /// Scaffold so the shell keeps one command bar and floating navigation.
+  final bool embedded;
+
+  /// False while another admin destination is selected, so a hidden inbox
+  /// does not poll until the Chat tab is opened.
+  final bool active;
 
   @override
   State<AdminChatInboxPage> createState() => _AdminChatInboxPageState();
@@ -32,9 +47,29 @@ class _AdminChatInboxPageState extends State<AdminChatInboxPage> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.active) {
+      _load();
+      _startPolling();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AdminChatInboxPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active == widget.active) return;
+    if (widget.active) {
+      _load(silent: _conversations.isNotEmpty);
+      _startPolling();
+    } else {
+      _poll?.cancel();
+      _poll = null;
+    }
+  }
+
+  void _startPolling() {
+    _poll?.cancel();
     _poll = Timer.periodic(const Duration(seconds: 8), (_) {
-      if (mounted && !_loading) _load(silent: true);
+      if (mounted && widget.active && !_loading) _load(silent: true);
     });
   }
 
@@ -45,6 +80,7 @@ class _AdminChatInboxPageState extends State<AdminChatInboxPage> {
   }
 
   Future<void> _load({bool silent = false}) async {
+    if (!widget.active) return;
     if (!silent) {
       setState(() {
         _loading = true;
@@ -76,6 +112,7 @@ class _AdminChatInboxPageState extends State<AdminChatInboxPage> {
           admin: true,
           customerUid: conversation.customerUid,
           customerName: conversation.customerName,
+          customerNickname: conversation.nickname,
           backend: widget.backend,
           store: widget.store,
         ),
@@ -84,10 +121,39 @@ class _AdminChatInboxPageState extends State<AdminChatInboxPage> {
     if (mounted) await _load(silent: true);
   }
 
+  Future<void> _editNickname(ChatConversationSummary conversation) async {
+    final value = await showCustomerNicknameDialog(
+      context,
+      customerName: conversation.customerName,
+      currentNickname: conversation.nickname,
+    );
+    if (value == null || !mounted) return;
+    try {
+      final updated = await _backend.updateNickname(
+        customerUid: conversation.customerUid,
+        nickname: value,
+      );
+      if (!mounted) return;
+      setState(() {
+        _conversations = [
+          for (final row in _conversations)
+            if (row.customerUid == updated.customerUid) updated else row,
+        ];
+      });
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(apiErrorMessage(error))),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final accent = surfaceAccent(context);
-    return Scaffold(body: _buildBody(context, accent));
+    final body = _buildBody(context, accent);
+    if (widget.embedded) return body;
+    return Scaffold(body: body);
   }
 
   Widget _buildBody(BuildContext context, Color accent) {
@@ -129,7 +195,7 @@ class _AdminChatInboxPageState extends State<AdminChatInboxPage> {
         onRefresh: () => _load(),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.fromLTRB(24, 24, 24, widget.embedded ? floatingNavClearance(context) : 24),
           children: [
             const SizedBox(height: 60),
             Center(
@@ -171,7 +237,7 @@ class _AdminChatInboxPageState extends State<AdminChatInboxPage> {
           constraints: const BoxConstraints(maxWidth: 760),
           child: ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+            padding: EdgeInsets.fromLTRB(16, 10, 16, widget.embedded ? floatingNavClearance(context) : 28),
             itemCount: _conversations.length + (_error != null ? 1 : 0),
             itemBuilder: (context, index) {
               if (index == 0 && _error != null) {
@@ -181,7 +247,11 @@ class _AdminChatInboxPageState extends State<AdminChatInboxPage> {
                 );
               }
               final conversation = _conversations[index - (_error != null ? 1 : 0)];
-              return _ConversationTile(conversation: conversation, onTap: () => _open(conversation));
+              return _ConversationTile(
+                conversation: conversation,
+                onTap: () => _open(conversation),
+                onEditNickname: () => _editNickname(conversation),
+              );
             },
           ),
         ),
@@ -191,10 +261,15 @@ class _AdminChatInboxPageState extends State<AdminChatInboxPage> {
 }
 
 class _ConversationTile extends StatelessWidget {
-  const _ConversationTile({required this.conversation, required this.onTap});
+  const _ConversationTile({
+    required this.conversation,
+    required this.onTap,
+    required this.onEditNickname,
+  });
 
   final ChatConversationSummary conversation;
   final VoidCallback onTap;
+  final VoidCallback onEditNickname;
 
   String _timeLabel() {
     final at = conversation.lastMessageAt;
@@ -207,7 +282,9 @@ class _ConversationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final name = conversation.customerName.trim().isEmpty ? "Unnamed customer" : conversation.customerName.trim();
+    final realName = conversation.customerName.trim().isEmpty ? "Unnamed customer" : conversation.customerName.trim();
+    final nickname = conversation.nickname.trim();
+    final name = nickname.isEmpty ? realName : nickname;
     final unread = conversation.unreadCount;
     final preview = conversation.lastMessage.trim().isEmpty ? "No messages yet" : conversation.lastMessage.trim();
     return Container(
@@ -246,11 +323,24 @@ class _ConversationTile extends StatelessWidget {
           title: Row(
             children: [
               Expanded(
-                child: Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w700),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: ink, fontSize: 14, fontWeight: FontWeight.w700),
+                    ),
+                    if (nickname.isNotEmpty)
+                      Text(
+                        realName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: muted, fontSize: 10.5, fontWeight: FontWeight.w500),
+                      ),
+                  ],
                 ),
               ),
               if (unread > 0)
@@ -292,7 +382,19 @@ class _ConversationTile extends StatelessWidget {
               ],
             ),
           ),
-          trailing: const Icon(Icons.chevron_right_rounded, color: muted),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                key: ValueKey("chat-inbox-nickname-${conversation.customerUid}"),
+                tooltip: nickname.isEmpty ? "Add customer nickname" : "Edit customer nickname",
+                onPressed: onEditNickname,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.edit_outlined, size: 19, color: muted),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: muted),
+            ],
+          ),
         ),
       ),
     );

@@ -29,17 +29,19 @@ class _AdminShellState extends State<AdminShell> {
   /// reload instead of showing pre-edit data.
   int _refreshToken = 0;
 
-  static const _labels = ["Dashboard", "Orders", "Catalogue", "More"];
+  static const _labels = ["Dashboard", "Orders", "Catalogue", "Chat", "More"];
   static const _icons = [
     Icons.space_dashboard_outlined,
     Icons.receipt_long_outlined,
     Icons.inventory_2_outlined,
+    Icons.forum_outlined,
     Icons.grid_view_rounded,
   ];
   static const _selectedIcons = [
     Icons.space_dashboard_rounded,
     Icons.receipt_long_rounded,
     Icons.inventory_2_rounded,
+    Icons.forum_rounded,
     Icons.grid_view_rounded,
   ];
 
@@ -90,6 +92,7 @@ class _AdminShellState extends State<AdminShell> {
       ),
       AdminOrdersPage(active: _index == 1, refreshToken: _refreshToken),
       AdminProductsPage(active: _index == 2, refreshToken: _refreshToken),
+      AdminChatInboxPage(active: _index == 3, embedded: true),
       _AdminMore(
         onCustomerView: widget.onCustomerView,
         onOpenTool: _openTool,
@@ -235,11 +238,6 @@ class _AdminMore extends StatelessWidget {
         const _Label("Shop tools"),
         _ToolTile(icon: Icons.local_offer_outlined, title: "Offers", subtitle: "What the shop is promoting", onTap: () => onOpenTool("Offers", const AdminOffersPage())),
         _ToolTile(icon: Icons.people_outline_rounded, title: "Customers", subtitle: "Manage customer accounts", onTap: () => onOpenTool("Customers", const AdminCustomersPage())),
-        _ToolTile(
-            icon: Icons.forum_outlined,
-            title: "Customer messages",
-            subtitle: "Private chats and unread replies",
-            onTap: () => onOpenTool("Customer messages", const AdminChatInboxPage())),
         _ToolTile(
             icon: Icons.notifications_active_outlined,
             title: "Notifications",

@@ -25,6 +25,7 @@ export interface ChatConversationView {
   customerPhone?: string;
   customerRole?: string;
   customerActive?: boolean;
+  nickname?: string;
   unreadCount: number;
   lastMessage: string;
   lastMessageAt: string | null;
@@ -45,6 +46,7 @@ type Row = Record<string, unknown>;
 /** Temporary relay retention after both devices acknowledged a message. */
 export const CHAT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 export const CHAT_MAX_BODY = 4000;
+export const CHAT_MAX_NICKNAME = 40;
 export const CHAT_PAGE_LIMIT = 50;
 
 function num(value: unknown): number | null {
@@ -126,6 +128,20 @@ export async function ensureConversation(db: D1Database, customerUid: string, at
     .run();
 }
 
+/** Admin-only nickname stored alongside the customer's conversation. */
+export async function setConversationNickname(
+  db: D1Database,
+  customerUid: string,
+  nickname: string,
+  at: number,
+): Promise<void> {
+  await ensureConversation(db, customerUid, at);
+  await db
+    .prepare("UPDATE chat_conversations SET admin_nickname = ? WHERE customer_uid = ?")
+    .bind(nickname, customerUid)
+    .run();
+}
+
 function conversationFromRow(row: Row, role: ChatRole): ChatConversationView {
   const lastMessageAt = num(row.last_message_at);
   const view: ChatConversationView = {
@@ -142,6 +158,7 @@ function conversationFromRow(row: Row, role: ChatRole): ChatConversationView {
     view.customerPhone = String(row.customer_phone ?? "");
     view.customerRole = String(row.customer_role ?? "regular");
     view.customerActive = Number(row.customer_active ?? 0) === 1;
+    view.nickname = String(row.admin_nickname ?? "").trim();
   }
   return view;
 }

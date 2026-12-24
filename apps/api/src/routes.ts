@@ -53,6 +53,7 @@ import { processChatPushOutbox } from "./chat_push";
 import {
   acknowledgeMessages,
   CHAT_MAX_BODY,
+  CHAT_MAX_NICKNAME,
   chatMessageJson,
   type ChatRole,
   ensureConversation,
@@ -63,6 +64,7 @@ import {
   pruneChatMessages,
   readThreadPage,
   requireChatCustomer,
+  setConversationNickname,
   type ThreadQuery,
 } from "./chat";
 import {
@@ -1303,6 +1305,12 @@ const chatAckSchema = z
   })
   .strict();
 
+const chatNicknameSchema = z
+  .object({
+    nickname: z.string().trim().max(CHAT_MAX_NICKNAME),
+  })
+  .strict();
+
 function chatViewerRole(session: { isAdmin: boolean }): ChatRole {
   return session.isAdmin ? "admin" : "customer";
 }
@@ -1422,6 +1430,26 @@ app.get("/api/v1/admin/chat/:uid", async (c) => {
       limit: c.req.query("limit"),
     }),
   );
+});
+
+app.patch("/api/v1/admin/chat/:uid/nickname", async (c) => {
+  const session = await requireAdmin(c.req.raw, c.env);
+  const body = await parseBody(c, chatNicknameSchema);
+  const db = c.env.DB;
+  const at = nowMs();
+  const customer = await requireChatCustomer(db, c.req.param("uid"));
+  const nickname = body.nickname.trim();
+  await setConversationNickname(db, customer.uid, nickname, at);
+  await auditStatement(db, {
+    actorUid: session.uid,
+    actorName: session.name,
+    action: "chat.nickname",
+    entity: "chat",
+    entityId: customer.uid,
+    summary: nickname.length === 0 ? "Cleared customer chat nickname" : "Set customer chat nickname",
+    device: session.device,
+  }).run();
+  return c.json({ conversation: await getConversationView(db, customer.uid, "admin") });
 });
 
 app.post("/api/v1/admin/chat/:uid/messages", async (c) => {

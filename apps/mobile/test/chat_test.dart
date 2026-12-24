@@ -114,6 +114,30 @@ class FakeChatBackend implements ChatBackend {
     if (fetchFail) throw Exception("offline");
     return List.of(inbox);
   }
+
+  @override
+  Future<ChatConversationSummary> updateNickname({
+    required String customerUid,
+    required String nickname,
+  }) async {
+    if (fetchFail) throw Exception("offline");
+    final index = inbox.indexWhere((row) => row.customerUid == customerUid);
+    if (index < 0) throw StateError("No conversation for $customerUid");
+    final old = inbox[index];
+    final updated = ChatConversationSummary(
+      customerUid: old.customerUid,
+      customerName: old.customerName,
+      customerPhone: old.customerPhone,
+      nickname: nickname.trim(),
+      unreadCount: old.unreadCount,
+      lastMessage: old.lastMessage,
+      lastMessageAt: old.lastMessageAt,
+      updatedAt: old.updatedAt,
+      customerActive: old.customerActive,
+    );
+    inbox[index] = updated;
+    return updated;
+  }
 }
 
 AuthUser _user() => const AuthUser(
@@ -388,5 +412,86 @@ void main() {
     expect(find.text("Customer messages"), findsOneWidget);
     expect(find.byKey(const ValueKey("chat-inbox-customer-a")), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets("Admin inbox lets an admin set and clear a customer nickname", (tester) async {
+    final store = ChatStore();
+    final backend = FakeChatBackend(store: store);
+    backend.inbox.add(
+      const ChatConversationSummary(
+        customerUid: "customer-a",
+        customerName: "Anand",
+        customerPhone: "",
+        unreadCount: 0,
+        lastMessage: "No messages yet",
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: campaignThemeFor(CampaignPalette.base),
+        home: AdminChatInboxPage(backend: backend, store: store),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text("Anand"), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey("chat-inbox-nickname-customer-a")));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey("chat-nickname-field")), "Anand Bakery");
+    await tester.tap(find.byKey(const ValueKey("chat-nickname-save")));
+    await tester.pumpAndSettle();
+    expect(backend.inbox.single.nickname, "Anand Bakery");
+    expect(find.text("Anand Bakery"), findsOneWidget);
+    expect(find.text("Anand"), findsOneWidget);
+    expect(find.byType(ChatPage), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey("chat-inbox-nickname-customer-a")));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey("chat-nickname-field")), "");
+    await tester.tap(find.byKey(const ValueKey("chat-nickname-save")));
+    await tester.pumpAndSettle();
+    expect(backend.inbox.single.nickname, "");
+    expect(find.text("Anand Bakery"), findsNothing);
+    expect(find.text("Anand"), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets("Admin chat thread shows the nickname and edits it", (tester) async {
+    final store = ChatStore();
+    final backend = FakeChatBackend(store: store);
+    backend.inbox.add(
+      const ChatConversationSummary(
+        customerUid: "customer-a",
+        customerName: "Anand",
+        customerPhone: "",
+        unreadCount: 0,
+        lastMessage: "",
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: campaignThemeFor(CampaignPalette.base),
+        home: ChatPage(
+          admin: true,
+          customerUid: "customer-a",
+          customerName: "Anand",
+          backend: backend,
+          store: store,
+          pollInterval: null,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey("chat-nickname-edit")), findsOneWidget);
+    expect(find.text("Anand"), findsWidgets);
+
+    await tester.tap(find.byKey(const ValueKey("chat-nickname-edit")));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey("chat-nickname-field")), "Anand Bakery");
+    await tester.tap(find.byKey(const ValueKey("chat-nickname-save")));
+    await tester.pumpAndSettle();
+    expect(backend.inbox.single.nickname, "Anand Bakery");
+    expect(find.text("Anand Bakery"), findsWidgets);
+    expect(find.byKey(const ValueKey("chat-nickname-edit")), findsOneWidget);
   });
 }
