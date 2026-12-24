@@ -6,8 +6,9 @@ import "app_update.dart";
 import "theme.dart";
 
 /// Startup prompt shown while the running app is older than the published
-/// release. It cannot be dismissed; it closes once the installed build is
-/// confirmed up to date (or the process restarts on the new build).
+/// release. Back and outside taps do not dismiss it; Later defers the update
+/// for the current launch, and it closes once the installed build is confirmed
+/// up to date (or the process restarts on the new build).
 class StartupUpdateDialog extends StatefulWidget {
   const StartupUpdateDialog({super.key, required this.controller});
 
@@ -180,9 +181,22 @@ class _StartupUpdateDialogState extends State<StartupUpdateDialog> {
             ),
           ),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
+        TextButton(
+          key: const Key("update-later"),
+          onPressed: updating ? null : () => Navigator.of(context).pop(true),
+          style: TextButton.styleFrom(
+            foregroundColor: brand,
+            disabledForegroundColor: brand.withValues(alpha: 0.45),
+            minimumSize: const Size.fromHeight(44),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+          ),
+          child: const Text("Later"),
+        ),
+        const SizedBox(height: 4),
         const Text(
-          "Please update to continue using the shop.",
+          "You can keep using this version and update another time.",
           textAlign: TextAlign.center,
           style: TextStyle(color: muted, fontSize: 12, height: 1.35),
         ),

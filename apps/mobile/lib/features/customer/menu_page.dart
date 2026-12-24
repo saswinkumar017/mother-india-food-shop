@@ -143,12 +143,17 @@ class _MenuPageState extends ConsumerState<MenuPage> {
       ),
       floatingActionButton: cartCount == 0
           ? null
-          : FloatingActionButton.extended(
-              onPressed: widget.onOpenBasket,
-              backgroundColor: surfaceAccent(context),
-              foregroundColor: readableTextOn(surfaceAccent(context)),
-              icon: const Icon(Icons.shopping_basket_rounded),
+          : Padding(
+              // The outer shell extends its body under the floating nav pill,
+              // so lift the basket button by the inset reserved for it.
+              padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+              child: FloatingActionButton.extended(
+                onPressed: widget.onOpenBasket,
+                backgroundColor: surfaceAccent(context),
+                foregroundColor: readableTextOn(surfaceAccent(context)),
+                icon: const Icon(Icons.shopping_basket_rounded),
               label: Text("$cartCount · Basket"),
+              ),
             ),
       body: _data == null
           ? const SizedBox.shrink()

@@ -4,6 +4,9 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 
 ## What's in this release
 
+- The update prompt now offers **Later** so updating is never forced: you can keep using the current version, while every fresh launch still shows the prompt after the splash. Accidental back or outside taps cannot dismiss it.
+- Admin order details now open WhatsApp to the **customer** rather than the shop, hidden when the customer's number is unavailable. Shop settings save reliably even while placeholder contact numbers remain—the preview still flags them and keeps customer Call and WhatsApp actions hidden.
+- The customer Menu basket button now floats clearly above the bottom navigation bar instead of hiding behind it.
 - The update prompt now waits until one second after the splash screen hands off to the shop, so it no longer interrupts the launch animation.
 - Admin **Orders** is now a full preorder queue: a summary of open orders and today's pickups, status filters with counts, search by customer, phone, order code or item, clearer order cards, and an order detail sheet with a progress timeline, itemised totals, kitchen note and a WhatsApp shortcut. Confirming, marking ready, completing and cancelling preorders keep the same flow.
 - Festival campaigns now open offline: cached campaign metadata no longer expires, and uploaded splash artwork is saved on the device so the festival entry screen renders on a cold launch without internet.

@@ -53,7 +53,8 @@ class _CampaignApp extends StatelessWidget {
 /// Every cold launch opens on the campaign entry splash. Signed-out visitors
 /// tap "Enter Shop" to reach sign-in. A restored session shows "Entering into
 /// shop..." and opens its role's shell (or account gate) automatically after a
-/// short beat. A pending update pauses the launch with a modal until installed.
+/// short beat. A pending update opens a modal after the splash; choosing Later
+/// defers it for the current launch, while every fresh launch asks again.
 /// Returning from the background does not replay the splash or update modal.
 class RootGate extends StatefulWidget {
   const RootGate({super.key, this.updateController});
@@ -76,6 +77,7 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
   late final AppUpdateController _updates;
   late final bool _ownsUpdates;
   bool _updateDialogOpen = false;
+  bool _updateDeferred = false;
   bool _updatesSettled = false;
   bool _campaignPopupHandled = false;
   bool _updateModalReady = false;
@@ -188,7 +190,7 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
 
   void _onUpdateChanged() {
     if (!mounted) return;
-    final settled = _updates.phase == AppUpdatePhase.upToDate || _updates.phase == AppUpdatePhase.error;
+    final settled = _updateDeferred || _updates.phase == AppUpdatePhase.upToDate || _updates.phase == AppUpdatePhase.error;
     if (settled != _updatesSettled) {
       setState(() => _updatesSettled = settled);
     }
@@ -196,11 +198,11 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
   }
 
   void _maybeShowUpdateDialog() {
-    if (!mounted || !_updateModalReady || _updateDialogOpen) return;
+    if (!mounted || !_updateModalReady || _updateDialogOpen || _updateDeferred) return;
     if (_updates.phase != AppUpdatePhase.updateAvailable) return;
     _updateDialogOpen = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _updates.phase != AppUpdatePhase.updateAvailable) {
+      if (!mounted || _updateDeferred || _updates.phase != AppUpdatePhase.updateAvailable) {
         _updateDialogOpen = false;
         return;
       }
@@ -212,7 +214,7 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
   }
 
   Future<void> _presentUpdateDialog() async {
-    await showDialog<void>(
+    final deferred = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       useSafeArea: true,
@@ -220,6 +222,15 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
     );
     _updateDialogOpen = false;
     if (!mounted) return;
+    if (deferred == true) {
+      // Later only defers for this launch. Nothing is persisted, so the next
+      // fresh launch prompts again.
+      setState(() {
+        _updateDeferred = true;
+        _updatesSettled = true;
+      });
+      return;
+    }
     // If the dialog was closed without an update (for example the activity was
     // recreated), keep the pending prompt in front of the user.
     if (_updates.phase == AppUpdatePhase.updateAvailable) {

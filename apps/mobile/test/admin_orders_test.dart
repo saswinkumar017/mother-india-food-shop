@@ -84,9 +84,6 @@ void _installStub(List<Map<String, dynamic>> orders, List<RequestOptions> reques
     if (options.method == "GET" && options.path == "/admin/orders") {
       return _json({"orders": orders});
     }
-    if (options.method == "GET" && options.path == "/admin/settings") {
-      return _json({"whatsappNumber": "+918667834495"});
-    }
     if (options.method == "POST" && options.path.startsWith("/orders/") && options.path.endsWith("/status")) {
       final id = options.path.split("/")[2];
       final body = Map<String, dynamic>.from(options.data as Map);
@@ -255,7 +252,8 @@ void main() {
     expect(find.descendant(of: sheet, matching: find.text("Confirmed")), findsWidgets);
     expect(find.descendant(of: sheet, matching: find.text("Ready")), findsOneWidget);
     expect(find.descendant(of: sheet, matching: find.text("Completed")), findsOneWidget);
-    expect(find.descendant(of: sheet, matching: find.text("WhatsApp the shop")), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text("WhatsApp customer")), findsOneWidget);
+    expect(requests.where((request) => request.path == "/admin/settings"), isEmpty);
     expect(find.byKey(const ValueKey("admin-order-detail-action")), findsOneWidget);
     expect(find.byKey(const ValueKey("admin-order-detail-cancel")), findsOneWidget);
 
@@ -280,5 +278,28 @@ void main() {
     expect(find.text("Order cancelled."), findsOneWidget);
     expect(find.byKey(const ValueKey("admin-order-ord-1-7f3a2")), findsNothing);
     expect(find.text("No open orders"), findsOneWidget);
+  });
+
+  testWidgets("order detail hides WhatsApp when the customer phone is a placeholder", (tester) async {
+    _usePhoneSize(tester);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day, 23, 30);
+    final order = _order(
+      id: "ord-1-abc12",
+      name: "Anand Kumar",
+      status: "placed",
+      pickupAt: today,
+      phone: "+91 431 000 0000",
+    );
+    final requests = <RequestOptions>[];
+    _installStub([order], requests);
+
+    await _pumpOrders(tester);
+    await tester.tap(find.byKey(const ValueKey("admin-order-ord-1-abc12")));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text("WhatsApp customer"), findsNothing);
+    expect(find.text("WhatsApp the shop"), findsNothing);
+    expect(requests.where((request) => request.path == "/admin/settings"), isEmpty);
   });
 }

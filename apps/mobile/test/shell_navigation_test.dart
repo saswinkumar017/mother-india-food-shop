@@ -7,6 +7,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:mother_india_mobile/core/api_client.dart";
 import "package:mother_india_mobile/core/auth_service.dart";
+import "package:mother_india_mobile/core/cart.dart";
 import "package:mother_india_mobile/core/content_repository.dart";
 import "package:mother_india_mobile/core/floating_nav_bar.dart";
 import "package:mother_india_mobile/core/local_cache.dart";
@@ -174,6 +175,38 @@ void main() {
     expect(find.text("YOUR ACCOUNT"), findsOneWidget);
     expect(find.text("Chat with the shop"), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("customer Menu basket button clears the floating navigation bar", (tester) async {
+    _usePhoneSize(tester);
+    authService.current.value = _customer;
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.read(cartProvider.notifier).state = const [
+      CartLine(productId: "p-1", name: "Gulab Jamun", pricePaise: 12000, qty: 2),
+    ];
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: appTheme,
+          home: const CustomerShell(),
+        ),
+      ),
+    );
+    await _pumpFrames(tester);
+    await tester.tap(_navItem("Menu"));
+    await _pumpFrames(tester);
+    expect(tester.takeException(), isNull);
+
+    final fabFinder = find.byType(FloatingActionButton);
+    expect(fabFinder, findsOneWidget);
+    expect(find.descendant(of: fabFinder, matching: find.textContaining("Basket")), findsOneWidget);
+    final fabRect = tester.getRect(fabFinder);
+    final navRect = tester.getRect(find.byType(FloatingNavBar));
+    expect(fabRect.bottom, lessThanOrEqualTo(navRect.top));
+    expect(fabFinder.hitTestable(), findsOneWidget);
   });
 
   testWidgets("admin shell uses the campaign-painted floating pill and switches every tab", (tester) async {

@@ -561,7 +561,7 @@ void main() {
       expect(find.text("Settings saved."), findsOneWidget);
     });
 
-    testWidgets("admin Shop settings previews customer-facing details and flags placeholders", (tester) async {
+    testWidgets("admin Shop settings saves placeholder contacts while flagging them in the preview", (tester) async {
       final placeholderSettings = <String, dynamic>{
         ..._shopSettings,
         "phone": "+91 431 000 0000",
@@ -572,6 +572,9 @@ void main() {
         requests.add(options);
         if (options.path == "/admin/settings" && options.method == "GET") {
           return _json(placeholderSettings);
+        }
+        if (options.path == "/admin/settings/shop" && options.method == "PATCH") {
+          return _json({"settings": Map<String, dynamic>.from(options.data as Map)});
         }
         return _json({});
       });
@@ -601,13 +604,60 @@ void main() {
       expect(find.textContaining("The WhatsApp button is hidden on Visit"), findsOneWidget);
       expect(find.text("UPI payment is offered on preorders."), findsOneWidget);
 
-      // Saving the placeholder number is blocked with a clear message.
+      // Other shop fields must still save even before real contact numbers exist.
       await tester.ensureVisible(find.byKey(const ValueKey("save-settings")));
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey("save-settings")));
       await tester.pump();
-      expect(find.text("Replace the placeholder with the real shop phone number."), findsOneWidget);
-      expect(find.text("Replace the placeholder with the real WhatsApp number."), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final patch = requests.where((request) => request.path == "/admin/settings/shop" && request.method == "PATCH").toList();
+      expect(patch, hasLength(1));
+      final body = Map<String, dynamic>.from(patch.single.data as Map);
+      expect(body["phone"], "+91 431 000 0000");
+      expect(body["whatsappNumber"], "914310000000");
+      expect(body["address"], _shopSettings["address"]);
+      expect(body["hours"], _shopSettings["hours"]);
+      expect(find.text("Settings saved."), findsOneWidget);
+      expect(find.text("Replace the placeholder with the real shop phone number."), findsNothing);
+      expect(find.text("Replace the placeholder with the real WhatsApp number."), findsNothing);
+    });
+
+    testWidgets("admin Shop settings rejects malformed phone and WhatsApp numbers before saving", (tester) async {
+      final requests = <RequestOptions>[];
+      apiClient.dio.httpClientAdapter = _StubAdapter((options) async {
+        requests.add(options);
+        if (options.path == "/admin/settings" && options.method == "GET") {
+          return _json(_shopSettings);
+        }
+        return _json({});
+      });
+      final controller = AppUpdateController(
+        installer: _FakeInstaller(installed: const AppVersionInfo(versionName: "0.2.0", versionCode: 2)),
+        fetchLatest: () async => _latest,
+      );
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(MaterialApp(
+        theme: appTheme,
+        home: Scaffold(body: AdminSettingsPage(updateController: controller)),
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      await tester.enterText(find.byKey(const ValueKey("settings-phone")), "12345");
+      await tester.ensureVisible(find.byKey(const ValueKey("settings-whatsapp")));
+      await tester.pump();
+      await tester.enterText(find.byKey(const ValueKey("settings-whatsapp")), "12ab");
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.ensureVisible(find.byKey(const ValueKey("save-settings")));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey("save-settings")));
+      await tester.pump();
+
+      expect(find.text("Enter a 10-digit number, like +91 98765 43210."), findsNWidgets(2));
       expect(requests.where((request) => request.method == "PATCH"), isEmpty);
     });
 

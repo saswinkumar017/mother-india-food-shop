@@ -158,6 +158,9 @@ void main() {
     expect(find.text("Update available"), findsOneWidget);
     expect(find.textContaining("0.3.9"), findsWidgets);
     expect(find.byKey(const Key("update-now")), findsOneWidget);
+    expect(find.byKey(const Key("update-later")), findsOneWidget);
+    expect(find.text("Later"), findsOneWidget);
+    expect(find.text("Please update to continue using the shop."), findsNothing);
 
     await tester.binding.handlePopRoute();
     await tester.pump(const Duration(milliseconds: 300));
@@ -166,6 +169,37 @@ void main() {
     await tester.tapAt(const Offset(4, 4));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const Key("startup-update-dialog")), findsOneWidget);
+  });
+
+  testWidgets("Later closes the update modal for this launch without forcing an update", (tester) async {
+    final installer = _FakeInstaller(installed: _oldInstalled);
+    final updates = AppUpdateController(
+      fetchLatest: () async => _latest(),
+      installer: installer,
+      openExternal: (_) async => true,
+    );
+    addTearDown(updates.dispose);
+
+    await pumpStartupApp(tester, updates);
+    expect(find.byKey(const Key("startup-update-dialog")), findsOneWidget);
+    expect(find.byKey(const Key("update-later")), findsOneWidget);
+    expect(find.text("You can keep using this version and update another time."), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key("update-later")));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key("startup-update-dialog")), findsNothing);
+    expect(updates.updateAvailable, isTrue);
+    expect(installer.downloadCalls, 0);
+    expect(find.byKey(const ValueKey("auth")), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key("startup-update-dialog")), findsNothing);
+
+    await resumeApp(tester);
+    expect(updates.updateAvailable, isTrue);
+    expect(installer.downloadCalls, 0);
+    expect(find.byKey(const Key("startup-update-dialog")), findsNothing);
   });
 
   testWidgets("an up-to-date check shows no modal and resuming from recents does not check again", (tester) async {
@@ -281,7 +315,7 @@ void main() {
     expect(find.textContaining("Android blocked the update"), findsOneWidget);
   });
 
-  testWidgets("a pending update modal appears again on the next fresh launch", (tester) async {
+  testWidgets("a deferred update modal appears again on the next fresh launch", (tester) async {
     final firstInstaller = _FakeInstaller(installed: _oldInstalled);
     final first = AppUpdateController(
       fetchLatest: () async => _latest(),
@@ -292,6 +326,11 @@ void main() {
 
     await pumpStartupApp(tester, first);
     expect(find.byKey(const Key("startup-update-dialog")), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key("update-later")));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key("startup-update-dialog")), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump();

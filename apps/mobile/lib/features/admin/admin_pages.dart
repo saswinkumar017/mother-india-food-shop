@@ -344,7 +344,6 @@ class AdminOrdersPage extends StatefulWidget {
 
 class _AdminOrdersPageState extends State<AdminOrdersPage> {
   late Future<Map<String, dynamic>> _data = apiClient.get("/admin/orders");
-  late final Future<Map<String, dynamic>> _settings = apiClient.get("/admin/settings");
   final Set<String> _moving = {};
   final TextEditingController _search = TextEditingController();
   String _query = "";
@@ -456,7 +455,6 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
       showDragHandle: true,
       builder: (sheetContext) => _OrderDetailSheet(
         order: order,
-        settings: _settings,
         busy: busy,
         nextStatus: next,
         onAdvance: next.isEmpty
@@ -1171,7 +1169,6 @@ class _OrderCard extends StatelessWidget {
 class _OrderDetailSheet extends StatelessWidget {
   const _OrderDetailSheet({
     required this.order,
-    required this.settings,
     required this.busy,
     required this.nextStatus,
     required this.onAdvance,
@@ -1179,7 +1176,6 @@ class _OrderDetailSheet extends StatelessWidget {
   });
 
   final Map<String, dynamic> order;
-  final Future<Map<String, dynamic>> settings;
   final bool busy;
   final String nextStatus;
   final VoidCallback? onAdvance;
@@ -1454,29 +1450,23 @@ class _OrderDetailSheet extends StatelessWidget {
                         ],
                       ),
                     ),
-                    FutureBuilder<Map<String, dynamic>>(
-                      future: settings,
-                      builder: (context, snapshot) {
-                        final number = snapshot.data?["whatsappNumber"] as String? ?? "";
-                        if (number.trim().isEmpty) return const SizedBox.shrink();
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 14),
-                          child: WhatsAppAction(
-                            number: number,
-                            message: "Hi, I need help with order $id",
-                            label: "WhatsApp the shop",
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(0, 44),
-                              padding: const EdgeInsets.symmetric(horizontal: 14),
-                              foregroundColor: brand,
-                              side: const BorderSide(color: line),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                            ),
+                    if (whatsappTargetDigits(phone) != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: WhatsAppAction(
+                          number: phone,
+                          message: "Hi, this is Mother India Food Shop about your preorder.",
+                          label: "WhatsApp customer",
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            foregroundColor: brand,
+                            side: const BorderSide(color: line),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                           ),
-                        );
-                      },
-                    ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -3983,20 +3973,27 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
 
   String? _required(String? value, String message) => (value ?? "").trim().isEmpty ? message : null;
 
+  // Seeded shop numbers are placeholders until the owner fills in real ones.
+  // Keep them saveable so unrelated settings (hours, address, UPI) are never
+  // blocked; the preview still flags them and customer actions stay hidden.
+  bool _canKeepPlaceholder(String value) {
+    if (!isPlaceholderPhone(value)) return false;
+    final digits = value.replaceAll(RegExp(r"[^\d]"), "");
+    return digits.length >= 10 && digits.length <= 12;
+  }
+
   String? _validatePhone(String? value) {
     final phone = (value ?? "").trim();
     if (phone.isEmpty) return "Enter the phone number.";
-    if (isPlaceholderPhone(phone)) return "Replace the placeholder with the real shop phone number.";
-    if (!isValidShopPhone(phone)) return "Enter a 10-digit number, like +91 98765 43210.";
-    return null;
+    if (_canKeepPlaceholder(phone) || isValidShopPhone(phone)) return null;
+    return "Enter a 10-digit number, like +91 98765 43210.";
   }
 
   String? _validateWhatsapp(String? value) {
     final number = (value ?? "").trim();
     if (number.isEmpty) return "Enter the WhatsApp number.";
-    if (isPlaceholderPhone(number)) return "Replace the placeholder with the real WhatsApp number.";
-    if (!isValidShopWhatsapp(number)) return "Enter a 10-digit number, like +91 98765 43210.";
-    return null;
+    if (_canKeepPlaceholder(number) || isValidShopWhatsapp(number)) return null;
+    return "Enter a 10-digit number, like +91 98765 43210.";
   }
 
   /// Live preview of the customer-facing details edited above, including the
