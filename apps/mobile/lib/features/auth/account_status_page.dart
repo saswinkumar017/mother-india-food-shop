@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 
 import "../../core/auth_service.dart";
+import "../../core/shop_chrome.dart";
 import "../../core/theme.dart";
 
 /// Shown when a Firebase identity is signed in but the shop has no active
@@ -56,12 +57,11 @@ class _AccountStatusPageState extends State<AccountStatusPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 84,
-                  height: 84,
-                  padding: const EdgeInsets.all(9),
-                  decoration: const BoxDecoration(color: paper, shape: BoxShape.circle),
-                  child: Image.asset("assets/logo.png", fit: BoxFit.contain),
+                BrandMark(
+                  size: 84,
+                  backgroundColor: paper,
+                  ringColor: scheme.primary.withValues(alpha: 0.25),
+                  ringWidth: 1.5,
                 ),
                 const SizedBox(height: 22),
                 Text(

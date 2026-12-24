@@ -5,6 +5,7 @@ import "core/auth_service.dart";
 import "core/campaign_scope.dart";
 import "core/notification_navigation.dart";
 import "core/notifications.dart";
+import "core/shop_chrome.dart";
 import "core/theme.dart";
 import "features/admin/admin_shell.dart";
 import "features/auth/account_status_page.dart";
@@ -189,12 +190,18 @@ class _StartupScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 92,
-                height: 92,
-                padding: const EdgeInsets.all(10),
-                decoration: const BoxDecoration(color: paper, shape: BoxShape.circle),
-                child: Image.asset("assets/logo.png", fit: BoxFit.contain),
+              BrandMark(
+                size: 92,
+                backgroundColor: paper,
+                ringColor: foreground.withValues(alpha: 0.32),
+                ringWidth: 1.5,
+                shadows: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.18),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               const SizedBox(height: 18),
               Text(

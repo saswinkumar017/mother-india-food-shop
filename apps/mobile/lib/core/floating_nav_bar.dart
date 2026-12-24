@@ -68,53 +68,76 @@ class FloatingNavBar extends StatelessWidget {
     final shadow = darkBar ? Colors.black : maroon;
     final iconSize = selectedIcon.size ?? 24;
 
+    final surfaceTop = Color.alphaBlend(
+      Colors.white.withValues(alpha: darkBar ? 0.06 : 0.24),
+      background,
+    ).withValues(alpha: 0.92);
+    final surfaceBottom = background.withValues(alpha: 0.84);
+
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(_radius),
-            boxShadow: [
-              BoxShadow(
-                color: shadow.withValues(alpha: darkBar ? 0.34 : 0.14),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
+        child: Align(
+          alignment: Alignment.center,
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(_radius),
+                boxShadow: [
+                  BoxShadow(
+                    color: shadow.withValues(alpha: darkBar ? 0.42 : 0.16),
+                    blurRadius: 28,
+                    spreadRadius: -2,
+                    offset: const Offset(0, 12),
+                  ),
+                  BoxShadow(
+                    color: shadow.withValues(alpha: darkBar ? 0.18 : 0.08),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(_radius),
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: background.withValues(alpha: 0.86),
-                  borderRadius: BorderRadius.circular(_radius),
-                  border: Border.all(color: border),
-                ),
-                child: SizedBox(
-                  height: barHeight,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < destinations.length; i++)
-                            Expanded(
-                              child: _FloatingNavItem(
-                                destination: destinations[i],
-                                selected: i == selectedIndex,
-                                indicator: indicator,
-                                icon: i == selectedIndex ? destinations[i].selectedIcon : destinations[i].icon,
-                                iconSize: iconSize,
-                                iconColor: (i == selectedIndex ? selectedIcon : unselectedIcon).color ?? (i == selectedIndex ? maroon : muted),
-                                labelStyle: i == selectedIndex ? selectedLabel : unselectedLabel,
-                                onTap: () => onDestinationSelected(i),
-                              ),
-                            ),
-                        ],
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(_radius),
+                child: BackdropFilter(
+                  filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [surfaceTop, surfaceBottom],
+                      ),
+                      borderRadius: BorderRadius.circular(_radius),
+                      border: Border.all(color: border),
+                    ),
+                    child: SizedBox(
+                      height: barHeight,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: Row(
+                            children: [
+                              for (var i = 0; i < destinations.length; i++)
+                                Expanded(
+                                  child: _FloatingNavItem(
+                                    destination: destinations[i],
+                                    selected: i == selectedIndex,
+                                    indicator: indicator,
+                                    icon: i == selectedIndex ? destinations[i].selectedIcon : destinations[i].icon,
+                                    iconSize: iconSize,
+                                    iconColor: (i == selectedIndex ? selectedIcon : unselectedIcon).color ?? (i == selectedIndex ? maroon : muted),
+                                    labelStyle: i == selectedIndex ? selectedLabel : unselectedLabel,
+                                    onTap: () => onDestinationSelected(i),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -161,30 +184,52 @@ class _FloatingNavItem extends StatelessWidget {
         key: ValueKey("floating-nav-${destination.label}"),
         onTap: onTap,
         customBorder: const StadiumBorder(),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          decoration: BoxDecoration(
-            color: selected ? indicator : Colors.transparent,
-            borderRadius: BorderRadius.circular(28),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          alignment: Alignment.center,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: iconSize, color: iconColor),
-                const SizedBox(height: 1),
-                Text(
+        splashColor: iconColor.withValues(alpha: 0.08),
+        highlightColor: Colors.transparent,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                width: 44,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: selected ? indicator : Colors.transparent,
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(
+                    color: selected ? iconColor.withValues(alpha: 0.10) : Colors.transparent,
+                  ),
+                  boxShadow: selected
+                      ? [
+                          BoxShadow(
+                            color: indicator.withValues(alpha: 0.38),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ]
+                      : const [],
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, size: iconSize, color: iconColor),
+              ),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
                   destination.label,
                   maxLines: 1,
                   softWrap: false,
-                  style: labelStyle.copyWith(height: 1.1),
+                  style: labelStyle.copyWith(
+                    height: 1.1,
+                    letterSpacing: selected ? 0.1 : 0.2,
+                  ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

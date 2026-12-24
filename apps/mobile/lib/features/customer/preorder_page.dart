@@ -11,6 +11,7 @@ import "../../core/contact_actions.dart";
 import "../../core/content_repository.dart";
 import "../../core/images.dart";
 import "../../core/models.dart";
+import "../../core/shop_chrome.dart";
 import "../../core/theme.dart";
 import "pickup_slots.dart";
 
@@ -289,7 +290,7 @@ class _PreorderPageState extends ConsumerState<PreorderPage> with WidgetsBinding
     if (_placed != null) return _Placed(order: _placed!, pickup: _pickup);
     if (lines.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: const Text("Your basket")),
+        appBar: const ShopTopBar(title: "Your basket", subtitle: "MOTHER INDIA"),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(30),
@@ -330,8 +331,9 @@ class _PreorderPageState extends ConsumerState<PreorderPage> with WidgetsBinding
     );
     final count = lines.fold<int>(0, (sum, line) => sum + line.qty);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Your basket"),
+      appBar: ShopTopBar(
+        title: "Your basket",
+        subtitle: "MOTHER INDIA",
         actions: [
           IconButton(
             key: const Key("refresh-basket-availability"),
@@ -340,7 +342,7 @@ class _PreorderPageState extends ConsumerState<PreorderPage> with WidgetsBinding
             icon: const Icon(Icons.refresh_rounded),
           ),
           Padding(
-            padding: const EdgeInsets.only(right: 16),
+            padding: const EdgeInsets.only(right: 12),
             child: Center(
               child: Text("$count ${count == 1 ? "item" : "items"}", style: TextStyle(color: surfaceMuted(context), fontSize: 12.5)),
             ),

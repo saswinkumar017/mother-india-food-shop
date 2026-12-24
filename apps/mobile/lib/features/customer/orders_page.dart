@@ -4,7 +4,9 @@ import "package:intl/intl.dart";
 import "../../core/auth_service.dart";
 import "../../core/contact_actions.dart";
 import "../../core/content_repository.dart";
+import "../../core/floating_nav_bar.dart";
 import "../../core/models.dart";
+import "../../core/shop_chrome.dart";
 import "../../core/theme.dart";
 
 final _savedAtFormat = DateFormat("dd MMM · hh:mm a");
@@ -61,8 +63,9 @@ class _OrdersPageState extends State<OrdersPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("My orders"),
+      appBar: ShopTopBar(
+        title: "My orders",
+        subtitle: "MOTHER INDIA",
         actions: [
           IconButton(
             tooltip: "Refresh",
@@ -135,7 +138,7 @@ class _OrdersPageState extends State<OrdersPage> {
                   )
                 : ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                    padding: EdgeInsets.fromLTRB(20, 8, 20, floatingNavClearance(context)),
                     itemCount: orders.length + 1,
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (context, index) => index == 0

@@ -8,6 +8,7 @@ import "../../core/api_client.dart";
 import "../../core/content_repository.dart";
 import "../../core/images.dart";
 import "../../core/models.dart";
+import "../../core/shop_chrome.dart";
 import "../../core/theme.dart";
 import "../landing/entry_screen.dart";
 import "admin_helpers.dart";
@@ -2050,7 +2051,11 @@ class _CampaignSectionEditorPageState extends State<CampaignSectionEditorPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Edit ${campaignSectionLabel(widget.type).toLowerCase()}")),
+      appBar: ShopTopBar(
+        title: "Edit ${campaignSectionLabel(widget.type).toLowerCase()}",
+        subtitle: "ADMIN CONSOLE",
+        accentSubtitle: true,
+      ),
       body: SafeArea(
         child: Theme(
           data: _editorTheme(context),

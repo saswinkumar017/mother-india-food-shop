@@ -44,6 +44,8 @@ final appTheme = ThemeData(
     surfaceTintColor: Colors.transparent,
     foregroundColor: ink,
     elevation: 0,
+    toolbarHeight: 64,
+    actionsPadding: const EdgeInsets.only(right: 8),
     centerTitle: false,
     // Light app bars with dark icons: paint the bar with the page colour and
     // turn off Android's contrast scrim, which otherwise dims cream to grey.

@@ -5,7 +5,9 @@ import "package:flutter/material.dart";
 import "../../core/app_update.dart";
 import "../../core/app_update_card.dart";
 import "../../core/auth_service.dart";
+import "../../core/floating_nav_bar.dart";
 import "../../core/preferences.dart";
+import "../../core/shop_chrome.dart";
 import "../../core/theme.dart";
 
 class ProfilePage extends StatefulWidget {
@@ -76,10 +78,10 @@ class _ProfilePageState extends State<ProfilePage> {
           builder: (context, _) {
             final installed = _update.installed;
             return Scaffold(
-              appBar: AppBar(title: const Text("Profile")),
+              appBar: const ShopTopBar(title: "Profile", subtitle: "MOTHER INDIA"),
               body: ListView(
                 // Keep the sign-out action clear of the bottom navigation bar.
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
+                padding: EdgeInsets.fromLTRB(20, 4, 20, floatingNavClearance(context)),
                 children: [
                   Row(
                     children: [
@@ -200,7 +202,10 @@ class _ProfilePageState extends State<ProfilePage> {
       applicationVersion: _update.installed?.versionName ?? "—",
       applicationIcon: Padding(
         padding: const EdgeInsets.all(8),
-        child: Image.asset("assets/logo.png", width: 52, height: 52),
+        child: BrandMark(
+          size: 52,
+          ringColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
+        ),
       ),
       children: const [
         Text(

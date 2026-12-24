@@ -5,6 +5,7 @@ import "package:flutter/services.dart";
 
 import "../../core/auth_service.dart";
 import "../../core/campaign_scope.dart";
+import "../../core/shop_chrome.dart";
 import "../../core/theme.dart";
 
 enum _AuthBusy { submit, google, reset }
@@ -502,23 +503,18 @@ class _AuthHero extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Container(
-                        width: 54,
-                        height: 54,
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: cream,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: heroAccent.withValues(alpha: 0.9), width: 1.5),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.2),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Image.asset("assets/logo.png", fit: BoxFit.contain),
+                      BrandMark(
+                        size: 54,
+                        backgroundColor: cream,
+                        ringColor: heroAccent.withValues(alpha: 0.9),
+                        ringWidth: 1.5,
+                        shadows: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.2),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
                       const SizedBox(width: 12),
                       Expanded(

@@ -5,6 +5,7 @@ import "package:flutter/material.dart";
 import "../../core/campaign_scope.dart";
 import "../../core/content_repository.dart";
 import "../../core/models.dart";
+import "../../core/shop_chrome.dart";
 import "../../core/theme.dart";
 import "campaign_view.dart";
 import "menu_page.dart";
@@ -133,7 +134,7 @@ class _CampaignPageState extends State<CampaignPage> {
     final campaign = scope?.campaign;
     final palette = scope?.palette ?? CampaignPalette.base;
     return Scaffold(
-      appBar: AppBar(title: const Text("Campaign")),
+      appBar: const ShopTopBar(title: "Campaign", subtitle: "MOTHER INDIA"),
       body: campaign == null
           ? (_refreshingCampaign || scope == null || !scope.ready
               ? Center(child: CircularProgressIndicator(color: surfaceAccent(context)))

@@ -7,9 +7,11 @@ import "../../core/cart.dart";
 import "../../core/contact.dart";
 import "../../core/contact_actions.dart";
 import "../../core/content_repository.dart";
+import "../../core/floating_nav_bar.dart";
 import "../../core/images.dart";
 import "../../core/models.dart";
 import "../../core/preferences.dart";
+import "../../core/shop_chrome.dart";
 import "../../core/theme.dart";
 
 class MenuPage extends ConsumerStatefulWidget {
@@ -122,8 +124,9 @@ class _MenuPageState extends ConsumerState<MenuPage> {
   Widget build(BuildContext context) {
     final cartCount = ref.watch(cartProvider).fold<int>(0, (sum, line) => sum + line.qty);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("The counter"),
+      appBar: ShopTopBar(
+        title: "The counter",
+        subtitle: "MOTHER INDIA",
         actions: [
           IconButton(
             onPressed: widget.onOpenBasket,
@@ -136,7 +139,6 @@ class _MenuPageState extends ConsumerState<MenuPage> {
               child: const Icon(Icons.shopping_basket_outlined),
             ),
           ),
-          const SizedBox(width: 4),
         ],
       ),
       floatingActionButton: cartCount == 0
@@ -248,7 +250,7 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                   )
                 else
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
+                    padding: EdgeInsets.fromLTRB(20, 8, 20, floatingNavClearance(context)),
                     sliver: SliverGrid(
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,

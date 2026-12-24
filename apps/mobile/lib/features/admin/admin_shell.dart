@@ -4,6 +4,7 @@ import "../../core/app_update.dart";
 import "../../core/auth_service.dart";
 import "../../core/campaign_scope.dart";
 import "../../core/floating_nav_bar.dart";
+import "../../core/shop_chrome.dart";
 import "../../core/theme.dart";
 import "../chat/admin_chat_inbox_page.dart";
 import "admin_notifications_page.dart";
@@ -78,6 +79,7 @@ class _AdminShellState extends State<AdminShell> {
     final palette = CampaignScope.maybeOf(context)?.palette ?? CampaignPalette.base;
     final chrome = adminChromeThemeFor(palette);
     final chromeText = chrome.appBarTheme.foregroundColor ?? paper;
+    final ownerInk = readableTextOn(palette.primary, preferred: palette.accent);
     final pages = [
       AdminDashboardPage(
         onOpenOrders: () => setState(() => _index = 1),
@@ -106,45 +108,31 @@ class _AdminShellState extends State<AdminShell> {
         },
         child: Scaffold(
           extendBody: true,
-          appBar: AppBar(
-            titleSpacing: 16,
-            title: Row(
-              children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  padding: const EdgeInsets.all(3),
-                  decoration: const BoxDecoration(color: cream, shape: BoxShape.circle),
-                  child: Image.asset("assets/logo.png", fit: BoxFit.contain),
-                ),
-                const SizedBox(width: 10),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(_labels[_index], style: TextStyle(fontSize: 18, color: chromeText)),
-                    Text(
-                      "ADMIN CONSOLE",
-                      style: TextStyle(fontSize: 8.5, color: palette.accent, fontWeight: FontWeight.w700, letterSpacing: 2),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+          appBar: ShopTopBar(
+            title: _labels[_index],
+            subtitle: "ADMIN CONSOLE",
+            accentSubtitle: true,
             actions: [
               if (user != null)
                 Padding(
                   padding: const EdgeInsets.only(right: 4),
                   child: Center(
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: palette.accent.withValues(alpha: 0.18),
+                        color: ownerInk.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: palette.accent.withValues(alpha: 0.35)),
+                        border: Border.all(color: ownerInk.withValues(alpha: 0.38)),
                       ),
                       child: Text(
                         "OWNER",
-                        style: TextStyle(color: palette.accent, fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+                        style: TextStyle(
+                          color: ownerInk,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.1,
+                          height: 1.2,
+                        ),
                       ),
                     ),
                   ),
@@ -154,7 +142,6 @@ class _AdminShellState extends State<AdminShell> {
                 onPressed: _signOut,
                 icon: Icon(Icons.logout_rounded, color: chromeText),
               ),
-              const SizedBox(width: 4),
             ],
           ),
           body: IndexedStack(index: _index, children: pages),
@@ -185,7 +172,7 @@ class _ToolScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: ShopTopBar(title: title, subtitle: "ADMIN CONSOLE", accentSubtitle: true),
       body: child,
     );
   }

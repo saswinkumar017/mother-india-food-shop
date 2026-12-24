@@ -4,6 +4,7 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 
 ## What's in this release
 
+- A refreshed floating bottom tab bar with a compact selected-tab highlight, a softer glass surface, centered layout on wider screens, and consistent bottom clearance on the menu, orders and profile pages so content no longer slips beneath the bar.
 - Shop settings now validates phone and WhatsApp formats, flags placeholder
   numbers that would hide customer actions, and shows a live "What customers
   see" preview of the Visit page and preorder payment details.

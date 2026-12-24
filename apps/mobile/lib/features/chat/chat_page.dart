@@ -6,6 +6,7 @@ import "package:intl/intl.dart";
 import "../../core/auth_service.dart";
 import "../../core/campaign_scope.dart";
 import "../../core/chat.dart";
+import "../../core/shop_chrome.dart";
 import "../../core/theme.dart";
 
 /// One private thread between a customer and the shop. Both sides open the
@@ -176,24 +177,15 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     final title = widget.admin ? (widget.customerName.trim().isEmpty ? "Customer chat" : widget.customerName.trim()) : "Chat with the shop";
     final subtitle = widget.admin ? "Private customer conversation" : "Private · Mother India Food Shop";
     final scheme = Theme.of(context).colorScheme;
-    final canPop = Navigator.of(context).canPop();
+    final barInk = Theme.of(context).appBarTheme.foregroundColor;
 
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: canPop ? 0 : null,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-            Text(
-              controller != null && controller.offline ? "Offline · saved on this phone" : subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 10.5, color: Theme.of(context).appBarTheme.foregroundColor?.withValues(alpha: 0.75)),
-            ),
-          ],
-        ),
+      appBar: ShopTopBar(
+        title: title,
+        subtitle: controller != null && controller.offline ? "Offline · saved on this phone" : subtitle,
+        uppercaseSubtitle: false,
+        subtitleColor: barInk?.withValues(alpha: 0.78),
+        accentSubtitle: widget.admin,
         actions: [
           if (controller != null && controller.unreadCount > 0)
             Center(
@@ -224,7 +216,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                     height: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Theme.of(context).appBarTheme.foregroundColor,
+                      color: barInk,
                     ),
                   )
                 : const Icon(Icons.refresh_rounded),

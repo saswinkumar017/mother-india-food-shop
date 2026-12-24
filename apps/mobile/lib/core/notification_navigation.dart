@@ -12,6 +12,7 @@ import "auth_service.dart";
 import "campaign_scope.dart";
 import "content_repository.dart";
 import "notifications.dart";
+import "shop_chrome.dart";
 import "theme.dart";
 
 /// Root navigator of the app, also used when a push notification opens a
@@ -114,7 +115,7 @@ class _AdminChatInboxRoute extends StatelessWidget {
     return Theme(
       data: adminChromeThemeFor(palette),
       child: Scaffold(
-        appBar: AppBar(title: const Text("Customer messages")),
+        appBar: const ShopTopBar(title: "Customer messages", subtitle: "ADMIN CONSOLE", accentSubtitle: true),
         body: const AdminChatInboxPage(),
       ),
     );

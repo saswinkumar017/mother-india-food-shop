@@ -8,6 +8,7 @@ import "../../core/floating_nav_bar.dart";
 import "../../core/models.dart";
 import "../../core/notifications.dart";
 import "../../core/preferences.dart";
+import "../../core/shop_chrome.dart";
 import "../../core/theme.dart";
 import "../../core/images.dart";
 import "campaign_view.dart";
@@ -265,6 +266,7 @@ class _Hero extends StatelessWidget {
             : "Good evening";
     final name = user?.name.split(" ").first ?? "friend";
     final onHero = campaignActive ? readableTextOn(palette.primary, preferred: paper) : cream;
+    final brandAccent = campaignActive ? readableTextOn(palette.primary, preferred: palette.accent) : marigold;
     final colors = campaignActive ? [palette.primary, Color.lerp(palette.primary, palette.accent, 0.55)!] : const [maroon, brand];
     return Container(
       decoration: BoxDecoration(
@@ -280,24 +282,52 @@ class _Hero extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(color: cream, shape: BoxShape.circle),
-                    child: Image.asset("assets/logo.png", fit: BoxFit.contain),
+                  BrandMark(
+                    size: 38,
+                    backgroundColor: paper,
+                    ringColor: onHero.withValues(alpha: 0.24),
+                    shadows: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.18),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
                   const SizedBox(width: 10),
-                  Text(
-                    "MOTHER INDIA",
-                    style: TextStyle(
-                      color: campaignActive ? palette.accent : marigold,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 3,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          "MOTHER INDIA",
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: onHero,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.8,
+                            height: 1.1,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          "FOOD SHOP",
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: brandAccent,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 2.2,
+                            height: 1.1,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const Spacer(),
                   NotificationBell(
                     controller: notificationsController,
                     onTap: onOpenNotifications,

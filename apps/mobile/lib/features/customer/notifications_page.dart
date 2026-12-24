@@ -5,6 +5,7 @@ import "package:intl/intl.dart";
 
 import "../../core/notifications.dart";
 import "../../core/push_alerts_card.dart";
+import "../../core/shop_chrome.dart";
 import "../../core/theme.dart";
 
 /// Bell button with a live unread count badge.
@@ -136,8 +137,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Notifications"),
+      appBar: ShopTopBar(
+        title: "Notifications",
+        subtitle: "MOTHER INDIA",
         actions: [
           ListenableBuilder(
             listenable: _controller,
