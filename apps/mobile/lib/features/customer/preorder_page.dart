@@ -844,14 +844,51 @@ class _PickupSheetState extends State<_PickupSheet> {
   }
 }
 
-class _Placed extends StatelessWidget {
+class _Placed extends StatefulWidget {
   const _Placed({required this.order, required this.pickup});
 
   final Map<String, dynamic> order;
   final DateTime pickup;
 
   @override
+  State<_Placed> createState() => _PlacedState();
+}
+
+class _PlacedState extends State<_Placed> {
+  late Future<Shop> _shop = contentRepository.shop();
+
+  @override
+  void initState() {
+    super.initState();
+    publicContentRevision.addListener(_onPublicContentChanged);
+    unawaited(_refreshShop());
+  }
+
+  @override
+  void dispose() {
+    publicContentRevision.removeListener(_onPublicContentChanged);
+    super.dispose();
+  }
+
+  void _onPublicContentChanged() {
+    if (!mounted) return;
+    setState(() {
+      _shop = contentRepository.shop();
+    });
+  }
+
+  Future<void> _refreshShop() async {
+    final fresh = await contentRepository.shop(refresh: true);
+    if (!mounted) return;
+    setState(() {
+      _shop = Future.value(fresh);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final order = widget.order;
+    final pickup = widget.pickup;
     final orderId = order["id"] as String? ?? "";
     final number = orderId.split("-").last.toUpperCase();
     final totalPaise = (order["totalPaise"] as num?)?.toInt() ?? 0;
@@ -991,7 +1028,7 @@ class _Placed extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             FutureBuilder<Shop>(
-              future: contentRepository.shop(),
+              future: _shop,
               builder: (context, snapshot) {
                 final shop = snapshot.data;
                 final upiId = shop?.upiId ?? "";

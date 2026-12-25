@@ -1,0 +1,150 @@
+import "dart:convert";
+import "dart:typed_data";
+
+import "package:dio/dio.dart";
+import "package:flutter/material.dart";
+import "package:flutter_test/flutter_test.dart";
+import "package:mother_india_mobile/core/api_client.dart";
+import "package:mother_india_mobile/core/auth_service.dart";
+import "package:mother_india_mobile/core/contact_actions.dart";
+import "package:mother_india_mobile/core/content_repository.dart";
+import "package:mother_india_mobile/core/local_cache.dart";
+import "package:mother_india_mobile/core/theme.dart";
+import "package:mother_india_mobile/features/customer/orders_page.dart";
+import "package:mother_india_mobile/features/customer/visit_page.dart";
+import "package:shared_preferences/shared_preferences.dart";
+
+class _StubAdapter implements HttpClientAdapter {
+  _StubAdapter(this.handler);
+
+  final Future<ResponseBody> Function(RequestOptions options) handler;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) => handler(options);
+
+  @override
+  void close({bool force = false}) {}
+}
+
+ResponseBody _json(Object body) => ResponseBody.fromString(
+      jsonEncode(body),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+
+Map<String, dynamic> _shop(String name, String upiId) => {
+      "name": name,
+      "phone": "+91 86678 34495",
+      "address": "Main Road",
+      "hours": "Daily, 8:00 AM - 9:00 PM",
+      "whatsappNumber": "+918667834495",
+      "upiId": upiId,
+      "mapUrl": "https://maps.google.com/?q=Mother+India+Food+Shop",
+    };
+
+const _customer = AuthUser(
+  uid: "user-regular",
+  email: "customer@example.com",
+  name: "Customer",
+  token: "token",
+  role: "regular",
+  apiUid: "dev-regular-a",
+);
+
+void main() {
+  late HttpClientAdapter originalAdapter;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await localCache.clearAll();
+    contentRepository.reset();
+    originalAdapter = apiClient.dio.httpClientAdapter;
+  });
+
+  tearDown(() {
+    apiClient.dio.httpClientAdapter = originalAdapter;
+    contentRepository.reset();
+    authService.current.value = null;
+  });
+
+  testWidgets("Visit page revalidates shop settings when opened and on shared updates", (tester) async {
+    apiClient.dio.httpClientAdapter = _StubAdapter((options) async {
+      if (options.path == "/content/shop") {
+        return _json({
+          "payload": _shop("Mother India Food Shop", "fresh@okaxis"),
+        });
+      }
+      return _json({});
+    });
+    await contentRepository.applyShop(_shop("Mother India Food Shop", "stale@okaxis"));
+
+    await tester.pumpWidget(MaterialApp(theme: appTheme, home: const VisitPage()));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.textContaining("fresh@okaxis"),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining("fresh@okaxis"), findsOneWidget);
+    expect(find.textContaining("stale@okaxis"), findsNothing);
+
+    await contentRepository.applyShop(_shop("Mother India Food Shop", "applied@okaxis"));
+    bumpPublicContentRevision();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.textContaining("applied@okaxis"),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining("applied@okaxis"), findsOneWidget);
+  });
+
+  testWidgets("Orders page refreshes Open UPI payee when the shop settings change", (tester) async {
+    authService.current.value = _customer;
+    apiClient.dio.httpClientAdapter = _StubAdapter((options) async {
+      switch (options.path) {
+        case "/me":
+          return _json({
+            "customer": {"uid": _customer.uid, "name": _customer.name, "phone": ""},
+            "session": {"role": "regular", "isAdmin": false},
+            "orders": [
+              {
+                "id": "ord-12345",
+                "status": "placed",
+                "items": [
+                  {"name": "Coconut Bun", "qty": 1, "lineTotalPaise": 6500},
+                ],
+                "totalPaise": 6500,
+                "pickupAt": "2026-12-26T10:00:00.000Z",
+              },
+            ],
+          });
+        case "/content/shop":
+          return _json({
+            "payload": _shop("Mother India Food Shop", "fresh@okaxis"),
+          });
+        default:
+          return _json({});
+      }
+    });
+    await contentRepository.applyShop(_shop("Mother India Food Shop", "stale@okaxis"));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme,
+        home: OrdersPage(onOpenMenu: () {}, active: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byType(UpiPayButton),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tester.widget<UpiPayButton>(find.byType(UpiPayButton)).upiId, "fresh@okaxis");
+  });
+}

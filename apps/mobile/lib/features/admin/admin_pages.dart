@@ -8,6 +8,7 @@ import "../../core/auth_service.dart";
 import "../../core/campaign_scope.dart";
 import "../../core/contact.dart";
 import "../../core/contact_actions.dart";
+import "../../core/content_repository.dart";
 import "../../core/floating_nav_bar.dart";
 import "../../core/images.dart";
 import "../../core/theme.dart";
@@ -4050,6 +4051,10 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
         "upiId": _upiId.text.trim(),
       });
       final next = (response["settings"] as Map?)?.cast<String, dynamic>() ?? data;
+      // Customer screens read the shared shop copy; apply the saved details
+      // before they rebuild so a UPI or contact change shows everywhere.
+      await contentRepository.applyShop(next);
+      bumpPublicContentRevision();
       if (!mounted) return;
       setState(() {
         _message = "Settings saved.";

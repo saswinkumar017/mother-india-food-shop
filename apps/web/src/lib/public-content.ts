@@ -48,9 +48,13 @@ function seedOffersContent(): OffersPayload {
 
 async function fetchPublicContent<T>(doc: PublicDoc, fallback: () => T): Promise<T> {
   try {
-    const response = await fetch(`${API_BASE}/api/v1/content/${doc}`, {
-      next: { revalidate: REVALIDATE_SECONDS },
-    });
+    // Shop settings (UPI, phone, hours, address) are edited live from admin.
+    // This small document is read fresh on every request so saved changes
+    // reach public pages immediately instead of waiting for revalidation.
+    const requestInit = doc === "shop"
+      ? { cache: "no-store" as const }
+      : { next: { revalidate: REVALIDATE_SECONDS } };
+    const response = await fetch(`${API_BASE}/api/v1/content/${doc}`, requestInit);
     if (!response.ok) return fallback();
     const snapshot = await response.json() as { payload?: unknown };
     if (!("payload" in snapshot)) return fallback();

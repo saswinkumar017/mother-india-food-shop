@@ -8,6 +8,8 @@ import "package:mother_india_mobile/core/api_client.dart";
 import "package:mother_india_mobile/core/app_update.dart";
 import "package:mother_india_mobile/core/app_update_card.dart";
 import "package:mother_india_mobile/core/auth_service.dart";
+import "package:mother_india_mobile/core/content_repository.dart";
+import "package:mother_india_mobile/core/local_cache.dart";
 import "package:mother_india_mobile/core/theme.dart";
 import "package:mother_india_mobile/features/admin/admin_pages.dart";
 import "package:mother_india_mobile/features/customer/profile_page.dart";
@@ -439,8 +441,10 @@ void main() {
   group("Settings integration", () {
     late HttpClientAdapter originalAdapter;
 
-    setUp(() {
+    setUp(() async {
       SharedPreferences.setMockInitialValues({});
+      await localCache.clearAll();
+      contentRepository.reset();
       originalAdapter = apiClient.dio.httpClientAdapter;
       apiClient.dio.httpClientAdapter = _StubAdapter((options) async {
         if (options.path == "/admin/settings") {
@@ -452,6 +456,7 @@ void main() {
 
     tearDown(() {
       apiClient.dio.httpClientAdapter = originalAdapter;
+      contentRepository.reset();
       authService.current.value = null;
     });
 
@@ -534,7 +539,7 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey("settings-name")), "  Mother India Foods  ");
       await tester.ensureVisible(find.byKey(const ValueKey("settings-upi")));
       await tester.pump();
-      await tester.enterText(find.byKey(const ValueKey("settings-upi")), " shop@okaxis ");
+      await tester.enterText(find.byKey(const ValueKey("settings-upi")), " fresh@okaxis ");
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pump();
       // Let the text field's caret-reveal scroll animation finish before
@@ -554,11 +559,15 @@ void main() {
       expect(body["whatsappNumber"], "+918667834495");
       expect(body["address"], "Main Road");
       expect(body["hours"], "Daily, 8:00 AM - 9:00 PM");
-      expect(body["upiId"], "shop@okaxis");
+      expect(body["upiId"], "fresh@okaxis");
       expect(body["mapUrl"], _shopSettings["mapUrl"]);
       expect(body["appDownloadUrl"], _shopSettings["appDownloadUrl"]);
       expect(body["defaultTheme"], _shopSettings["defaultTheme"]);
       expect(find.text("Settings saved."), findsOneWidget);
+      // The shared shop copy updates immediately for the customer screens.
+      final savedShop = await contentRepository.shop();
+      expect(savedShop.name, "Mother India Foods");
+      expect(savedShop.upiId, "fresh@okaxis");
     });
 
     testWidgets("admin Shop settings saves placeholder contacts while flagging them in the preview", (tester) async {

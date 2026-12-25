@@ -14,9 +14,10 @@ declare const self: ServiceWorkerGlobalScope;
 const publicContentPaths = new Set([
   "/api/v1/content/menu",
   "/api/v1/content/offers",
-  "/api/v1/content/shop",
   "/api/v1/content/campaign",
 ]);
+// /api/v1/content/shop is deliberately not cached here: saved shop details
+// (including the UPI ID) must reach customers as soon as admin saves them.
 
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,

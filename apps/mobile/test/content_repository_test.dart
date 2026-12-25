@@ -222,6 +222,38 @@ void main() {
     expect(await ContentRepository().campaign(), isNull);
   });
 
+  test("applyShop updates the cached shop and disk copy without another request", () async {
+    var calls = 0;
+    apiClient.dio.httpClientAdapter = _StubAdapter((options) async {
+      calls++;
+      return _json(
+        '{"payload":{"name":"Old Shop","phone":"","address":"","hours":"","whatsappNumber":"","upiId":"old@okaxis"}}',
+        200,
+      );
+    });
+    final repository = ContentRepository();
+    expect((await repository.shop()).upiId, "old@okaxis");
+    expect(calls, 1);
+
+    await repository.applyShop({
+      "name": "New Shop",
+      "phone": "",
+      "address": "",
+      "hours": "",
+      "whatsappNumber": "",
+      "upiId": "new@okaxis",
+    });
+    final applied = await repository.shop();
+    expect(applied.name, "New Shop");
+    expect(applied.upiId, "new@okaxis");
+    expect(calls, 1);
+
+    // The next cold launch reads the freshly saved details from disk.
+    final cold = await ContentRepository().shop();
+    expect(cold.upiId, "new@okaxis");
+    expect(calls, 1);
+  });
+
   test("reset stops new callers from joining a request started before sign-out", () async {
     final gates = [Completer<ResponseBody>(), Completer<ResponseBody>()];
     final started = [Completer<void>(), Completer<void>()];

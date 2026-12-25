@@ -229,6 +229,18 @@ class ContentRepository {
     }
   }
 
+  /// Applies a shop payload the owner just saved so every screen reads the
+  /// updated details (name, contacts, WhatsApp, UPI) without waiting for a
+  /// refresh, and persists it for the next cold launch.
+  Future<void> applyShop(Map<String, dynamic> payload) async {
+    _shop = Shop.fromMap(payload);
+    try {
+      await localCache.write(LocalCache.publicScope, "shop", payload);
+    } catch (_) {
+      // Memory stays current even if the disk cache cannot be written.
+    }
+  }
+
   /// The signed-in customer's own details and orders. A failed read returns
   /// null when nothing was successfully saved before — callers show an
   /// unavailable state rather than fabricating empty records.
@@ -385,11 +397,11 @@ void bumpPublicContentRevision() {
 
 Future<void>? _publicContentRefresh;
 
-/// Pulls the latest campaign and prices (including any live campaign discount)
-/// after a push arrives or is tapped, then asks open screens to reload.
-/// Concurrent callers (receipt + tap, or notification list + campaign page)
-/// share one request pair. Failures keep the last good content; the normal
-/// poll retries.
+/// Pulls the latest campaign, prices (including any live campaign discount)
+/// and shop details after a push arrives or is tapped, then asks open screens
+/// to reload. Concurrent callers (receipt + tap, or notification list +
+/// campaign page) share one request trio. Failures keep the last good content;
+/// the normal poll retries.
 Future<void> refreshPublicContentAfterPush() {
   return _publicContentRefresh ??= _runPublicContentRefresh();
 }
@@ -400,6 +412,7 @@ Future<void> _runPublicContentRefresh() async {
       await Future.wait([
         contentRepository.campaign(refresh: true),
         contentRepository.prices(refresh: true),
+        contentRepository.shop(refresh: true),
       ]);
     } catch (_) {
       // Keep cached content; callers still reload so nothing stays stale.

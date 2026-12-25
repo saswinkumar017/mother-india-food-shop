@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:flutter/material.dart";
 import "package:intl/intl.dart";
 
@@ -39,12 +41,41 @@ class _OrdersPageState extends State<OrdersPage> {
   Future<Shop> _shop() => _shopFuture ??= contentRepository.shop();
 
   @override
+  void initState() {
+    super.initState();
+    publicContentRevision.addListener(_onPublicContentChanged);
+    if (widget.active) unawaited(_refreshShop());
+  }
+
+  @override
+  void dispose() {
+    publicContentRevision.removeListener(_onPublicContentChanged);
+    super.dispose();
+  }
+
+  void _onPublicContentChanged() {
+    if (!mounted) return;
+    setState(() {
+      _shopFuture = contentRepository.shop();
+    });
+  }
+
+  Future<void> _refreshShop() async {
+    final fresh = await contentRepository.shop(refresh: true);
+    if (!mounted) return;
+    setState(() {
+      _shopFuture = Future.value(fresh);
+    });
+  }
+
+  @override
   void didUpdateWidget(covariant OrdersPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!oldWidget.active && widget.active) {
       setState(() {
         _data = _load(refresh: true);
       });
+      unawaited(_refreshShop());
     }
   }
 
@@ -58,7 +89,7 @@ class _OrdersPageState extends State<OrdersPage> {
     setState(() {
         _data = _load(refresh: true);
       });
-    await _data;
+    await Future.wait<Object?>([_data, _refreshShop()]);
   }
 
   @override

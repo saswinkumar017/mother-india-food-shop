@@ -4,6 +4,7 @@ import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 
 import "../../core/campaign_scope.dart";
+import "../../core/content_repository.dart";
 import "../../core/floating_nav_bar.dart";
 import "../../core/notification_navigation.dart";
 import "../../core/theme.dart";
@@ -40,7 +41,7 @@ class CustomerShell extends StatefulWidget {
   State<CustomerShell> createState() => _CustomerShellState();
 }
 
-class _CustomerShellState extends State<CustomerShell> {
+class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserver {
   static const int _chatDestination = 3;
   static const int _profileDestination = 4;
 
@@ -49,6 +50,33 @@ class _CustomerShellState extends State<CustomerShell> {
 
   // The shell keeps four embedded pages; the nav still shows five destinations.
   int get _selectedDestination => _index == 3 ? _profileDestination : _index;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_refreshShop());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_refreshShop());
+  }
+
+  /// Revalidates the public shop details (including the UPI ID) whenever the
+  /// customer enters the shell or returns to the app, then lets open pages
+  /// reload from the repository instead of keeping the copy cached at launch.
+  Future<void> _refreshShop() async {
+    await contentRepository.shop(refresh: true);
+    if (!mounted) return;
+    bumpPublicContentRevision();
+  }
 
   @override
   void didChangeDependencies() {

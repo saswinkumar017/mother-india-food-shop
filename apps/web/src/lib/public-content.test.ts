@@ -23,6 +23,22 @@ describe("public content loader", () => {
     expect(menu.products[0]).toEqual({ id: "p1", name: "Laddu", pricePaise: 8200 });
   });
 
+  it("reads shop settings fresh so admin updates propagate immediately", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({
+      name: "Mother India Food Shop",
+      upiId: "fresh@okaxis",
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const shop = await getShopContent();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://mother-india-api-dev.robertgill1604.workers.dev/api/v1/content/shop",
+      { cache: "no-store" },
+    );
+    expect(shop.upiId).toBe("fresh@okaxis");
+  });
+
   it("returns every live offer regardless of customer", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({
       offers: [

@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:url_launcher/url_launcher.dart";
@@ -18,6 +20,34 @@ class VisitPage extends StatefulWidget {
 
 class _VisitPageState extends State<VisitPage> {
   late Future<Shop> _shop = contentRepository.shop();
+
+  @override
+  void initState() {
+    super.initState();
+    publicContentRevision.addListener(_onPublicContentChanged);
+    unawaited(_refreshShop());
+  }
+
+  @override
+  void dispose() {
+    publicContentRevision.removeListener(_onPublicContentChanged);
+    super.dispose();
+  }
+
+  void _onPublicContentChanged() {
+    if (!mounted) return;
+    setState(() {
+      _shop = contentRepository.shop();
+    });
+  }
+
+  Future<void> _refreshShop() async {
+    final fresh = await contentRepository.shop(refresh: true);
+    if (!mounted) return;
+    setState(() {
+      _shop = Future.value(fresh);
+    });
+  }
 
   Future<void> _open(Uri uri) async {
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
