@@ -293,7 +293,7 @@ class _MenuPageState extends ConsumerState<MenuPage> {
       builder: (context) => _ProductSheet(product: product, price: price),
     );
     if (added == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("${product.name} added to the basket")));
+      _showAddedToBasket(product.name);
     }
   }
 
@@ -311,9 +311,21 @@ class _MenuPageState extends ConsumerState<MenuPage> {
         CartLine(productId: product.id, name: product.name, pricePaise: price, imageUrl: product.imageUrl, qty: 1),
       ];
     });
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text("${product.name} added to the basket")));
+    _showAddedToBasket(product.name);
+  }
+
+  void _showAddedToBasket(String name) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text("$name added to the basket"),
+        // The outer shell's floating navigation overlaps this page and the
+        // basket button sits just above it, so lift the confirmation clear of
+        // both instead of letting it cover the basket.
+        margin: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.paddingOf(context).bottom),
+      ),
+    );
   }
 }
 

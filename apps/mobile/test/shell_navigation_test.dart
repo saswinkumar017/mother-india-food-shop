@@ -267,4 +267,91 @@ void main() {
     expect(openedCustomerView, isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets("quick-add snackbar keeps the Menu basket and floating nav clear", (tester) async {
+    _usePhoneSize(tester);
+    tester.view.physicalSize = const Size(480, 760);
+    authService.current.value = _customer;
+    apiClient.dio.httpClientAdapter = _StubAdapter((options) async {
+      switch (options.path) {
+        case "/catalog":
+          return _json({
+            "categories": [
+              {"id": "bakery", "slug": "bakery", "name": "Bakery", "nameTa": "", "sortOrder": 1, "isActive": true},
+            ],
+            "products": [
+              {
+                "id": "coconut-bun",
+                "slug": "coconut-bun",
+                "name": "Coconut Bun",
+                "nameTa": "",
+                "description": "Fresh from the bakery",
+                "categoryId": "bakery",
+                "pricePaise": 6500,
+                "imageUrl": "",
+                "tags": <String>[],
+                "isFeatured": false,
+                "isAvailable": true,
+                "availability": "available",
+              },
+            ],
+          });
+        case "/prices":
+          return _json({"prices": <String, dynamic>{}});
+        case "/offers":
+          return _json({"offers": <dynamic>[]});
+        case "/content/shop":
+          return _json({
+            "payload": {
+              "name": "Mother India Food Shop",
+              "phone": "+91 86678 34495",
+              "address": "Woraiyur, Tiruchirappalli",
+              "hours": "Daily, 8:00 AM - 9:00 PM",
+              "mapUrl": "",
+              "whatsappNumber": "+918667834495",
+              "upiId": "shop@okaxis",
+            },
+          });
+        case "/me":
+          return _json({
+            "customer": {"uid": _customer.uid, "name": _customer.name, "phone": ""},
+            "session": {"role": "regular", "isAdmin": false},
+            "orders": <dynamic>[],
+          });
+        default:
+          return _json({});
+      }
+    });
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(theme: appTheme, home: const CustomerShell()),
+      ),
+    );
+    await _pumpFrames(tester);
+    await tester.tap(_navItem("Menu"));
+    await _pumpFrames(tester);
+    expect(find.byIcon(Icons.add_rounded), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text("Coconut Bun added to the basket"), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
+    final snackFinder = find.byType(SnackBar);
+    final snackSurface = find.descendant(of: snackFinder, matching: find.byType(Material)).first;
+    final surfaceRect = tester.getRect(snackSurface);
+    final fabFinder = find.byType(FloatingActionButton);
+    expect(fabFinder, findsOneWidget);
+    final fabRect = tester.getRect(fabFinder);
+    final navRect = tester.getRect(find.byType(FloatingNavBar));
+    expect(surfaceRect.bottom, lessThanOrEqualTo(fabRect.top));
+    expect(fabRect.bottom, lessThanOrEqualTo(navRect.top));
+    expect(find.descendant(of: fabFinder, matching: find.textContaining("Basket")), findsOneWidget);
+    expect(fabFinder.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

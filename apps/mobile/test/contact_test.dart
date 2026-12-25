@@ -164,18 +164,21 @@ void main() {
       expect(isValidUpiId(""), isFalse);
     });
 
-    test("the intent carries the payee and note but never an amount", () {
+    test("the intent carries payee, note, amount and order reference", () {
       final uri = upiPayUri(
         upiId: "uvijayaragavan03@okaxis",
         payeeName: "Mother India Food Shop",
         note: "Preorder #12",
+        amountPaise: 6500,
+        reference: "ord-12345",
       );
       expect(uri, startsWith("upi://pay?"));
       expect(uri, contains("pa=uvijayaragavan03%40okaxis"));
       expect(uri, contains("pn=Mother%20India%20Food%20Shop"));
       expect(uri, contains("tn=Preorder%20%2312"));
-      expect(uri.toLowerCase(), isNot(contains("am=")));
-      expect(uri.toLowerCase(), isNot(contains("amount")));
+      expect(uri, contains("am=65.00"));
+      expect(uri, contains("cu=INR"));
+      expect(uri, contains("tr=ord12345"));
     });
   });
 }

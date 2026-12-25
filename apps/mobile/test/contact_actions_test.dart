@@ -14,6 +14,8 @@ void main() {
         UpiPayAction(
           upiId: "uvijayaragavan03@okaxis",
           payeeName: "Mother India Food Shop",
+          amountPaise: 6500,
+          reference: "ord-12345",
           canLaunch: (_) async => false,
           launch: (_) async => false,
         ),
@@ -22,6 +24,7 @@ void main() {
       expect(find.text("Mother India Food Shop"), findsOneWidget);
       expect(find.text("uvijayaragavan03@okaxis"), findsOneWidget);
       expect(find.text("After paying, show the payment screen to staff at the counter."), findsOneWidget);
+      expect(find.textContaining("65.00"), findsOneWidget);
 
       await tester.tap(find.text("Open UPI app"));
       await tester.pumpAndSettle();
@@ -40,6 +43,8 @@ void main() {
         UpiPayAction(
           upiId: "uvijayaragavan03@okaxis",
           payeeName: "Mother India Food Shop",
+          amountPaise: 6500,
+          reference: "ord-12345",
           canLaunch: (_) async => true,
           launch: (uri) async {
             opened = uri;
@@ -54,6 +59,9 @@ void main() {
       expect(opened, isNotNull);
       expect(opened!.scheme, "upi");
       expect(opened!.queryParameters["pa"], "uvijayaragavan03@okaxis");
+      expect(opened!.queryParameters["am"], "65.00");
+      expect(opened!.queryParameters["cu"], "INR");
+      expect(opened!.queryParameters["tr"], "ord12345");
       expect(find.text("Copy UPI ID"), findsNothing);
     },
     skip: true,

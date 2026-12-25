@@ -155,16 +155,32 @@ bool isValidUpiId(String? value) {
   return _upiPattern.hasMatch(text);
 }
 
-/// A `upi://pay` intent with the payee and an optional reference note.
-/// Deliberately never includes an amount: the customer pays at the counter.
-String upiPayUri({required String upiId, required String payeeName, String note = ""}) {
+/// A `upi://pay` intent with the payee, amount and order reference.
+/// The app never records a payment from the redirect; staff confirm at the counter.
+String upiPayUri({
+  required String upiId,
+  required String payeeName,
+  String note = "",
+  int? amountPaise,
+  String reference = "",
+}) {
+  final referenceId = _upiReference(reference);
+  final amountRupees = amountPaise != null && amountPaise > 0 ? (amountPaise / 100).toStringAsFixed(2) : null;
   final params = <String, String>{
     "pa": upiId.trim(),
     "pn": payeeName.trim(),
+    if (amountRupees != null) "am": amountRupees,
+    if (amountRupees != null) "cu": "INR",
+    if (referenceId.isNotEmpty) "tr": referenceId,
     if (note.trim().isNotEmpty) "tn": note.trim(),
   };
   final query = params.entries
       .map((entry) => "${entry.key}=${Uri.encodeComponent(entry.value)}")
       .join("&");
   return "upi://pay?$query";
+}
+
+String _upiReference(String value) {
+  final cleaned = value.replaceAll(RegExp(r"[^A-Za-z0-9]"), "");
+  return cleaned.length <= 35 ? cleaned : cleaned.substring(0, 35);
 }

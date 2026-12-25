@@ -852,7 +852,9 @@ class _Placed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final number = (order["id"] as String? ?? "").split("-").last.toUpperCase();
+    final orderId = order["id"] as String? ?? "";
+    final number = orderId.split("-").last.toUpperCase();
+    final totalPaise = (order["totalPaise"] as num?)?.toInt() ?? 0;
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -899,6 +901,8 @@ class _Placed extends StatelessWidget {
                   upiId: upiId,
                   payeeName: shop?.name ?? "Mother India Food Shop",
                   note: number.isEmpty ? "Preorder" : "Preorder #$number",
+                  amountPaise: totalPaise,
+                  reference: orderId,
                 );
               },
             ),

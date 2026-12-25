@@ -4,6 +4,7 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 
 ## What's in this release
 
+- After placing a preorder, the UPI button opens your UPI app with the shop's UPI ID, that order's total and its reference already filled in. The amount stays visible on the order screen, and the copyable UPI ID fallback is still there if no UPI app is found.
 - The update prompt now offers **Later** so updating is never forced: you can keep using the current version, while every fresh launch still shows the prompt after the splash. Accidental back or outside taps cannot dismiss it.
 - Admin order details now open WhatsApp to the **customer** rather than the shop, hidden when the customer's number is unavailable. Shop settings save reliably even while placeholder contact numbers remain—the preview still flags them and keeps customer Call and WhatsApp actions hidden.
 - The customer Menu basket button now floats clearly above the bottom navigation bar instead of hiding behind it.
@@ -37,10 +38,11 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
   from the background, switching pages or receiving a notification while the
   app is already open never replays the splash; launch notifications wait behind
   the splash until you enter the shop.
-- Fresh app entries now check for a pending release once and, while an update
-  is available, show a blocking **Update available** modal over the splash
-  until the new build is installed. It has no Remind later, Not now or Don't
-  show again option, and returning from recents never replays it.
+- Fresh app entries check for a pending release once and show the
+  **Update available** modal one second after the splash hands off while a
+  newer build is installed. The modal offers **Later** so updating is never
+  forced, has no persistent remind-later or don't-show-again action, and
+  returning from recents never replays it.
 - Admins can now turn on a campaign **Offer popup** in the campaign editor.
   The popup reuses the campaign's banner headline, message, photo and button
   and appears to customers on each fresh app entry. After three displays it

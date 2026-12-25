@@ -89,13 +89,15 @@ dialog. The phone must be able to install the APK over the current build, so
 every published APK must use the same release signing key.
 
 On each fresh app entry (not when returning from recents), `RootGate` also
-checks `GET /api/v1/app/version` once. When a newer build exists, a blocking
-**Update available** modal covers the splash and stays until the update is
-installed, showing download progress, any install notice and the browser
-fallback. It closes automatically once the resumed app reports the new
-`versionCode` and reappears on the next fresh launch while the old build is
-still installed. An offline or failed check shows no modal. The update modal
-has no remind-later or don't-show-again action.
+checks `GET /api/v1/app/version` once. When a newer build exists, an
+**Update available** modal appears one second after the splash hands off to
+the shop. It offers **Later**, which closes the modal for the current
+launch without forcing an update. The modal has no persistent remind-later or
+don't-show-again action, so it appears again on every fresh launch while the
+old build is installed. Choosing **Update now** shows download progress, any
+install notice and the browser fallback, and the modal closes automatically
+once the resumed app reports the new `versionCode`. An offline or failed check
+shows no modal.
 
 A campaign with the admin **Offer popup** option opens its campaign popup on a
 fresh app entry after the splash (and after any pending update modal is

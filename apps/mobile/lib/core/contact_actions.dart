@@ -135,6 +135,8 @@ class UpiPayAction extends StatelessWidget {
     required this.upiId,
     required this.payeeName,
     this.note = "",
+    this.amountPaise,
+    this.reference = "",
     this.launch,
     this.canLaunch,
   });
@@ -142,13 +144,24 @@ class UpiPayAction extends StatelessWidget {
   final String upiId;
   final String payeeName;
   final String note;
+  final int? amountPaise;
+  final String reference;
   final LaunchUri? launch;
   final CanLaunchUri? canLaunch;
 
   @override
   Widget build(BuildContext context) {
     if (!isValidUpiId(upiId)) return const SizedBox.shrink();
-    final uri = Uri.parse(upiPayUri(upiId: upiId, payeeName: payeeName, note: note));
+    final hasAmount = amountPaise != null && amountPaise! > 0;
+    final uri = Uri.parse(
+      upiPayUri(
+        upiId: upiId,
+        payeeName: payeeName,
+        note: note,
+        amountPaise: amountPaise,
+        reference: reference,
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -166,6 +179,10 @@ class UpiPayAction extends StatelessWidget {
               Text(payeeName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
               const SizedBox(height: 2),
               Text(upiId, style: const TextStyle(color: muted, fontSize: 12.5)),
+              if (hasAmount) ...[
+                const SizedBox(height: 8),
+                Text(formatPaise(amountPaise!), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+              ],
               const SizedBox(height: 8),
               const Text(
                 "After paying, show the payment screen to staff at the counter.",

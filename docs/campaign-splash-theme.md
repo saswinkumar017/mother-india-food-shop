@@ -247,9 +247,11 @@ npm test
   restored customers/admins and inactive roles, the inactive
   **Entering into shop...** state with automatic entry, back from sign-in,
   sign-out, and no replay on app resume or while notifications route.
-  `startup_update_test.dart` covers the blocking pending-update modal, quiet
-  up-to-date/offline launches, no recheck on recents resume, install completion
-  closing it, and the browser fallback on install failure.
+  `startup_update_test.dart` covers the pending-update modal appearing one
+  second after the splash, **Later** closing it for the current launch while a
+  fresh launch prompts again, quiet up-to-date/offline launches, no recheck on
+  recents resume, install completion closing it, and the browser fallback on
+  install failure.
 - `notification_navigation_test.dart` covers menu/offer/campaign/chat routing
   and holding, releasing, dropping or cancelling a launch notification behind
   the splash.
