@@ -16,11 +16,6 @@ export interface Session {
 
 const FRESH_AUTH_WINDOW_MS = 15 * 60 * 1000;
 
-// Verified Firebase emails that receive the developer role. This is enforced
-// only after signature verification and only when Firebase marks the email
-// verified; provider claims can never grant admin console access otherwise.
-const DEVELOPER_EMAILS = new Set(["saswinkumar17@gmail.com"]);
-
 const DEV_UID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 const JWKS_TTL_MS = 5 * 60 * 1000;
 const FIREBASE_ISSUER_PREFIX = "https://securetoken.google.com/";
@@ -268,19 +263,8 @@ async function verifyJwt(token: string, env: Env): Promise<Session> {
     authTimeMs = payload.auth_time * 1000;
   }
 
-  let customer = await getCustomer(env.DB, uid);
+  const customer = await getCustomer(env.DB, uid);
   if (!customer) throw new ApiError(401, "invalid_token", "Identity has no customer record");
-  const verifiedEmail =
-    payload.email_verified === true && typeof payload.email === "string"
-      ? payload.email.trim().toLowerCase()
-      : "";
-  if (verifiedEmail !== "" && DEVELOPER_EMAILS.has(verifiedEmail) && customer.role !== "developer") {
-    const at = Date.now();
-    await env.DB.prepare("UPDATE customers SET role = 'developer', updated_at = ? WHERE uid = ?")
-      .bind(at, uid)
-      .run();
-    customer = { ...customer, role: "developer", updatedAt: at };
-  }
   return sessionFromCustomer(customer, "jwt", authTimeMs);
 }
 

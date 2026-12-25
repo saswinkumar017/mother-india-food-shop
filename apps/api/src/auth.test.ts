@@ -177,40 +177,50 @@ describe("Firebase ID token authentication", () => {
     expect(again.uid).toBe(session.uid);
   });
 
-  it("promotes the allowlisted developer only with a verified Firebase email", async () => {
-    const unverified = await signToken(
-      baseClaims({
-        sub: "firebase-dev-unverified",
-        user_id: "firebase-dev-unverified",
-        email: "saswinkumar17@gmail.com",
-        email_verified: false,
-      }),
-    );
-    const unverifiedSession = await sessionFor(unverified);
-    expect(unverifiedSession.role).toBe("regular");
-    expect(unverifiedSession.isAdmin).toBe(false);
-
+  it("does not auto-promote verified emails and preserves existing admin roles", async () => {
     const verified = await signToken(
       baseClaims({
-        sub: "firebase-dev-verified",
-        user_id: "firebase-dev-verified",
+        sub: "firebase-allowlisted-regular",
+        user_id: "firebase-allowlisted-regular",
         email: "  SaswinKumar17@Gmail.com ",
         email_verified: true,
       }),
     );
-    const developerSession = await sessionFor(verified);
-    expect(developerSession.role).toBe("developer");
-    expect(developerSession.isAdmin).toBe(true);
-    expect(developerSession.isActive).toBe(true);
-    const stored = await env.DB.prepare("SELECT role FROM customers WHERE uid = ?")
-      .bind(developerSession.uid)
+    const regularSession = await sessionFor(verified);
+    expect(regularSession.role).toBe("regular");
+    expect(regularSession.isAdmin).toBe(false);
+    const regularStored = await env.DB.prepare("SELECT role FROM customers WHERE uid = ?")
+      .bind(regularSession.uid)
       .first<{ role: string }>();
-    expect(stored?.role).toBe("developer");
+    expect(regularStored?.role).toBe("regular");
 
-    const unverifiedStored = await env.DB.prepare("SELECT role FROM customers WHERE uid = ?")
-      .bind(unverifiedSession.uid)
+    const adminUid = "usr-allowlisted-admin";
+    const createdAt = Date.now();
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO customers (uid, name, phone, role, is_active, must_change_password, created_at, updated_at) VALUES (?, 'Allowlisted Admin', '', 'admin', 1, 0, ?, ?)",
+      ).bind(adminUid, createdAt, createdAt),
+      env.DB.prepare(
+        "INSERT INTO identities (id, uid, issuer, subject, created_at) VALUES ('idn-allowlisted-admin', ?, ?, 'firebase-allowlisted-admin', ?)",
+      ).bind(adminUid, ISSUER, createdAt),
+    ]);
+    const adminToken = await signToken(
+      baseClaims({
+        sub: "firebase-allowlisted-admin",
+        user_id: "firebase-allowlisted-admin",
+        email: "saswinkumar17@gmail.com",
+        email_verified: true,
+      }),
+    );
+    const adminSession = await sessionFor(adminToken);
+    expect(adminSession.uid).toBe(adminUid);
+    expect(adminSession.role).toBe("admin");
+    expect(adminSession.isAdmin).toBe(true);
+    expect(adminSession.isActive).toBe(true);
+    const adminStored = await env.DB.prepare("SELECT role FROM customers WHERE uid = ?")
+      .bind(adminUid)
       .first<{ role: string }>();
-    expect(unverifiedStored?.role).toBe("regular");
+    expect(adminStored?.role).toBe("admin");
   });
 
   it("accepts only password and google.com as fresh sign-in providers", async () => {

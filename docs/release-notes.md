@@ -4,7 +4,7 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 
 ## What's in this release
 
-- New **Developer** role for managing the shop from the Android app. Developer accounts can open the admin console, switch to the customer view and return to admin, and see a DEVELOPER badge on Profile and in the admin More tab. Verified sign-in for `saswinkumar17@gmail.com` is promoted to developer.
+- New **Developer** role for managing the shop from the Android app. Developer accounts can open the admin console, switch to the customer view and return to admin, and see a DEVELOPER badge on Profile and in the admin More tab. Accounts keep the role assigned to them; signing in never changes an account's role.
 - Developer **Customers** tools now show a distinct Developer label and protect admin, developer and your own account from deactivation, role changes or removal. Added **Remove account** for customers without preorder history; accounts with past preorders stay on record.
 - New developer **Cloudflare usage** screen: today's app-tracked API requests against the 100,000/day free allowance, remaining requests and progress, plus documented Worker CPU, D1 read/write and storage limits. A note clarifies that Cloudflare's dashboard remains authoritative for account-wide usage.
 - Customer **Orders** refreshed with an at-a-glance overview and clearer order cards showing pickup, items, total and pay-at-pickup guidance. Each order now has an **Open UPI** action prefilled with the shop UPI ID, order total and order reference, with copy fallback and WhatsApp support.
