@@ -331,6 +331,66 @@ describe("Worker API", () => {
     expect(detail.body).not.toHaveProperty("ledger");
     expect(detail.body.customer).not.toHaveProperty("balancePaise");
   });
+  it("gives developers admin access, usage visibility and protected user management", async () => {
+    const me = await request("/api/v1/me", { uid: "dev-developer" });
+    expect(me.status).toBe(200);
+    expect(me.body.session.role).toBe("developer");
+    expect(me.body.session.isAdmin).toBe(true);
+    expect(me.body.customer.role).toBe("developer");
+
+    const dashboard = await request("/api/v1/admin/dashboard", { uid: "dev-developer" });
+    expect(dashboard.status).toBe(200);
+
+    const usage = await request("/api/v1/admin/cloudflare-usage", { uid: "dev-developer" });
+    expect(usage.status).toBe(200);
+    expect(usage.body.day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(usage.body.apiRequestsToday).toBeGreaterThan(0);
+    expect(usage.body.limits.workerRequestsPerDay).toBe(100000);
+    expect(usage.body.limits.d1RowsReadPerDay).toBe(5000000);
+    expect((await request("/api/v1/admin/cloudflare-usage", { uid: "dev-regular-a" })).status).toBe(403);
+
+    const customers = await request("/api/v1/admin/customers", { uid: "dev-developer" });
+    expect(customers.status).toBe(200);
+    expect(customers.body.customers.find((row: Json) => row.uid === "dev-developer")?.role).toBe("developer");
+
+    const protectedSelf = await request("/api/v1/admin/customers/dev-developer", {
+      method: "PATCH",
+      uid: "dev-developer",
+      key: "developer-self-patch",
+      body: { isActive: false },
+    });
+    expect(protectedSelf.status).toBe(403);
+    expect(protectedSelf.body.error).toBe("protected_account");
+    const protectedAdmin = await request("/api/v1/admin/customers/dev-admin", {
+      method: "DELETE",
+      uid: "dev-developer",
+      key: "developer-delete-admin",
+    });
+    expect(protectedAdmin.status).toBe(403);
+    expect(protectedAdmin.body.error).toBe("protected_account");
+    const invalidRole = await request("/api/v1/admin/customers/dev-regular-a", {
+      method: "PATCH",
+      uid: "dev-admin",
+      key: "invalid-role-patch",
+      body: { role: "owner" },
+    });
+    expect(invalidRole.status).toBe(400);
+
+    const created = await request("/api/v1/admin/customers", {
+      method: "POST",
+      uid: "dev-developer",
+      key: "developer-create-remove",
+      body: { name: "Temporary User", phone: "9000000099", role: "regular" },
+    });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    const removed = await request("/api/v1/admin/customers/" + created.body.item.uid, {
+      method: "DELETE",
+      uid: "dev-developer",
+      key: "developer-remove-user",
+    });
+    expect(removed.status, JSON.stringify(removed.body)).toBe(200);
+    expect(await count("SELECT COUNT(*) AS n FROM customers WHERE uid = ?", created.body.item.uid)).toBe(0);
+  });
   it("blocks sold-out and temporarily unavailable products and restores availability", async () => {
     const menu = await request("/api/v1/content/menu");
     const murukku = menu.body.payload.products.find(

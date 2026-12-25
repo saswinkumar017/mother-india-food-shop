@@ -9,6 +9,7 @@ import "../../core/theme.dart";
 import "../chat/admin_chat_inbox_page.dart";
 import "admin_notifications_page.dart";
 import "admin_pages.dart";
+import "admin_usage_page.dart";
 
 /// Administration has its own chrome: a campaign-coloured command bar and a navigation
 /// bar that only contains shop-operations destinations. Customer browsing is a
@@ -128,7 +129,7 @@ class _AdminShellState extends State<AdminShell> {
                         border: Border.all(color: ownerInk.withValues(alpha: 0.38)),
                       ),
                       child: Text(
-                        "OWNER",
+                        user.isDeveloper ? "DEVELOPER" : "OWNER",
                         style: TextStyle(
                           color: ownerInk,
                           fontSize: 9,
@@ -238,6 +239,13 @@ class _AdminMore extends StatelessWidget {
         const _Label("Shop tools"),
         _ToolTile(icon: Icons.local_offer_outlined, title: "Offers", subtitle: "What the shop is promoting", onTap: () => onOpenTool("Offers", const AdminOffersPage())),
         _ToolTile(icon: Icons.people_outline_rounded, title: "Customers", subtitle: "Manage customer accounts", onTap: () => onOpenTool("Customers", const AdminCustomersPage())),
+        if (user?.isDeveloper == true)
+          _ToolTile(
+            icon: Icons.cloud_queue_rounded,
+            title: "Cloudflare usage",
+            subtitle: "Today's API requests and free-plan limits",
+            onTap: () => onOpenTool("Cloudflare usage", const AdminCloudflareUsagePage()),
+          ),
         _ToolTile(
             icon: Icons.notifications_active_outlined,
             title: "Notifications",
@@ -276,7 +284,8 @@ class _AdminVersionFooterState extends State<_AdminVersionFooter> {
       future: _version,
       builder: (context, snapshot) {
         final version = snapshot.data?.versionName;
-        final label = version == null || version.isEmpty ? "Admin" : "Admin $version";
+        final roleLabel = authService.current.value?.isDeveloper == true ? "Developer" : "Admin";
+        final label = version == null || version.isEmpty ? roleLabel : "$roleLabel $version";
         return Text(
           "Mother India Food Shop · $label",
           textAlign: TextAlign.center,

@@ -86,6 +86,22 @@ void main() {
       );
     });
 
+    test("restores a confirmed developer with console and member capabilities", () {
+      final user = restoredAuthUserFromCache(
+        uid: "user-dev",
+        storedUid: "user-dev",
+        storedEmail: "developer@example.com",
+        storedName: "Developer",
+        storedRole: "developer",
+        storedApiUid: "dev-developer",
+      );
+      expect(user, isNotNull);
+      expect(user!.isDeveloper, isTrue);
+      expect(user.isAdmin, isTrue);
+      expect(user.isMember, isTrue);
+      expect(user.apiUid, "dev-developer");
+    });
+
     test("falls back to the email prefix when no cached name was saved", () {
       final user = restoredAuthUserFromCache(
         uid: "user-1",
@@ -117,6 +133,13 @@ void main() {
       );
       expect(cachedRole?.role, "regular");
       expect(cachedRole?.apiUid, "customer-1");
+
+      final developer = preservedOfflineAuth(
+        uid: "user-dev",
+        previous: _offlineUser("user-dev", "developer", "dev-developer"),
+      );
+      expect(developer?.role, "developer");
+      expect(developer?.apiUid, "dev-developer");
     });
 
     test("ignores unknown, missing and other-account snapshots", () {

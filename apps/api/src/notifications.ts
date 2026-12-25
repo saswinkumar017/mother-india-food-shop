@@ -323,7 +323,7 @@ export async function listPushTargets(
 /** Active admin devices that should receive a customer-to-shop chat push. */
 export async function listAdminPushTargets(db: D1Database): Promise<PushTarget[]> {
   const result = await db
-    .prepare(`${PUSH_TARGET_SELECT} WHERE c.is_active = 1 AND c.role = 'admin' ORDER BY dt.device_id, dt.id`)
+    .prepare(`${PUSH_TARGET_SELECT} WHERE c.is_active = 1 AND c.role IN ('admin', 'developer') ORDER BY dt.device_id, dt.id`)
     .all<Record<string, unknown>>();
   return result.results.map(pushTargetFromRow);
 }

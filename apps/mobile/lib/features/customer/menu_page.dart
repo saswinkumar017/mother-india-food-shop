@@ -33,6 +33,8 @@ class _MenuPageState extends ConsumerState<MenuPage> {
   String _query = "";
   Future<List<Object>>? _data;
   bool _started = false;
+  String? _addedNotice;
+  Timer? _addedNoticeTimer;
 
   @override
   void initState() {
@@ -116,6 +118,7 @@ class _MenuPageState extends ConsumerState<MenuPage> {
   @override
   void dispose() {
     publicContentRevision.removeListener(_onPublicContentChanged);
+    _addedNoticeTimer?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -155,7 +158,19 @@ class _MenuPageState extends ConsumerState<MenuPage> {
               label: Text("$cartCount · Basket"),
               ),
             ),
-      body: _data == null
+      body: Column(
+        children: [
+          if (_addedNotice != null)
+            _AddedNotice(
+              name: _addedNotice!,
+              onOpenBasket: widget.onOpenBasket,
+              onDismiss: () {
+                _addedNoticeTimer?.cancel();
+                setState(() => _addedNotice = null);
+              },
+            ),
+          Expanded(
+            child: _data == null
           ? const SizedBox.shrink()
           : FutureBuilder<List<Object>>(
         future: _data,
@@ -283,6 +298,9 @@ class _MenuPageState extends ConsumerState<MenuPage> {
           );
         },
       ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -315,15 +333,66 @@ class _MenuPageState extends ConsumerState<MenuPage> {
   }
 
   void _showAddedToBasket(String name) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text("$name added to the basket"),
-        // The outer shell's floating navigation overlaps this page and the
-        // basket button sits just above it, so lift the confirmation clear of
-        // both instead of letting it cover the basket.
-        margin: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.paddingOf(context).bottom),
+    _addedNoticeTimer?.cancel();
+    setState(() => _addedNotice = name);
+    _addedNoticeTimer = Timer(const Duration(seconds: 4), () {
+      if (!mounted) return;
+      setState(() => _addedNotice = null);
+    });
+  }
+}
+
+/// Inline confirmation that pushes the grid down instead of layering a
+/// snackbar over item cards and their names.
+class _AddedNotice extends StatelessWidget {
+  const _AddedNotice({required this.name, required this.onOpenBasket, required this.onDismiss});
+
+  final String name;
+  final VoidCallback onOpenBasket;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = surfaceAccent(context);
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+        padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: accent.withValues(alpha: 0.25)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.check_circle_rounded, color: accent, size: 19),
+            const SizedBox(width: 8),
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onOpenBasket,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  child: Text(
+                    "$name added to the basket",
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, height: 1.3),
+                  ),
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: onOpenBasket,
+              child: const Text("View basket"),
+            ),
+            IconButton(
+              tooltip: "Dismiss",
+              onPressed: onDismiss,
+              icon: const Icon(Icons.close_rounded, size: 18),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -479,41 +548,47 @@ class _ProductSheetState extends ConsumerState<_ProductSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Stack(
-              children: [
-                Hero(
-                  tag: "product-${product.id}",
-                  child: SizedBox(
-                    height: 240,
-                    width: double.infinity,
-                    child: CounterImage(path: product.imageUrl, radius: 0, scrim: false),
-                  ),
-                ),
-                Positioned(
-                  top: 12,
-                  right: 12,
-                  child: Material(
-                    color: paper,
-                    shape: const CircleBorder(),
-                    child: IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      tooltip: "Close",
-                      icon: const Icon(Icons.close_rounded),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 14, 8, 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(product.label(tamil), style: Theme.of(context).textTheme.headlineSmall),
+                          if (tamil && product.nameTa.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(product.name, style: const TextStyle(color: muted, fontSize: 13)),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    tooltip: "Close",
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+            ),
+            Hero(
+              tag: "product-${product.id}",
+              child: SizedBox(
+                height: 220,
+                width: double.infinity,
+                child: CounterImage(path: product.imageUrl, radius: 0, scrim: false),
+              ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 20, 22, 28),
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 28),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(product.label(tamil), style: Theme.of(context).textTheme.headlineSmall),
-                  if (tamil && product.nameTa.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(product.name, style: const TextStyle(color: muted, fontSize: 13)),
-                  ],
                   if (!product.isAvailable) ...[
                     const SizedBox(height: 8),
                     Text(product.availabilityNote, style: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 12.5)),

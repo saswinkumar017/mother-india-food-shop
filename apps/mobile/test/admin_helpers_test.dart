@@ -1,7 +1,20 @@
 import "package:flutter_test/flutter_test.dart";
 import "package:mother_india_mobile/features/admin/admin_helpers.dart";
+import "package:mother_india_mobile/features/admin/admin_usage_page.dart";
 
 void main() {
+  group("cloudflare usage formatting", () {
+    test("groups request counts and clamps progress", () {
+      expect(formatCloudflareCount(0), "0");
+      expect(formatCloudflareCount(999), "999");
+      expect(formatCloudflareCount(100000), "100,000");
+      expect(formatCloudflareCount(5000000), "5,000,000");
+      expect(cloudflareUsageProgress(250, 100000), closeTo(0.0025, 0.000001));
+      expect(cloudflareUsageProgress(200000, 100000), 1);
+      expect(cloudflareUsageProgress(10, 0), 0);
+    });
+  });
+
   group("adminDateLabel", () {
     test("formats a local ISO date", () {
       expect(adminDateLabel("2026-12-03T12:00:00"), "3 Dec 2026");
@@ -65,6 +78,13 @@ void main() {
       final Map<String, dynamic> admin = {"role": "admin", "isActive": false};
       expect(customerRoleOf(admin), "admin");
       expect(customerRoleLabel(admin), "ADMIN");
+    });
+
+    test("developers stay developers even when inactive", () {
+      final Map<String, dynamic> developer = {"role": "developer", "isActive": true};
+      expect(customerRoleOf(developer), "developer");
+      expect(customerRoleLabel(developer), "DEVELOPER");
+      expect(customerRoleOf({"role": "developer", "isActive": false}), "developer");
     });
 
     test("active customers are labelled customers and inactive rows inactive", () {

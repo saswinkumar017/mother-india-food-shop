@@ -91,7 +91,8 @@ class AuthUser {
   final String name;
   final String token;
 
-  /// The shop role from `/me`: `admin`, `regular`, `pending` or `unknown`.
+  /// The shop role from `/me`: `admin`, `developer`, `regular`, `pending`
+  /// or `unknown`. `developer` has admin-console access plus developer tools.
   /// `regular` means any active authenticated customer; `pending` means the
   /// identity has no active customer record; `unknown` means the role could not
   /// be read. Neither may render the customer shell.
@@ -102,8 +103,9 @@ class AuthUser {
   /// authorizes writes against this id, not the Firebase identity id.
   final String? apiUid;
 
-  bool get isAdmin => role == "admin";
-  bool get isMember => role == "admin" || role == "regular";
+  bool get isDeveloper => role == "developer";
+  bool get isAdmin => role == "admin" || role == "developer";
+  bool get isMember => isAdmin || role == "regular";
 
   AuthUser copyWith({String? token, String? role, String? apiUid, bool clearApiUid = false}) => AuthUser(
         uid: uid,
@@ -116,8 +118,8 @@ class AuthUser {
       );
 }
 
-const _validAccountRoles = {"admin", "regular", "pending", "unknown"};
-const _confirmedAccountRoles = {"admin", "regular", "pending"};
+const _validAccountRoles = {"admin", "developer", "regular", "pending", "unknown"};
+const _confirmedAccountRoles = {"admin", "developer", "regular", "pending"};
 
 /// Last confirmed role for an account when `/me` is unreachable. Prefers the
 /// in-memory session, then the persisted snapshot; `unknown` never overrides

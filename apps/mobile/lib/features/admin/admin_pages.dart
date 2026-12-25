@@ -2663,7 +2663,8 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
 
   Future<void> setActive(Map<String, dynamic> customer, bool active) async {
     final uid = customer["uid"] as String? ?? "";
-    if (uid.isEmpty || _moving.contains(uid) || customerRoleOf(customer) == "admin") return;
+    final role = customerRoleOf(customer);
+    if (uid.isEmpty || _moving.contains(uid) || role == "admin" || role == "developer" || _isMe(customer)) return;
     final name = (customer["name"] as String? ?? "").trim();
     await confirmAction(
       context,
@@ -2683,6 +2684,30 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
           : "They can no longer sign in or place preorders. Their past orders stay on record.",
       confirmLabel: active ? "Reactivate" : "Deactivate",
       destructive: !active,
+    );
+  }
+
+  Future<void> removeCustomer(Map<String, dynamic> customer) async {
+    final uid = customer["uid"] as String? ?? "";
+    final role = customerRoleOf(customer);
+    if (uid.isEmpty || _moving.contains(uid) || role == "admin" || role == "developer" || _isMe(customer)) return;
+    final name = (customer["name"] as String? ?? "").trim();
+    await confirmAction(
+      context,
+      'Remove ${name.isEmpty ? "this customer" : name}?',
+      () async {
+        setState(() => _moving.add(uid));
+        try {
+          await apiClient.delete("/admin/customers/$uid");
+          await refresh();
+        } finally {
+          if (mounted) setState(() => _moving.remove(uid));
+        }
+      },
+      success: "Customer removed.",
+      body: "This permanently removes the account. Accounts with past preorders cannot be removed; deactivate them instead so their order history stays on record.",
+      confirmLabel: "Remove",
+      destructive: true,
     );
   }
 
@@ -2724,7 +2749,7 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
 
   int _rank(Map<String, dynamic> customer) => switch (customerRoleOf(customer)) {
         "inactive" => 0,
-        "admin" => 1,
+        "admin" || "developer" => 1,
         _ => 2,
       };
 
@@ -2841,10 +2866,12 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
     final name = (customer["name"] as String? ?? "").trim();
     final phone = (customer["phone"] as String? ?? "").trim();
     final chipColor = switch (role) {
+      "developer" => const Color(0xFF2F5DA8),
       "admin" => maroon,
       "regular" => leaf,
       _ => marigold,
     };
+    final protectedAccount = role == "admin" || role == "developer" || isMe;
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       clipBehavior: Clip.antiAlias,
@@ -2895,38 +2922,60 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
                 ),
               ),
               const SizedBox(width: 8),
-              if (role == "admin")
+              if (protectedAccount)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
                   child: Tooltip(
-                    message: "Admin accounts are managed in the admin console",
+                    message: role == "developer"
+                        ? "Developer accounts are protected"
+                        : role == "admin"
+                            ? "Admin accounts are managed in the admin console"
+                            : "You cannot deactivate or remove your own account",
                     child: Icon(Icons.verified_user_rounded, color: Theme.of(context).colorScheme.primary, size: 22),
                   ),
                 )
               else if (busy)
                 const SizedBox(
-                  width: 84,
+                  width: 132,
                   height: 44,
                   child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
                 )
-              else if (role == "inactive")
+              else ...[
                 SizedBox(
                   height: 48,
-                  child: FilledButton(
-                    style: _compactFilled,
-                    onPressed: () => setActive(customer, true),
-                    child: const Text("Reactivate"),
-                  ),
-                )
-              else
-                SizedBox(
-                  height: 48,
-                  child: OutlinedButton(
-                    style: _compactDanger,
-                    onPressed: () => setActive(customer, false),
-                    child: const Text("Deactivate"),
-                  ),
+                  child: role == "inactive"
+                      ? FilledButton(
+                          style: _compactFilled,
+                          onPressed: () => setActive(customer, true),
+                          child: const Text("Reactivate"),
+                        )
+                      : OutlinedButton(
+                          style: _compactDanger,
+                          onPressed: () => setActive(customer, false),
+                          child: const Text("Deactivate"),
+                        ),
                 ),
+                PopupMenuButton<String>(
+                  tooltip: "More actions",
+                  icon: const Icon(Icons.more_vert_rounded),
+                  onSelected: (value) {
+                    if (value == "remove") removeCustomer(customer);
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(
+                      value: "remove",
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.person_remove_outlined, color: brand, size: 18),
+                          SizedBox(width: 8),
+                          Text("Remove account", style: TextStyle(color: brand)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -3164,6 +3213,7 @@ class _CustomerDetailSheetState extends State<_CustomerDetailSheet> {
               final phone = (customer["phone"] as String? ?? "").trim();
               final role = customerRoleOf(customer);
               final chipColor = switch (role) {
+                "developer" => const Color(0xFF2F5DA8),
                 "admin" => maroon,
                 "regular" => leaf,
                 _ => marigold,
@@ -3211,10 +3261,12 @@ class _CustomerDetailSheetState extends State<_CustomerDetailSheet> {
                           "Joined ${adminDateLabel(customer["createdAt"])}",
                           style: const TextStyle(color: muted, fontSize: 11.5),
                         ),
-                        if (role == "admin") ...[
+                        if (role == "admin" || role == "developer") ...[
                           const SizedBox(height: 8),
                           Text(
-                            "Admin accounts are managed in the admin console and cannot be deactivated here.",
+                            role == "developer"
+                                ? "Developer accounts are protected and cannot be deactivated or removed here."
+                                : "Admin accounts are managed in the admin console and cannot be deactivated here.",
                             style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 11.5, height: 1.4),
                           ),
                         ],

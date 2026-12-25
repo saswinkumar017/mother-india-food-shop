@@ -118,14 +118,16 @@ bool matchesCustomerQuery(Map<String, dynamic> customer, String query) {
   return phone.replaceAll(RegExp(r"\D"), "").contains(needleDigits);
 }
 
-/// `admin`, `regular` (any active customer) or `inactive`. A row that is
-/// active but not explicitly an admin is treated as an active customer.
+/// `developer`, `admin`, `regular` (any active customer) or `inactive`.
+/// Staff roles stay visible even when inactive; other active rows are customers.
 String customerRoleOf(Map<String, dynamic> customer) {
+  if (customer["role"] == "developer") return "developer";
   if (customer["role"] == "admin") return "admin";
   return customer["isActive"] == true ? "regular" : "inactive";
 }
 
 String customerRoleLabel(Map<String, dynamic> customer) => switch (customerRoleOf(customer)) {
+      "developer" => "DEVELOPER",
       "admin" => "ADMIN",
       "regular" => "CUSTOMER",
       _ => "INACTIVE",

@@ -24,7 +24,7 @@ class PrivateSnapshot {
     return value is String && value.isNotEmpty ? value : null;
   }
 
-  bool get isAdmin => session?["isAdmin"] == true || role == "admin";
+  bool get isAdmin => session?["isAdmin"] == true || role == "admin" || role == "developer";
 
   List<Map<String, dynamic>> _rows(String key) => ((data[key] as List?) ?? const [])
       .whereType<Map>()

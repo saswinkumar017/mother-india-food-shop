@@ -855,58 +855,186 @@ class _Placed extends StatelessWidget {
     final orderId = order["id"] as String? ?? "";
     final number = orderId.split("-").last.toUpperCase();
     final totalPaise = (order["totalPaise"] as num?)?.toInt() ?? 0;
+    final items = ((order["items"] as List?) ?? const [])
+        .whereType<Map>()
+        .map((item) => item.cast<String, dynamic>())
+        .toList();
+    final pickupLabel = DateFormat("EEE d MMM yyyy · hh:mm a").format(pickup);
+    final accent = surfaceAccent(context);
+    final primary = Theme.of(context).colorScheme.primary;
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(28),
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
           children: [
-            const SizedBox(height: 40),
             Center(
               child: Container(
-                width: 96,
-                height: 96,
-                decoration: BoxDecoration(color: surfaceAccent(context).withValues(alpha: 0.12), shape: BoxShape.circle),
-                child: Icon(Icons.check_rounded, color: surfaceAccent(context), size: 46),
+                width: 104,
+                height: 104,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.10),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: accent.withValues(alpha: 0.24), width: 2),
+                ),
+                child: Center(
+                  child: Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+                    child: const Icon(Icons.check_rounded, color: paper, size: 40),
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 24),
-            Text("With the counter.", style: Theme.of(context).textTheme.displayMedium?.copyWith(color: Theme.of(context).colorScheme.onSurface), textAlign: TextAlign.center),
+            const SizedBox(height: 18),
+            Text(
+              "PREORDER CONFIRMED",
+              textAlign: TextAlign.center,
+              style: TextStyle(color: accent, fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 1.5),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              "With the counter.",
+              style: Theme.of(context).textTheme.displayMedium?.copyWith(color: Theme.of(context).colorScheme.onSurface),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 10),
             Text(
               "Your preorder is placed. Pay at the counter when you collect it.",
               textAlign: TextAlign.center,
               style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72), fontSize: 14, height: 1.55),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 22),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(20), border: Border.all(color: line)),
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+              decoration: BoxDecoration(
+                color: paper,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: line),
+                boxShadow: [
+                  BoxShadow(color: ink.withValues(alpha: 0.04), blurRadius: 16, offset: const Offset(0, 6)),
+                ],
+              ),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(color: primary.withValues(alpha: 0.09), borderRadius: BorderRadius.circular(11)),
+                        child: Icon(Icons.schedule_rounded, color: primary, size: 19),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text("PICKUP", style: TextStyle(color: muted, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+                            const SizedBox(height: 2),
+                            Text(pickupLabel, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Divider(height: 1),
+                  const SizedBox(height: 8),
                   if (number.isNotEmpty) _PlacedRow(label: "Order", value: "#$number"),
                   _PlacedRow(label: "Pickup", value: DateFormat("d MMM yyyy · hh:mm a").format(pickup)),
                   const _PlacedRow(label: "Payment", value: "At the counter"),
+                  if (items.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    const Divider(height: 1),
+                    const SizedBox(height: 10),
+                    const Text("ITEMS", style: TextStyle(color: muted, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+                    const SizedBox(height: 5),
+                    for (final item in items)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                "${item["name"] ?? ""} × ${item["qty"] ?? 1}",
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12.5),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              formatPaise((item["lineTotalPaise"] as num?)?.toInt() ?? 0),
+                              style: const TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 6),
+                    const Divider(height: 1),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 11, bottom: 2),
+                      child: Row(
+                        children: [
+                          const Text("Total", style: TextStyle(color: muted, fontSize: 12.5)),
+                          const Spacer(),
+                          Text(formatPaise(totalPaise), style: TextStyle(color: primary, fontWeight: FontWeight.w800, fontSize: 17)),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             FutureBuilder<Shop>(
               future: contentRepository.shop(),
               builder: (context, snapshot) {
                 final shop = snapshot.data;
                 final upiId = shop?.upiId ?? "";
                 if (upiId.isEmpty) return const SizedBox.shrink();
-                return UpiPayAction(
-                  upiId: upiId,
-                  payeeName: shop?.name ?? "Mother India Food Shop",
-                  note: number.isEmpty ? "Preorder" : "Preorder #$number",
-                  amountPaise: totalPaise,
-                  reference: orderId,
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    UpiPayAction(
+                      upiId: upiId,
+                      payeeName: shop?.name ?? "Mother India Food Shop",
+                      note: number.isEmpty ? "Preorder" : "Preorder #$number",
+                      amountPaise: totalPaise,
+                      reference: orderId,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                 );
               },
             ),
-            const SizedBox(height: 28),
+            Container(
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.07),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: accent.withValues(alpha: 0.18)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.storefront_outlined, size: 18, color: accent),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      number.isEmpty
+                          ? "Show this screen at the counter when you collect your preorder."
+                          : "Show this screen or mention order #$number at the counter when you collect.",
+                      style: const TextStyle(color: muted, fontSize: 12, height: 1.45),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
             FilledButton(
               onPressed: () => Navigator.pop(context),
               style: surfaceFilledButtonStyle(context),

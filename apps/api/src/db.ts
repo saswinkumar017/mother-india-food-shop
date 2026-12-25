@@ -61,7 +61,7 @@ export interface CustomerRow {
   uid: string;
   name: string;
   phone: string;
-  role: "regular" | "admin";
+  role: "regular" | "admin" | "developer";
   isActive: boolean;
   mustChangePassword: boolean;
   createdAt: number;
@@ -262,7 +262,7 @@ function customerFromRow(row: Row): CustomerRow {
     uid: text(row, "uid"),
     name: text(row, "name"),
     phone: text(row, "phone"),
-    role: row.role === "admin" ? "admin" : "regular",
+    role: row.role === "admin" ? "admin" : row.role === "developer" ? "developer" : "regular",
     isActive: flag(row, "is_active"),
     mustChangePassword: flag(row, "must_change_password"),
     createdAt: integer(row, "created_at"),

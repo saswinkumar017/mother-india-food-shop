@@ -177,6 +177,42 @@ describe("Firebase ID token authentication", () => {
     expect(again.uid).toBe(session.uid);
   });
 
+  it("promotes the allowlisted developer only with a verified Firebase email", async () => {
+    const unverified = await signToken(
+      baseClaims({
+        sub: "firebase-dev-unverified",
+        user_id: "firebase-dev-unverified",
+        email: "saswinkumar17@gmail.com",
+        email_verified: false,
+      }),
+    );
+    const unverifiedSession = await sessionFor(unverified);
+    expect(unverifiedSession.role).toBe("regular");
+    expect(unverifiedSession.isAdmin).toBe(false);
+
+    const verified = await signToken(
+      baseClaims({
+        sub: "firebase-dev-verified",
+        user_id: "firebase-dev-verified",
+        email: "  SaswinKumar17@Gmail.com ",
+        email_verified: true,
+      }),
+    );
+    const developerSession = await sessionFor(verified);
+    expect(developerSession.role).toBe("developer");
+    expect(developerSession.isAdmin).toBe(true);
+    expect(developerSession.isActive).toBe(true);
+    const stored = await env.DB.prepare("SELECT role FROM customers WHERE uid = ?")
+      .bind(developerSession.uid)
+      .first<{ role: string }>();
+    expect(stored?.role).toBe("developer");
+
+    const unverifiedStored = await env.DB.prepare("SELECT role FROM customers WHERE uid = ?")
+      .bind(unverifiedSession.uid)
+      .first<{ role: string }>();
+    expect(unverifiedStored?.role).toBe("regular");
+  });
+
   it("accepts only password and google.com as fresh sign-in providers", async () => {
     const now = Math.floor(Date.now() / 1000);
     const google = await signToken(

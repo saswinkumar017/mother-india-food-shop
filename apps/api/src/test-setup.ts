@@ -19,6 +19,7 @@ const customers = [
   ["dev-regular-a", "Anand", "9000000003", "regular", 1, 0],
   ["dev-regular-b", "Bhavani", "9000000004", "regular", 1, 0],
   ["dev-pending", "Inactive Customer", "9000000005", "regular", 0, 1],
+  ["dev-developer", "Developer", "9000000006", "developer", 1, 0],
 ] as const;
 
 await env.DB.batch([
@@ -29,7 +30,7 @@ await env.DB.batch([
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(uid, name, phone, role, active, mustChange, at, at),
   ),
-  ...customers.slice(0, 4).map(([uid]) =>
+  ...customers.filter(([uid]) => uid !== "dev-pending").map(([uid]) =>
     env.DB.prepare(
       "INSERT OR IGNORE INTO identities (id, uid, issuer, subject, created_at) VALUES (?, ?, 'local', ?, ?)",
     ).bind(`seed-${uid}`, uid, uid, at),

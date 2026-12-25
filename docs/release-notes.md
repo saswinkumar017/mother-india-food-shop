@@ -4,6 +4,13 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 
 ## What's in this release
 
+- New **Developer** role for managing the shop from the Android app. Developer accounts can open the admin console, switch to the customer view and return to admin, and see a DEVELOPER badge on Profile and in the admin More tab. Verified sign-in for `saswinkumar17@gmail.com` is promoted to developer.
+- Developer **Customers** tools now show a distinct Developer label and protect admin, developer and your own account from deactivation, role changes or removal. Added **Remove account** for customers without preorder history; accounts with past preorders stay on record.
+- New developer **Cloudflare usage** screen: today's app-tracked API requests against the 100,000/day free allowance, remaining requests and progress, plus documented Worker CPU, D1 read/write and storage limits. A note clarifies that Cloudflare's dashboard remains authoritative for account-wide usage.
+- Customer **Orders** refreshed with an at-a-glance overview and clearer order cards showing pickup, items, total and pay-at-pickup guidance. Each order now has an **Open UPI** action prefilled with the shop UPI ID, order total and order reference, with copy fallback and WhatsApp support.
+- Order confirmation redesigned with a confirmed badge, pickup details, itemised total, counter reminder and direct UPI payment action when a UPI ID is configured.
+- Menu item tap now opens the product sheet with the product name clearly shown above the photo. Adding an item shows an inline confirmation above the menu with its full name, **View basket** and dismiss action instead of a bottom snackbar covering the grid.
+- Admin and developer chat push notifications now reach both roles; generic customer management validates role changes and protects privileged accounts on the API.
 - Fixed the UPI button showing "No UPI app was found" when a UPI app is installed: it now opens the UPI app directly and only falls back to copying the UPI ID when the link cannot be opened.
 - After placing a preorder, the UPI button opens your UPI app with the shop's UPI ID, that order's total and its reference already filled in. The amount stays visible on the order screen, and the copyable UPI ID fallback is still there if no UPI app is found.
 - The update prompt now offers **Later** so updating is never forced: you can keep using the current version, while every fresh launch still shows the prompt after the splash. Accidental back or outside taps cannot dismiss it.

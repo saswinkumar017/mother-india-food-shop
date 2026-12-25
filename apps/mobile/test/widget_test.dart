@@ -32,6 +32,15 @@ const _admin = AuthUser(
   role: "admin",
 );
 
+const _developer = AuthUser(
+  uid: "developer-1",
+  email: "saswinkumar17@gmail.com",
+  name: "Developer",
+  token: "token-d",
+  role: "developer",
+  apiUid: "dev-developer",
+);
+
 const _inactive = AuthUser(
   uid: "firebase-uid",
   email: "inactive@example.com",
@@ -180,6 +189,31 @@ void main() {
 
     expect(find.byType(AdminShell), findsOneWidget);
     expect(find.byType(EntryScreen), findsNothing);
+    expect(find.byType(CustomerShell), findsNothing);
+  });
+
+  testWidgets("a restored developer enters the admin console and can switch between both views", (tester) async {
+    authService.current.value = _developer;
+    await pumpApp(tester);
+    await waitForAutoEntry(tester);
+
+    expect(find.byType(AdminShell), findsOneWidget);
+    expect(find.byType(CustomerShell), findsNothing);
+    final adminShell = tester.widget<AdminShell>(find.byType(AdminShell));
+    adminShell.onCustomerView();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(find.byType(CustomerShell), findsOneWidget);
+    expect(find.byType(AdminShell), findsNothing);
+
+    final customerShell = tester.widget<CustomerShell>(find.byType(CustomerShell));
+    expect(customerShell.onAdminView, isNotNull);
+    customerShell.onAdminView!();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(find.byType(AdminShell), findsOneWidget);
     expect(find.byType(CustomerShell), findsNothing);
   });
 

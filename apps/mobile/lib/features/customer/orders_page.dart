@@ -2,6 +2,7 @@ import "package:flutter/material.dart";
 import "package:intl/intl.dart";
 
 import "../../core/auth_service.dart";
+import "../../core/contact.dart";
 import "../../core/contact_actions.dart";
 import "../../core/content_repository.dart";
 import "../../core/floating_nav_bar.dart";
@@ -142,9 +143,46 @@ class _OrdersPageState extends State<OrdersPage> {
                     itemCount: orders.length + 1,
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (context, index) => index == 0
-                        ? Text(
-                            "Saved ${_savedAtFormat.format(account.savedAt.toLocal())}",
-                            style: TextStyle(color: surfaceMuted(context, alpha: 0.7), fontSize: 11),
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.07),
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.16)),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(Icons.receipt_long_rounded, size: 22, color: Theme.of(context).colorScheme.primary),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            "${orders.length} ${orders.length == 1 ? "preorder" : "preorders"} in your account",
+                                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            "Show your order number at the counter. Payment is confirmed by the staff when you collect.",
+                                            style: TextStyle(color: surfaceMuted(context), fontSize: 11.5, height: 1.4),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                "Saved ${_savedAtFormat.format(account.savedAt.toLocal())}",
+                                style: TextStyle(color: surfaceMuted(context, alpha: 0.7), fontSize: 11),
+                              ),
+                            ],
                           )
                         : _OrderCard(
                             order: orders[index - 1],
@@ -173,24 +211,53 @@ class _OrderCard extends StatelessWidget {
     final items = ((order["items"] as List?) ?? const []).cast<Map<String, dynamic>>();
     final total = order["totalPaise"] as int? ?? 0;
     final pickup = DateTime.tryParse(order["pickupAt"] as String? ?? "");
+    final number = id.isEmpty ? "" : id.split("-").last.toUpperCase();
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: paper,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: highlighted ? Theme.of(context).colorScheme.primary : line, width: highlighted ? 2 : 1),
+        boxShadow: [
+          BoxShadow(
+            color: ink.withValues(alpha: 0.035),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.09),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(Icons.shopping_bag_outlined, color: Theme.of(context).colorScheme.primary, size: 21),
+              ),
+              const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  id.isEmpty ? "Preorder" : "#${id.split("-").last.toUpperCase()}",
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "PREORDER",
+                      style: TextStyle(color: muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      id.isEmpty ? "Preorder" : "#$number",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 8),
@@ -207,12 +274,36 @@ class _OrderCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            pickup == null ? "" : _pickupAtFormat.format(pickup.toLocal()),
-            style: const TextStyle(color: muted, fontSize: 11),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7F2E8),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: line),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.schedule_rounded, size: 16, color: muted),
+                const SizedBox(width: 7),
+                const Text("Pickup", style: TextStyle(color: muted, fontSize: 11.5)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    pickup == null ? "Time not set" : _pickupAtFormat.format(pickup.toLocal()),
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
+          const Text(
+            "ITEMS",
+            style: TextStyle(color: muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+          ),
+          const SizedBox(height: 6),
           for (final item in items)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
@@ -251,26 +342,86 @@ class _OrderCard extends StatelessWidget {
           const Divider(height: 22),
           Row(
             children: [
-              const Text("Total", style: TextStyle(color: muted, fontSize: 12)),
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text("Total", style: TextStyle(color: muted, fontSize: 11)),
+                  SizedBox(height: 1),
+                  Text("Pay at pickup", style: TextStyle(color: muted, fontSize: 10.5)),
+                ],
+              ),
               const Spacer(),
-              Text(formatPaise(total), style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700, fontSize: 16)),
+              Text(formatPaise(total), style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w800, fontSize: 19)),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 12),
           FutureBuilder<Shop>(
             future: shopFuture,
-            builder: (context, snapshot) => Align(
-              alignment: Alignment.centerLeft,
-              child: WhatsAppAction(
-                number: snapshot.data?.whatsappNumber ?? "",
-                message: id.isEmpty ? "Hi, I need help with my order" : "Hi, I need help with order $id",
-                label: "WhatsApp about this order",
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.primary,
-                  side: BorderSide(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35)),
+            builder: (context, snapshot) {
+              final shop = snapshot.data;
+              final hasUpi = shop != null && isValidUpiId(shop.upiId);
+              return Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12)),
                 ),
-              ),
-            ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.payments_outlined, size: 17, color: Theme.of(context).colorScheme.primary),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            hasUpi
+                                ? "Pay at the counter or open UPI for this order. Staff confirm every payment."
+                                : "Pay at the counter when you collect this order.",
+                            style: const TextStyle(color: muted, fontSize: 11.5, height: 1.4),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (hasUpi)
+                          UpiPayButton(
+                            upiId: shop.upiId,
+                            payeeName: shop.name,
+                            note: number.isEmpty ? "Preorder" : "Preorder #$number",
+                            amountPaise: total,
+                            reference: id,
+                            label: "Open UPI",
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                              backgroundColor: Theme.of(context).colorScheme.primary,
+                              side: BorderSide.none,
+                              minimumSize: const Size(0, 44),
+                            ),
+                          ),
+                        WhatsAppAction(
+                          number: shop?.whatsappNumber ?? "",
+                          message: id.isEmpty ? "Hi, I need help with my order" : "Hi, I need help with order $id",
+                          label: "WhatsApp about this order",
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Theme.of(context).colorScheme.primary,
+                            side: BorderSide(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35)),
+                            minimumSize: const Size(0, 44),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         ],
       ),

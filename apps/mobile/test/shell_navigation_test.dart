@@ -13,6 +13,7 @@ import "package:mother_india_mobile/core/floating_nav_bar.dart";
 import "package:mother_india_mobile/core/local_cache.dart";
 import "package:mother_india_mobile/core/theme.dart";
 import "package:mother_india_mobile/features/admin/admin_shell.dart";
+import "package:mother_india_mobile/features/admin/admin_usage_page.dart";
 import "package:mother_india_mobile/features/chat/admin_chat_inbox_page.dart";
 import "package:mother_india_mobile/features/chat/chat_page.dart";
 import "package:mother_india_mobile/features/customer/customer_shell.dart";
@@ -54,6 +55,15 @@ const _admin = AuthUser(
   token: "token",
   role: "admin",
   apiUid: "dev-admin",
+);
+
+const _developer = AuthUser(
+  uid: "user-developer",
+  email: "saswinkumar17@gmail.com",
+  name: "Developer",
+  token: "token",
+  role: "developer",
+  apiUid: "dev-developer",
 );
 
 Finder _navItem(String label) => find.byKey(ValueKey("floating-nav-$label"));
@@ -105,6 +115,21 @@ void main() {
             "customer": {"uid": _customer.uid, "name": _customer.name, "phone": ""},
             "session": {"role": "regular", "isAdmin": false},
             "orders": [],
+          });
+        case "/admin/cloudflare-usage":
+          return _json({
+            "day": "2026-12-25",
+            "apiRequestsToday": 250,
+            "limits": {
+              "workerRequestsPerDay": 100000,
+              "workerCpuMsPerInvocation": 10,
+              "d1RowsReadPerDay": 5000000,
+              "d1RowsWrittenPerDay": 100000,
+              "d1StorageMb": 500,
+              "d1TotalStorageGb": 5,
+              "resetUtc": "00:00 UTC",
+            },
+            "trackingNote": "API requests recorded by this app today.",
           });
         default:
           return _json({});
@@ -268,7 +293,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets("quick-add snackbar keeps the Menu basket and floating nav clear", (tester) async {
+  testWidgets("developer shell shows developer tools and Cloudflare usage", (tester) async {
+    _usePhoneSize(tester);
+    authService.current.value = _developer;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: appTheme,
+          home: AdminShell(onCustomerView: () {}),
+        ),
+      ),
+    );
+    await _pumpFrames(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text("DEVELOPER"), findsOneWidget);
+
+    await tester.tap(_navItem("More"));
+    await _pumpFrames(tester);
+    expect(find.text("Cloudflare usage"), findsOneWidget);
+    await tester.scrollUntilVisible(find.text("Cloudflare usage"), 160);
+    await _pumpFrames(tester);
+    await tester.tap(find.text("Cloudflare usage"));
+    await _pumpFrames(tester);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(AdminCloudflareUsagePage), findsOneWidget);
+    expect(find.text("CLOUDFLARE FREE-PLAN LIMITS"), findsOneWidget);
+    expect(find.text("250"), findsOneWidget);
+    expect(find.text("100,000 / day"), findsNWidgets(2));
+    expect(find.text("5,000,000 / day"), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("quick-add notice shows the item without covering the Menu or basket", (tester) async {
     _usePhoneSize(tester);
     tester.view.physicalSize = const Size(480, 760);
     authService.current.value = _customer;
@@ -340,15 +397,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text("Coconut Bun added to the basket"), findsOneWidget);
-    expect(find.byType(SnackBar), findsOneWidget);
-    final snackFinder = find.byType(SnackBar);
-    final snackSurface = find.descendant(of: snackFinder, matching: find.byType(Material)).first;
-    final surfaceRect = tester.getRect(snackSurface);
+    expect(find.byType(SnackBar), findsNothing);
+    final noticeRect = tester.getRect(find.text("Coconut Bun added to the basket"));
+    final cardNameRect = tester.getRect(find.text("Coconut Bun"));
+    expect(noticeRect.bottom, lessThanOrEqualTo(cardNameRect.top));
     final fabFinder = find.byType(FloatingActionButton);
     expect(fabFinder, findsOneWidget);
     final fabRect = tester.getRect(fabFinder);
     final navRect = tester.getRect(find.byType(FloatingNavBar));
-    expect(surfaceRect.bottom, lessThanOrEqualTo(fabRect.top));
     expect(fabRect.bottom, lessThanOrEqualTo(navRect.top));
     expect(find.descendant(of: fabFinder, matching: find.textContaining("Basket")), findsOneWidget);
     expect(fabFinder.hitTestable(), findsOneWidget);

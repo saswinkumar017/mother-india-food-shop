@@ -112,6 +112,25 @@ app.use(
   }),
 );
 
+// Lightweight app-side API request counter for the developer usage view.
+// It never blocks or fails the actual response if the usage table is behind
+// (for example during a rolling deployment).
+app.use("/api/v1/*", async (c, next) => {
+  await next();
+  if (c.req.method === "OPTIONS" || !c.env?.DB) return;
+  const day = new Date().toISOString().slice(0, 10);
+  try {
+    await c.env.DB.prepare(
+      `INSERT INTO usage_daily (day, api_requests, updated_at) VALUES (?, 1, ?)
+       ON CONFLICT(day) DO UPDATE SET api_requests = api_requests + 1, updated_at = excluded.updated_at`,
+    )
+      .bind(day, Date.now())
+      .run();
+  } catch {
+    // Usage tracking is best-effort.
+  }
+});
+
 // ---------------------------------------------------------------------------
 // Request helpers
 // ---------------------------------------------------------------------------
@@ -355,7 +374,7 @@ const adminCustomerSchema = z
     uid: z.string().min(1).optional(),
     name: z.string().min(1),
     phone: z.string().default(""),
-    role: z.enum(["regular", "admin"]).default("regular"),
+    role: z.enum(["regular", "admin", "developer"]).default("regular"),
     isActive: z.boolean().default(true),
   })
   .strict();
@@ -2259,6 +2278,29 @@ app.get("/api/v1/admin/customers/:uid", async (c) => {
   });
 });
 
+app.get("/api/v1/admin/cloudflare-usage", async (c) => {
+  await requireAdmin(c.req.raw, c.env);
+  const day = new Date().toISOString().slice(0, 10);
+  const row = await c.env.DB.prepare("SELECT api_requests FROM usage_daily WHERE day = ?")
+    .bind(day)
+    .first<{ api_requests: number }>();
+  return c.json({
+    day,
+    apiRequestsToday: Number(row?.api_requests ?? 0),
+    limits: {
+      workerRequestsPerDay: 100000,
+      workerCpuMsPerInvocation: 10,
+      d1RowsReadPerDay: 5000000,
+      d1RowsWrittenPerDay: 100000,
+      d1StorageMb: 500,
+      d1TotalStorageGb: 5,
+      resetUtc: "00:00 UTC",
+    },
+    trackingNote:
+      "API requests recorded by this app today. Cloudflare account usage can also include requests outside this API.",
+  });
+});
+
 app.get("/api/v1/admin/:resource", async (c) => {
   await requireAdmin(c.req.raw, c.env);
   const resource = c.req.param("resource");
@@ -2417,6 +2459,14 @@ app.patch("/api/v1/admin/:resource/:id", async (c) => {
   // Use a permissive object for partial updates; values are still converted
   // through the resource's typed column map and bound as SQL parameters.
   const body = await parseBody(c, z.record(z.string(), z.unknown()));
+  if (resource === "customers") {
+    if ("role" in body && !["regular", "admin", "developer"].includes(String(body.role))) {
+      throw new ApiError(400, "validation_error", "Invalid customer role");
+    }
+    if ("isActive" in body && typeof body.isActive !== "boolean") {
+      throw new ApiError(400, "validation_error", "isActive must be a boolean");
+    }
+  }
   if (resource === "products" && "availability" in body) {
     const availability = z
       .enum(["available", "sold_out", "temporarily_unavailable"])
@@ -2436,6 +2486,14 @@ app.patch("/api/v1/admin/:resource/:id", async (c) => {
 
   const row = await getResourceRow(db, config, id);
   if (!row) throw new ApiError(404, "not_found", "Resource not found");
+  if (resource === "customers") {
+    const protectedAccount = row.role === "admin" || row.role === "developer";
+    const deactivating = body.isActive === false;
+    const changingRole = "role" in body && body.role !== row.role;
+    if ((id === session.uid || protectedAccount) && (deactivating || changingRole)) {
+      throw new ApiError(403, "protected_account", "Admin and developer accounts cannot be deactivated or changed here");
+    }
+  }
   const at = nowMs();
   const raw: Row = { ...row };
   for (const [apiKey, column] of Object.entries(config.fields)) {
@@ -2495,6 +2553,10 @@ app.delete("/api/v1/admin/:resource/:id", async (c) => {
   }
   if (resource === "campaigns" && row.status === "published") throw new Error("campaign_published_conflict");
   if (resource === "customers") {
+    const protectedRole = row.role === "admin" || row.role === "developer";
+    if (id === session.uid || protectedRole) {
+      throw new ApiError(403, "protected_account", "Admin and developer accounts cannot be removed");
+    }
     const history = await db
       .prepare("SELECT COUNT(*) AS n FROM orders WHERE user_id = ?")
       .bind(id)

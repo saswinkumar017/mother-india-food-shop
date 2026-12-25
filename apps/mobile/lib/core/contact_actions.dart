@@ -203,3 +203,58 @@ class UpiPayAction extends StatelessWidget {
     );
   }
 }
+
+/// Compact UPI button for order rows. Uses the same direct launch and copy
+/// fallback as [UpiPayAction], without the full payment card.
+class UpiPayButton extends StatelessWidget {
+  const UpiPayButton({
+    super.key,
+    required this.upiId,
+    required this.payeeName,
+    this.note = "",
+    this.amountPaise,
+    this.reference = "",
+    this.label = "Open UPI",
+    this.style,
+    this.launch,
+  });
+
+  final String upiId;
+  final String payeeName;
+  final String note;
+  final int? amountPaise;
+  final String reference;
+  final String label;
+  final ButtonStyle? style;
+  final LaunchUri? launch;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isValidUpiId(upiId)) return const SizedBox.shrink();
+    final uri = Uri.parse(
+      upiPayUri(
+        upiId: upiId,
+        payeeName: payeeName,
+        note: note,
+        amountPaise: amountPaise,
+        reference: reference,
+      ),
+    );
+    return OutlinedButton.icon(
+      onPressed: () => _openOrFallback(
+        context,
+        uri,
+        launch: launch ?? _launch,
+        fallback: (context) => _CopySheet(
+          title: "UPI",
+          value: upiId,
+          label: "UPI ID",
+          body: "No UPI app was found on this device. Copy the UPI ID and pay from any UPI app.",
+        ),
+      ),
+      icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+      label: Text(label),
+      style: style,
+    );
+  }
+}

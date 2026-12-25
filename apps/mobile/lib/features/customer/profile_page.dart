@@ -109,7 +109,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
-                                user.isAdmin ? "ADMINISTRATOR" : "CUSTOMER",
+                                user.isDeveloper ? "DEVELOPER" : user.isAdmin ? "ADMINISTRATOR" : "CUSTOMER",
                                 style: TextStyle(
                                   color: badge,
                                   fontSize: 9,
