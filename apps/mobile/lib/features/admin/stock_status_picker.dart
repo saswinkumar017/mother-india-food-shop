@@ -135,21 +135,36 @@ class StockStatusChip extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (busy)
-                    SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: option.color),
-                    )
-                  else
-                    Icon(option.icon, size: 16, color: foreground),
+                  // Reserve the same slot for the icon and the spinner so the
+                  // label never shifts sideways while a change is saving.
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: Center(
+                      child: busy
+                          ? SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: option.color),
+                            )
+                          : Icon(option.icon, size: 16, color: foreground),
+                    ),
+                  ),
                   const SizedBox(width: 5),
-                  Text(
-                    option.label,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: foreground,
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        option.label,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                          color: foreground,
+                        ),
+                      ),
                     ),
                   ),
                 ],

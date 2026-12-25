@@ -1755,7 +1755,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
             onTap: () => _openEditor(product, categories),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 8, 8),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
               child: Row(
                 children: [
                   ClipRRect(
@@ -1846,17 +1846,22 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
         return Scaffold(
           floatingActionButton: categories.isEmpty
               ? null
-              : FloatingActionButton.extended(
-                  onPressed: () => _openEditor(null, categories),
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text("New product"),
+              : Padding(
+                  // The shell extends its body behind the floating nav pill,
+                  // so lift the add button clear of the bar.
+                  padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+                  child: FloatingActionButton.extended(
+                    onPressed: () => _openEditor(null, categories),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text("New product"),
+                  ),
                 ),
           body: RefreshIndicator(
             color: surfaceAccent(context),
             onRefresh: refresh,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+              padding: EdgeInsets.fromLTRB(16, 12, 16, floatingNavClearance(context) + 72),
               children: [
                 if (products.isNotEmpty) ...[
                   TextField(
@@ -1879,10 +1884,23 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                     spacing: 6,
                     runSpacing: 6,
                     children: [
-                      ChoiceChip(
-                        label: const Text("All"),
-                        selected: _statusFilter == "all",
-                        onSelected: (_) => setState(() => _statusFilter = "all"),
+                      Builder(
+                        builder: (context) {
+                          final selected = _statusFilter == "all";
+                          final onSelected = Theme.of(context).colorScheme.onPrimary;
+                          return ChoiceChip(
+                            avatar: Icon(Icons.select_all_rounded, size: 16, color: selected ? onSelected : muted),
+                            label: const Text("All"),
+                            labelStyle: TextStyle(
+                              fontSize: 13,
+                              color: selected ? onSelected : ink,
+                              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                            ),
+                            showCheckmark: false,
+                            selected: selected,
+                            onSelected: (_) => setState(() => _statusFilter = "all"),
+                          );
+                        },
                       ),
                       for (final status in stockStatuses) ...[
                         Builder(
@@ -2093,6 +2111,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                     textCapitalization: TextCapitalization.words,
                     decoration: const InputDecoration(labelText: "Name"),
                   ),
+                  const SizedBox(height: 14),
                   TextField(
                     controller: _nameTa,
                     decoration: const InputDecoration(
@@ -2100,14 +2119,16 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                       helperText: "Used when the Tamil menu is on.",
                     ),
                   ),
+                  const SizedBox(height: 14),
                   TextField(
                     controller: _price,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(labelText: "Price (₹)"),
                   ),
+                  const SizedBox(height: 14),
                   if (widget.categories.isEmpty)
                     const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
+                      padding: EdgeInsets.symmetric(vertical: 4),
                       child: Text(
                         "No categories are available. Add one in the shop admin first.",
                         style: TextStyle(color: brand, fontSize: 12.5, height: 1.45),
@@ -2127,6 +2148,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                       ],
                       onChanged: (value) => setState(() => _categoryId = value),
                     ),
+                  const SizedBox(height: 14),
                   TextField(
                     controller: _image,
                     decoration: const InputDecoration(
@@ -2134,11 +2156,13 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                       hintText: "/images/mysore-pak.jpg",
                     ),
                   ),
+                  const SizedBox(height: 14),
                   TextField(
                     controller: _description,
                     maxLines: 3,
                     decoration: const InputDecoration(labelText: "Description (optional)"),
                   ),
+                  const SizedBox(height: 20),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -2148,27 +2172,37 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          for (final option in const [
-                            MapEntry("available", "Available"),
-                            MapEntry("sold_out", "Sold out"),
-                            MapEntry("temporarily_unavailable", "Temporarily unavailable"),
-                          ])
-                            ChoiceChip(
-                              label: Text(option.value),
-                              selected: _availability == option.key,
-                              onSelected: _saving ? null : (_) => setState(() => _availability = option.key),
+                          for (final status in stockStatuses)
+                            Builder(
+                              builder: (context) {
+                                final selected = _availability == status.key;
+                                final onStatus = readableTextOn(status.color, preferred: ink);
+                                return ChoiceChip(
+                                  avatar: Icon(status.icon, size: 16, color: selected ? onStatus : muted),
+                                  label: Text(status.label),
+                                  labelStyle: TextStyle(
+                                    fontSize: 13,
+                                    color: selected ? onStatus : ink,
+                                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                                  ),
+                                  showCheckmark: false,
+                                  selected: selected,
+                                  selectedColor: status.color,
+                                  onSelected: _saving ? null : (_) => setState(() => _availability = status.key),
+                                );
+                              },
                             ),
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                       const Text(
                         "Unavailable products stay visible but cannot be added.",
-                        style: TextStyle(fontSize: 11.5),
+                        style: TextStyle(color: muted, fontSize: 11.5),
                       ),
                     ],
                   ),
                   if (_error != null) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 14),
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(color: brand.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
@@ -2176,12 +2210,18 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                     ),
                   ],
                   if (!_isNew) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 14),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
                         onPressed: _saving ? null : _remove,
-                        style: TextButton.styleFrom(foregroundColor: brand),
+                        style: TextButton.styleFrom(
+                          foregroundColor: brand,
+                          padding: EdgeInsets.zero,
+                          alignment: Alignment.centerLeft,
+                          minimumSize: const Size(0, 44),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
                         icon: const Icon(Icons.delete_outline_rounded, size: 18),
                         label: const Text("Remove product"),
                       ),
