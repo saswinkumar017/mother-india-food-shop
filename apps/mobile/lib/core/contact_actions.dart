@@ -6,29 +6,25 @@ import "contact.dart";
 import "theme.dart";
 
 typedef LaunchUri = Future<bool> Function(Uri uri);
-typedef CanLaunchUri = Future<bool> Function(Uri uri);
 
 Future<bool> _launch(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
-Future<bool> _canLaunch(Uri uri) => canLaunchUrl(uri);
 
 /// Opens [uri] when a handler exists. Otherwise shows [fallback] so the
 /// customer still gets the number or UPI ID to copy. Injected launchers keep
 /// the widgets testable without a platform.
 ///
-/// [checkCanLaunch] is for intents that must be probed first (UPI). Plain
-/// https links are attempted directly: Android package visibility can make
-/// `canLaunchUrl` report false even when WhatsApp or a browser is installed.
+/// Links are attempted directly: Android package visibility can make
+/// `canLaunchUrl` report false even when WhatsApp, a browser or a UPI app is
+/// installed.
 Future<void> _openOrFallback(
   BuildContext context,
   Uri uri, {
   required WidgetBuilder fallback,
   LaunchUri launch = _launch,
-  CanLaunchUri canLaunch = _canLaunch,
-  bool checkCanLaunch = false,
 }) async {
   var opened = false;
   try {
-    if (!checkCanLaunch || await canLaunch(uri)) opened = await launch(uri);
+    opened = await launch(uri);
   } catch (_) {
     opened = false;
   }
@@ -92,7 +88,6 @@ class WhatsAppAction extends StatelessWidget {
     this.label = "WhatsApp",
     this.style,
     this.launch,
-    this.canLaunch,
   });
 
   final String number;
@@ -100,7 +95,6 @@ class WhatsAppAction extends StatelessWidget {
   final String label;
   final ButtonStyle? style;
   final LaunchUri? launch;
-  final CanLaunchUri? canLaunch;
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +106,6 @@ class WhatsAppAction extends StatelessWidget {
         context,
         Uri.parse(link),
         launch: launch ?? _launch,
-        canLaunch: canLaunch ?? _canLaunch,
         fallback: (context) => _CopySheet(
           title: "WhatsApp",
           value: "+$digits",
@@ -138,7 +131,6 @@ class UpiPayAction extends StatelessWidget {
     this.amountPaise,
     this.reference = "",
     this.launch,
-    this.canLaunch,
   });
 
   final String upiId;
@@ -147,7 +139,6 @@ class UpiPayAction extends StatelessWidget {
   final int? amountPaise;
   final String reference;
   final LaunchUri? launch;
-  final CanLaunchUri? canLaunch;
 
   @override
   Widget build(BuildContext context) {
@@ -197,8 +188,6 @@ class UpiPayAction extends StatelessWidget {
             context,
             uri,
             launch: launch ?? _launch,
-            canLaunch: canLaunch ?? _canLaunch,
-            checkCanLaunch: true,
             fallback: (context) => _CopySheet(
               title: "UPI",
               value: upiId,

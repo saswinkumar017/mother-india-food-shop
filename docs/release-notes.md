@@ -4,6 +4,7 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 
 ## What's in this release
 
+- Fixed the UPI button showing "No UPI app was found" when a UPI app is installed: it now opens the UPI app directly and only falls back to copying the UPI ID when the link cannot be opened.
 - After placing a preorder, the UPI button opens your UPI app with the shop's UPI ID, that order's total and its reference already filled in. The amount stays visible on the order screen, and the copyable UPI ID fallback is still there if no UPI app is found.
 - The update prompt now offers **Later** so updating is never forced: you can keep using the current version, while every fresh launch still shows the prompt after the splash. Accidental back or outside taps cannot dismiss it.
 - Admin order details now open WhatsApp to the **customer** rather than the shop, hidden when the customer's number is unavailable. Shop settings save reliably even while placeholder contact numbers remain—the preview still flags them and keeps customer Call and WhatsApp actions hidden.

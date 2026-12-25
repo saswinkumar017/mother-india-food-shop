@@ -16,7 +16,6 @@ void main() {
           payeeName: "Mother India Food Shop",
           amountPaise: 6500,
           reference: "ord-12345",
-          canLaunch: (_) async => false,
           launch: (_) async => false,
         ),
       ));
@@ -45,7 +44,6 @@ void main() {
           payeeName: "Mother India Food Shop",
           amountPaise: 6500,
           reference: "ord-12345",
-          canLaunch: (_) async => true,
           launch: (uri) async {
             opened = uri;
             return true;
@@ -71,7 +69,6 @@ void main() {
     await tester.pumpWidget(_host(
       WhatsAppAction(
         number: "8667834495",
-        canLaunch: (_) async => false,
         launch: (_) async => false,
       ),
     ));
