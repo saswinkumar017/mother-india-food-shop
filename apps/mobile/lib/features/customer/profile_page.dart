@@ -244,9 +244,10 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: line)),
+      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.line)),
       child: Material(
         type: MaterialType.transparency,
         child: ListTile(
@@ -255,9 +256,9 @@ class _Tile extends StatelessWidget {
           leading: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 22),
           // ListTile defaults to colorScheme.onSurface, which is light ink on
           // a dark campaign; this tile is paper, so pin the dark card inks.
-          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: ink)),
-          subtitle: Text(subtitle, style: const TextStyle(fontSize: 12, color: muted)),
-          trailing: const Icon(Icons.chevron_right_rounded, color: muted),
+          title: Text(title, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: c.ink)),
+          subtitle: Text(subtitle, style: TextStyle(fontSize: 12, color: c.muted)),
+          trailing: Icon(Icons.chevron_right_rounded, color: c.muted),
         ),
       ),
     );

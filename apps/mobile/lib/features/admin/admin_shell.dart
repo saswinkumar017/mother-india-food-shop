@@ -4,6 +4,7 @@ import "../../core/app_update.dart";
 import "../../core/auth_service.dart";
 import "../../core/campaign_scope.dart";
 import "../../core/floating_nav_bar.dart";
+import "../../core/new_year_campaign.dart";
 import "../../core/shop_chrome.dart";
 import "../../core/theme.dart";
 import "../chat/admin_chat_inbox_page.dart";
@@ -48,7 +49,7 @@ class _AdminShellState extends State<AdminShell> {
 
   Future<void> _openTool(String title, Widget page) async {
     final palette = CampaignScope.maybeOf(context)?.palette ?? CampaignPalette.base;
-    final chrome = adminChromeThemeFor(palette);
+    final chrome = NewYearCampaign.active ? newYearAdminTheme() : adminChromeThemeFor(palette);
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -80,9 +81,11 @@ class _AdminShellState extends State<AdminShell> {
   Widget build(BuildContext context) {
     final user = authService.current.value;
     final palette = CampaignScope.maybeOf(context)?.palette ?? CampaignPalette.base;
-    final chrome = adminChromeThemeFor(palette);
+    final chrome = NewYearCampaign.active ? newYearAdminTheme() : adminChromeThemeFor(palette);
     final chromeText = chrome.appBarTheme.foregroundColor ?? paper;
-    final ownerInk = readableTextOn(palette.primary, preferred: palette.accent);
+    final ownerInk = NewYearCampaign.active
+        ? newYearGold
+        : readableTextOn(palette.primary, preferred: palette.accent);
     final pages = [
       AdminDashboardPage(
         onOpenOrders: () => setState(() => _index = 1),
@@ -195,8 +198,13 @@ class _AdminMore extends StatelessWidget {
     // Same authoritative palette as the customer shell, so switching views
     // never changes the campaign identity.
     final palette = CampaignScope.maybeOf(context)?.palette ?? CampaignPalette.base;
-    final heroText = readableTextOn(palette.primary, preferred: paper);
-    final heroInk = readableTextOn(palette.accent, preferred: palette.primary);
+    final festival = NewYearCampaign.active;
+    final heroText = festival ? newYearCream : readableTextOn(palette.primary, preferred: paper);
+    final heroAccent = festival ? newYearGold : palette.accent;
+    final heroInk = readableTextOn(heroAccent, preferred: festival ? newYearWineDeep : palette.primary);
+    final heroColors = festival
+        ? const [newYearWine, newYearWineDeep]
+        : [palette.primary, Color.lerp(palette.primary, palette.accent, 0.35)!];
     return ListView(
       padding: EdgeInsets.fromLTRB(20, 6, 20, floatingNavClearance(context)),
       children: [
@@ -204,17 +212,18 @@ class _AdminMore extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [palette.primary, Color.lerp(palette.primary, palette.accent, 0.35)!],
+              colors: heroColors,
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
+            border: festival ? Border.all(color: newYearGold.withValues(alpha: 0.3)) : null,
             borderRadius: BorderRadius.circular(22),
           ),
           child: Row(
             children: [
               CircleAvatar(
                 radius: 25,
-                backgroundColor: palette.accent,
+                backgroundColor: heroAccent,
                 child: Text(
                   initialsOf(user?.name ?? "Admin"),
                   style: TextStyle(color: heroInk, fontWeight: FontWeight.w800, fontSize: 15),
@@ -228,10 +237,31 @@ class _AdminMore extends StatelessWidget {
                     Text(user?.name ?? "Administrator", style: TextStyle(color: heroText, fontSize: 16, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 2),
                     Text(user?.email ?? "", maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: heroText.withValues(alpha: 0.7), fontSize: 11.5)),
+                    if (festival) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: newYearGold.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: newYearGold.withValues(alpha: 0.32)),
+                        ),
+                        child: Text(
+                          "FESTIVAL PREVIEW · NEW YEAR 2027",
+                          style: TextStyle(
+                            color: newYearGoldBright,
+                            fontSize: 8,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.9,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
-              Icon(Icons.verified_user_rounded, color: palette.accent, size: 22),
+              Icon(Icons.verified_user_rounded, color: heroAccent, size: 22),
             ],
           ),
         ),

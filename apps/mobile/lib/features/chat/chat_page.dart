@@ -300,6 +300,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   }
 
   Widget _buildBody(BuildContext context, ChatController? controller) {
+    final c = context.shop;
     if (_signedOut) {
       return const _ChatStateCard(
         icon: Icons.lock_outline_rounded,
@@ -314,13 +315,13 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     final messages = controller.messages;
     if (messages.isEmpty) {
       if (controller.syncing) {
-        return const Center(
+        return Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               CircularProgressIndicator(),
               SizedBox(height: 12),
-              Text("Checking for messages…", style: TextStyle(fontSize: 12.5, color: muted)),
+              Text("Checking for messages…", style: TextStyle(fontSize: 12.5, color: c.muted)),
             ],
           ),
         );
@@ -432,10 +433,11 @@ class _Composer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     final scheme = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
-        color: paper,
+        color: c.card,
         border: Border(top: BorderSide(color: line.withValues(alpha: 0.9))),
       ),
       child: Center(
@@ -458,21 +460,21 @@ class _Composer extends StatelessWidget {
                     textCapitalization: TextCapitalization.sentences,
                     textInputAction: TextInputAction.send,
                     onSubmitted: (_) => onSend(),
-                    style: const TextStyle(color: ink, fontSize: 14.5),
+                    style: TextStyle(color: c.ink, fontSize: 14.5),
                     decoration: InputDecoration(
                       counterText: "",
                       hintText: "Write a message…",
-                      hintStyle: const TextStyle(color: muted, fontSize: 14),
+                      hintStyle: TextStyle(color: c.muted, fontSize: 14),
                       filled: true,
-                      fillColor: cream,
+                      fillColor: c.raised,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(20),
-                        borderSide: const BorderSide(color: line),
+                        borderSide: BorderSide(color: c.line),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(20),
-                        borderSide: const BorderSide(color: line),
+                        borderSide: BorderSide(color: c.line),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(20),
@@ -493,8 +495,8 @@ class _Composer extends StatelessWidget {
                       style: IconButton.styleFrom(
                         backgroundColor: scheme.primary,
                         foregroundColor: scheme.onPrimary,
-                        disabledBackgroundColor: line,
-                        disabledForegroundColor: muted,
+                        disabledBackgroundColor: c.line,
+                        disabledForegroundColor: c.muted,
                         minimumSize: const Size(44, 44),
                       ),
                       icon: const Icon(Icons.send_rounded, size: 19),
@@ -525,11 +527,12 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     final scheme = Theme.of(context).colorScheme;
     final own = message.senderRole == viewerRole;
-    final bubbleColor = own ? scheme.primary : paper;
-    final textColor = own ? scheme.onPrimary : ink;
-    final secondary = own ? scheme.onPrimary.withValues(alpha: 0.78) : muted;
+    final bubbleColor = own ? scheme.primary : c.card;
+    final textColor = own ? scheme.onPrimary : c.ink;
+    final secondary = own ? scheme.onPrimary.withValues(alpha: 0.78) : c.muted;
     final local = message.createdAt.toLocal();
     final time = DateFormat("h:mm a").format(local);
     final status = own
@@ -583,7 +586,7 @@ class _MessageBubble extends StatelessWidget {
           if (!own)
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 2),
-              child: Text(otherName, style: const TextStyle(color: muted, fontSize: 10.5, fontWeight: FontWeight.w700)),
+              child: Text(otherName, style: TextStyle(color: c.muted, fontSize: 10.5, fontWeight: FontWeight.w700)),
             ),
           Row(
             mainAxisAlignment: own ? MainAxisAlignment.end : MainAxisAlignment.start,
@@ -595,10 +598,10 @@ class _MessageBubble extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: bubbleColor,
                     borderRadius: radius,
-                    border: own ? null : Border.all(color: line),
+                    border: own ? null : Border.all(color: c.line),
                     boxShadow: [
                       BoxShadow(
-                        color: ink.withValues(alpha: 0.05),
+                        color: c.ink.withValues(alpha: 0.05),
                         blurRadius: 8,
                         offset: const Offset(0, 2),
                       ),
@@ -638,17 +641,18 @@ class _DaySeparator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Center(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: paper.withValues(alpha: 0.78),
+            color: c.card.withValues(alpha: 0.78),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: line),
+            border: Border.all(color: c.line),
           ),
-          child: Text(_label(), style: const TextStyle(color: muted, fontSize: 10.5, fontWeight: FontWeight.w700)),
+          child: Text(_label(), style: TextStyle(color: c.muted, fontSize: 10.5, fontWeight: FontWeight.w700)),
         ),
       ),
     );
@@ -706,6 +710,7 @@ class _ChatStateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     final accent = surfaceAccent(context);
     return Center(
       child: SingleChildScrollView(
@@ -714,7 +719,7 @@ class _ChatStateCard extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 420),
           child: Container(
             padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(22), border: Border.all(color: line)),
+            decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(22), border: Border.all(color: c.line)),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -725,9 +730,9 @@ class _ChatStateCard extends StatelessWidget {
                   child: Icon(icon, color: accent, size: 26),
                 ),
                 const SizedBox(height: 14),
-                Text(title, textAlign: TextAlign.center, style: const TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w700)),
+                Text(title, textAlign: TextAlign.center, style: TextStyle(color: c.ink, fontSize: 18, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
-                Text(body, textAlign: TextAlign.center, style: const TextStyle(color: muted, fontSize: 12.5, height: 1.45)),
+                Text(body, textAlign: TextAlign.center, style: TextStyle(color: c.muted, fontSize: 12.5, height: 1.45)),
                 if (action != null) ...[const SizedBox(height: 16), action!],
               ],
             ),

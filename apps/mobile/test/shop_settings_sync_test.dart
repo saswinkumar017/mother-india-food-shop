@@ -140,11 +140,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.byType(UpiPayButton),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.tap(find.byKey(const ValueKey("customer-order-ord-12345")));
+    await tester.pumpAndSettle();
     expect(tester.widget<UpiPayButton>(find.byType(UpiPayButton)).upiId, "fresh@okaxis");
   });
 }

@@ -27,14 +27,40 @@ final appTheme = ThemeData(
     onSurface: ink,
   ),
   scaffoldBackgroundColor: cream,
+  extensions: const [ShopColors.light],
   splashFactory: InkSparkle.splashFactory,
   textTheme: const TextTheme(
-    displayLarge: TextStyle(fontFamily: displayFamily, fontSize: 40, height: 1.05, fontWeight: FontWeight.w700, color: ink),
-    displayMedium: TextStyle(fontFamily: displayFamily, fontSize: 32, height: 1.1, fontWeight: FontWeight.w700, color: ink),
-    headlineMedium: TextStyle(fontFamily: displayFamily, fontSize: 26, height: 1.15, fontWeight: FontWeight.w700, color: ink),
-    headlineSmall: TextStyle(fontFamily: displayFamily, fontSize: 22, height: 1.2, fontWeight: FontWeight.w600, color: ink),
-    titleLarge: TextStyle(fontFamily: displayFamily, fontSize: 20, fontWeight: FontWeight.w600, color: ink),
-    titleMedium: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: ink),
+    displayLarge: TextStyle(
+        fontFamily: displayFamily,
+        fontSize: 40,
+        height: 1.05,
+        fontWeight: FontWeight.w700,
+        color: ink),
+    displayMedium: TextStyle(
+        fontFamily: displayFamily,
+        fontSize: 32,
+        height: 1.1,
+        fontWeight: FontWeight.w700,
+        color: ink),
+    headlineMedium: TextStyle(
+        fontFamily: displayFamily,
+        fontSize: 26,
+        height: 1.15,
+        fontWeight: FontWeight.w700,
+        color: ink),
+    headlineSmall: TextStyle(
+        fontFamily: displayFamily,
+        fontSize: 22,
+        height: 1.2,
+        fontWeight: FontWeight.w600,
+        color: ink),
+    titleLarge: TextStyle(
+        fontFamily: displayFamily,
+        fontSize: 20,
+        fontWeight: FontWeight.w600,
+        color: ink),
+    titleMedium:
+        TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: ink),
     bodyLarge: TextStyle(fontSize: 15, height: 1.45, color: ink),
     bodyMedium: TextStyle(fontSize: 14, height: 1.45, color: muted),
     labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
@@ -53,14 +79,19 @@ final appTheme = ThemeData(
       statusBarColor: cream,
       systemStatusBarContrastEnforced: false,
     ),
-    titleTextStyle: const TextStyle(fontFamily: displayFamily, fontSize: 22, fontWeight: FontWeight.w600, color: ink),
+    titleTextStyle: const TextStyle(
+        fontFamily: displayFamily,
+        fontSize: 22,
+        fontWeight: FontWeight.w600,
+        color: ink),
   ),
   filledButtonTheme: FilledButtonThemeData(
     style: FilledButton.styleFrom(
       minimumSize: const Size.fromHeight(54),
       backgroundColor: brand,
       foregroundColor: paper,
-      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: 0.2),
+      textStyle: const TextStyle(
+          fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: 0.2),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
   ),
@@ -82,16 +113,24 @@ final appTheme = ThemeData(
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     hintStyle: const TextStyle(color: muted),
     labelStyle: const TextStyle(color: muted),
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: line)),
-    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: line)),
-    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: brand, width: 1.4)),
+    border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: line)),
+    enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: line)),
+    focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: brand, width: 1.4)),
   ),
   cardTheme: CardThemeData(
     color: paper,
     elevation: 0,
     surfaceTintColor: Colors.transparent,
     margin: EdgeInsets.zero,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: line)),
+    shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: line)),
   ),
   dividerTheme: const DividerThemeData(color: line, thickness: 1, space: 1),
   navigationBarTheme: NavigationBarThemeData(
@@ -104,7 +143,9 @@ final appTheme = ThemeData(
     labelTextStyle: WidgetStateProperty.resolveWith(
       (states) => TextStyle(
         fontSize: 11,
-        fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+        fontWeight: states.contains(WidgetState.selected)
+            ? FontWeight.w700
+            : FontWeight.w500,
         color: states.contains(WidgetState.selected) ? maroon : muted,
       ),
     ),
@@ -134,7 +175,8 @@ final appTheme = ThemeData(
   bottomSheetTheme: const BottomSheetThemeData(
     backgroundColor: paper,
     surfaceTintColor: Colors.transparent,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
   ),
 );
 
@@ -145,7 +187,9 @@ ThemeData adminChromeThemeFor(CampaignPalette palette) {
   final branded = campaignThemeFor(palette);
   final chromeText = readableTextOn(palette.primary, preferred: paper);
   final softChromeText = chromeText.withValues(alpha: 0.72);
-  final overlay = chromeText.computeLuminance() > 0.5 ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
+  final overlay = chromeText.computeLuminance() > 0.5
+      ? SystemUiOverlayStyle.light
+      : SystemUiOverlayStyle.dark;
   return branded.copyWith(
     appBarTheme: branded.appBarTheme.copyWith(
       backgroundColor: palette.primary,
@@ -154,7 +198,8 @@ ThemeData adminChromeThemeFor(CampaignPalette palette) {
         statusBarColor: palette.primary,
         systemStatusBarContrastEnforced: false,
       ),
-      titleTextStyle: branded.appBarTheme.titleTextStyle?.copyWith(color: chromeText),
+      titleTextStyle:
+          branded.appBarTheme.titleTextStyle?.copyWith(color: chromeText),
     ),
     navigationBarTheme: branded.navigationBarTheme.copyWith(
       backgroundColor: palette.primary,
@@ -162,14 +207,20 @@ ThemeData adminChromeThemeFor(CampaignPalette palette) {
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
           fontSize: 11,
-          fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
-          color: states.contains(WidgetState.selected) ? chromeText : softChromeText,
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.w700
+              : FontWeight.w500,
+          color: states.contains(WidgetState.selected)
+              ? chromeText
+              : softChromeText,
         ),
       ),
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
           size: 24,
-          color: states.contains(WidgetState.selected) ? chromeText : softChromeText,
+          color: states.contains(WidgetState.selected)
+              ? chromeText
+              : softChromeText,
         ),
       ),
     ),
@@ -215,7 +266,9 @@ Color readableTextOn(Color background, {Color preferred = ink}) {
 /// bare-surface icons, prices and links switch to the festival accent.
 Color surfaceAccent(BuildContext context) {
   final scheme = Theme.of(context).colorScheme;
-  return _contrast(scheme.primary, scheme.surface) >= 3 ? scheme.primary : scheme.secondary;
+  return _contrast(scheme.primary, scheme.surface) >= 3
+      ? scheme.primary
+      : scheme.secondary;
 }
 
 /// Secondary copy drawn straight on the page surface, matching the alpha
@@ -227,7 +280,9 @@ Color surfaceMuted(BuildContext context, {double alpha = 0.72}) =>
 /// red on dark campaign surfaces so the message stays legible.
 Color surfaceError(BuildContext context) {
   final scheme = Theme.of(context).colorScheme;
-  return _contrast(brand, scheme.surface) >= 3 ? brand : const Color(0xFFFFB4AB);
+  return _contrast(brand, scheme.surface) >= 3
+      ? brand
+      : const Color(0xFFFFB4AB);
 }
 
 /// Success copy/icon drawn straight on the page surface; switches to a light
@@ -272,6 +327,188 @@ ButtonStyle? surfaceFilledButtonStyle(BuildContext context) {
 Color surfaceFilledForeground(BuildContext context) {
   final scheme = Theme.of(context).colorScheme;
   return readableTextOn(surfaceAccent(context), preferred: scheme.primary);
+}
+
+/// Resolved surface and ink palette for customer-facing pages.
+///
+/// Light mode keeps the shipped cream/paper/maroon counter look. The New Year
+/// "Midnight" campaign swaps the whole palette to wine-dark cards with gold
+/// ink, while admin tools keep their readable cream canvas. Pages read these
+/// tokens from the ambient theme instead of hard-coding [paper] and [ink], so
+/// light and festival appearances stay in sync from one source.
+@immutable
+class ShopColors extends ThemeExtension<ShopColors> {
+  const ShopColors({
+    required this.midnight,
+    required this.page,
+    required this.card,
+    required this.raised,
+    required this.ink,
+    required this.muted,
+    required this.line,
+    required this.brand,
+    required this.deep,
+    required this.accent,
+    required this.leaf,
+    required this.onBrand,
+    required this.gold,
+    required this.goldBright,
+    required this.goldDeep,
+    required this.wine,
+    required this.wineDeep,
+  });
+
+  final bool midnight;
+  final Color page;
+  final Color card;
+  final Color raised;
+  final Color ink;
+  final Color muted;
+  final Color line;
+  final Color brand;
+  final Color deep;
+  final Color accent;
+  final Color leaf;
+  final Color onBrand;
+  final Color gold;
+  final Color goldBright;
+  final Color goldDeep;
+  final Color wine;
+  final Color wineDeep;
+
+  static const light = ShopColors(
+    midnight: false,
+    page: cream,
+    card: paper,
+    raised: Color(0xFFF7F2E8),
+    ink: Color(0xFF241512),
+    muted: Color(0xFF6B4A3A),
+    line: Color(0xFFE7D8C3),
+    brand: Color(0xFFA5121F),
+    deep: maroon,
+    accent: marigold,
+    leaf: Color(0xFF1D5A3A),
+    onBrand: paper,
+    gold: marigold,
+    goldBright: Color(0xFFFFE7B4),
+    goldDeep: Color(0xFFEFB877),
+    wine: maroon,
+    wineDeep: Color(0xFF241512),
+  );
+
+  static const midnightPalette = ShopColors(
+    midnight: true,
+    page: Color(0xFF190D10),
+    card: Color(0xFF221014),
+    raised: Color(0xFF2C151A),
+    ink: Color(0xFFFFF3DF),
+    muted: Color(0xFFD8BFB3),
+    line: Color(0xFF4A2B2D),
+    brand: Color(0xFFF3CF92),
+    deep: Color(0xFF300E15),
+    accent: Color(0xFFF3CF92),
+    leaf: Color(0xFF9FE7BD),
+    onBrand: Color(0xFF2A1014),
+    gold: Color(0xFFF3CF92),
+    goldBright: Color(0xFFFFE7B4),
+    goldDeep: Color(0xFFEFB877),
+    wine: Color(0xFF4C111C),
+    wineDeep: Color(0xFF190D10),
+  );
+
+  static ShopColors of(BuildContext context) =>
+      Theme.of(context).extension<ShopColors>() ?? light;
+
+  /// Filled status pill colour, softened for dark wine cards.
+  Color statusFill(String status) {
+    if (!midnight) return statusColor(status);
+    return switch (status) {
+      "completed" || "paid" => const Color(0xFF2B5A43),
+      "cancelled" || "void" => const Color(0xFF51413D),
+      "ready" => const Color(0xFF755424),
+      _ => const Color(0xFF5E1B23),
+    };
+  }
+
+  /// Readable label/icon colour on [statusFill].
+  Color statusInk(String status) {
+    if (!midnight) return statusTextColor(status);
+    return switch (status) {
+      "completed" || "paid" => const Color(0xFFB7F3CE),
+      "cancelled" || "void" => const Color(0xFFE5D4C9),
+      "ready" => const Color(0xFFFFDC96),
+      _ => const Color(0xFFFFB9B9),
+    };
+  }
+
+  @override
+  ShopColors copyWith({
+    bool? midnight,
+    Color? page,
+    Color? card,
+    Color? raised,
+    Color? ink,
+    Color? muted,
+    Color? line,
+    Color? brand,
+    Color? deep,
+    Color? accent,
+    Color? leaf,
+    Color? onBrand,
+    Color? gold,
+    Color? goldBright,
+    Color? goldDeep,
+    Color? wine,
+    Color? wineDeep,
+  }) =>
+      ShopColors(
+        midnight: midnight ?? this.midnight,
+        page: page ?? this.page,
+        card: card ?? this.card,
+        raised: raised ?? this.raised,
+        ink: ink ?? this.ink,
+        muted: muted ?? this.muted,
+        line: line ?? this.line,
+        brand: brand ?? this.brand,
+        deep: deep ?? this.deep,
+        accent: accent ?? this.accent,
+        leaf: leaf ?? this.leaf,
+        onBrand: onBrand ?? this.onBrand,
+        gold: gold ?? this.gold,
+        goldBright: goldBright ?? this.goldBright,
+        goldDeep: goldDeep ?? this.goldDeep,
+        wine: wine ?? this.wine,
+        wineDeep: wineDeep ?? this.wineDeep,
+      );
+
+  @override
+  ShopColors lerp(ThemeExtension<ShopColors>? other, double t) {
+    if (other is! ShopColors) return this;
+    return ShopColors(
+      midnight: t < 0.5 ? midnight : other.midnight,
+      page: Color.lerp(page, other.page, t)!,
+      card: Color.lerp(card, other.card, t)!,
+      raised: Color.lerp(raised, other.raised, t)!,
+      ink: Color.lerp(ink, other.ink, t)!,
+      muted: Color.lerp(muted, other.muted, t)!,
+      line: Color.lerp(line, other.line, t)!,
+      brand: Color.lerp(brand, other.brand, t)!,
+      deep: Color.lerp(deep, other.deep, t)!,
+      accent: Color.lerp(accent, other.accent, t)!,
+      leaf: Color.lerp(leaf, other.leaf, t)!,
+      onBrand: Color.lerp(onBrand, other.onBrand, t)!,
+      gold: Color.lerp(gold, other.gold, t)!,
+      goldBright: Color.lerp(goldBright, other.goldBright, t)!,
+      goldDeep: Color.lerp(goldDeep, other.goldDeep, t)!,
+      wine: Color.lerp(wine, other.wine, t)!,
+      wineDeep: Color.lerp(wineDeep, other.wineDeep, t)!,
+    );
+  }
+}
+
+/// Convenience accessor: `context.shop` resolves the ambient [ShopColors].
+extension ShopColorContext on BuildContext {
+  ShopColors get shop => ShopColors.of(this);
 }
 
 /// The active colours for the customer shell. [base] is exactly today's shipped
@@ -329,7 +566,8 @@ ThemeData campaignThemeFor(CampaignPalette palette) {
   final onAccent = readableTextOn(palette.accent, preferred: paper);
   // Selected customer nav items sit on the fixed paper navigation bar, so the
   // campaign primary is checked against paper rather than a themed surface.
-  final navSelected = _contrast(palette.primary, paper) >= 3 ? palette.primary : palette.accent;
+  final navSelected =
+      _contrast(palette.primary, paper) >= 3 ? palette.primary : palette.accent;
   return base.copyWith(
     colorScheme: base.colorScheme.copyWith(
       primary: palette.primary,
@@ -339,14 +577,16 @@ ThemeData campaignThemeFor(CampaignPalette palette) {
       // Material 3 draws the FAB, chips and other containers from these, so a
       // campaign can never leak the seeded vermilion/pink defaults.
       primaryContainer: palette.accent,
-      onPrimaryContainer: readableTextOn(palette.accent, preferred: palette.primary),
+      onPrimaryContainer:
+          readableTextOn(palette.accent, preferred: palette.primary),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(54),
         backgroundColor: palette.primary,
         foregroundColor: onPrimary,
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: 0.2),
+        textStyle: const TextStyle(
+            fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: 0.2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     ),
@@ -373,7 +613,9 @@ ThemeData campaignThemeFor(CampaignPalette palette) {
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
           fontSize: 11,
-          fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.w700
+              : FontWeight.w500,
           color: states.contains(WidgetState.selected) ? navSelected : muted,
         ),
       ),
@@ -409,7 +651,11 @@ ThemeData campaignThemeFor(CampaignPalette palette) {
 }
 
 String initialsOf(String name) {
-  final parts = name.trim().split(RegExp(r"\s+")).where((part) => part.isNotEmpty).toList();
+  final parts = name
+      .trim()
+      .split(RegExp(r"\s+"))
+      .where((part) => part.isNotEmpty)
+      .toList();
   if (parts.isEmpty) return "MI";
   if (parts.length == 1) {
     final single = parts.first;

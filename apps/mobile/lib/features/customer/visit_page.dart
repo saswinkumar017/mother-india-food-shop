@@ -81,6 +81,7 @@ class _VisitPageState extends State<VisitPage> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     return FutureBuilder<Shop>(
       future: _shop,
       builder: (context, snapshot) {
@@ -125,9 +126,9 @@ class _VisitPageState extends State<VisitPage> {
                       child: Container(
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
-                          color: paper,
+                          color: c.card,
                           borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: line),
+                          border: Border.all(color: c.line),
                         ),
                         child: Column(
                           children: [
@@ -135,7 +136,7 @@ class _VisitPageState extends State<VisitPage> {
                               icon: Icons.schedule_rounded,
                               label: "Hours",
                               value: hoursText,
-                              accent: leaf,
+                              accent: c.leaf,
                               badge: openStatus == null ? null : _OpenBadge(status: openStatus),
                             ),
                             const Divider(height: 26),
@@ -160,7 +161,7 @@ class _VisitPageState extends State<VisitPage> {
                               icon: Icons.call_outlined,
                               label: "Phone",
                               value: phoneDigits == null ? "Not published yet" : shop.phone.trim(),
-                              valueColor: phoneDigits == null ? muted : ink,
+                              valueColor: phoneDigits == null ? c.muted : c.ink,
                               // This info card is cream paper, so the phone icon
                               // uses the dark campaign primary, not the gold accent.
                               accent: scheme.primary,
@@ -286,7 +287,8 @@ class _OpenBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = status.isOpen ? leaf : brand;
+    final c = context.shop;
+    final color = status.isOpen ? c.leaf : c.brand;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
@@ -366,6 +368,7 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -380,10 +383,10 @@ class _InfoRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label.toUpperCase(), style: const TextStyle(color: muted, fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+              Text(label.toUpperCase(), style: TextStyle(color: c.muted, fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
               if (badge != null) ...[const SizedBox(height: 5), badge!],
               const SizedBox(height: 3),
-              Text(value, style: TextStyle(color: valueColor ?? ink, fontSize: 14, height: 1.4, fontWeight: FontWeight.w500)),
+              Text(value, style: TextStyle(color: valueColor ?? c.ink, fontSize: 14, height: 1.4, fontWeight: FontWeight.w500)),
             ],
           ),
         ),
@@ -403,12 +406,13 @@ class _Note extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: paper,
+        color: c.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: line),
+        border: Border.all(color: c.line),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,7 +425,7 @@ class _Note extends StatelessWidget {
               children: [
                 Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
                 const SizedBox(height: 3),
-                Text(body, style: const TextStyle(color: muted, fontSize: 12, height: 1.45)),
+                Text(body, style: TextStyle(color: c.muted, fontSize: 12, height: 1.45)),
                 if (action != null) ...[const SizedBox(height: 6), action!],
               ],
             ),

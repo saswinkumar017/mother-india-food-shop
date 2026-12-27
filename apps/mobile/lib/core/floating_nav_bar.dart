@@ -2,6 +2,7 @@ import "dart:ui" as ui;
 
 import "package:flutter/material.dart";
 
+import "new_year_art.dart";
 import "theme.dart";
 
 /// One destination shown in [FloatingNavBar].
@@ -21,7 +22,8 @@ class FloatingNavDestination {
 ///
 /// The outer Scaffold already reports the bar's full height as
 /// `MediaQuery.padding.bottom`, so this adds breathing room above the pill.
-double floatingNavClearance(BuildContext context, {double gap = 16}) => MediaQuery.paddingOf(context).bottom + gap;
+double floatingNavClearance(BuildContext context, {double gap = 16}) =>
+    MediaQuery.paddingOf(context).bottom + gap;
 
 /// Detached, frosted pill bottom bar shared by the customer and admin shells.
 ///
@@ -56,14 +58,28 @@ class FloatingNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Midnight customer chrome uses the reference's full-width wine footer
+    // with the exact Home/Menu/Orders/Chat/Profile line icons.
+    if (Theme.of(context).extension<ShopColors>()?.midnight ?? false) {
+      return _MidnightFooterNav(
+        destinations: destinations,
+        selectedIndex: selectedIndex,
+        onDestinationSelected: onDestinationSelected,
+      );
+    }
     final theme = Theme.of(context).navigationBarTheme;
     final background = theme.backgroundColor ?? paper;
     final indicator = theme.indicatorColor ?? marigold.withValues(alpha: 0.28);
     final darkBar = background.computeLuminance() < 0.4;
-    final selectedIcon = theme.iconTheme?.resolve({WidgetState.selected}) ?? const IconThemeData(size: 24, color: maroon);
-    final unselectedIcon = theme.iconTheme?.resolve({}) ?? const IconThemeData(size: 24, color: muted);
-    final selectedLabel = theme.labelTextStyle?.resolve({WidgetState.selected}) ?? _fallbackSelected;
-    final unselectedLabel = theme.labelTextStyle?.resolve({}) ?? _fallbackUnselected;
+    final selectedIcon = theme.iconTheme?.resolve({WidgetState.selected}) ??
+        const IconThemeData(size: 24, color: maroon);
+    final unselectedIcon = theme.iconTheme?.resolve({}) ??
+        const IconThemeData(size: 24, color: muted);
+    final selectedLabel =
+        theme.labelTextStyle?.resolve({WidgetState.selected}) ??
+            _fallbackSelected;
+    final unselectedLabel =
+        theme.labelTextStyle?.resolve({}) ?? _fallbackUnselected;
     final border = darkBar ? Colors.white.withValues(alpha: 0.16) : line;
     final shadow = darkBar ? Colors.black : maroon;
     final iconSize = selectedIcon.size ?? 24;
@@ -117,7 +133,8 @@ class FloatingNavBar extends StatelessWidget {
                     child: SizedBox(
                       height: barHeight,
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 6),
                         child: Material(
                           type: MaterialType.transparency,
                           child: Row(
@@ -128,10 +145,18 @@ class FloatingNavBar extends StatelessWidget {
                                     destination: destinations[i],
                                     selected: i == selectedIndex,
                                     indicator: indicator,
-                                    icon: i == selectedIndex ? destinations[i].selectedIcon : destinations[i].icon,
+                                    icon: i == selectedIndex
+                                        ? destinations[i].selectedIcon
+                                        : destinations[i].icon,
                                     iconSize: iconSize,
-                                    iconColor: (i == selectedIndex ? selectedIcon : unselectedIcon).color ?? (i == selectedIndex ? maroon : muted),
-                                    labelStyle: i == selectedIndex ? selectedLabel : unselectedLabel,
+                                    iconColor: (i == selectedIndex
+                                                ? selectedIcon
+                                                : unselectedIcon)
+                                            .color ??
+                                        (i == selectedIndex ? maroon : muted),
+                                    labelStyle: i == selectedIndex
+                                        ? selectedLabel
+                                        : unselectedLabel,
                                     onTap: () => onDestinationSelected(i),
                                   ),
                                 ),
@@ -201,7 +226,9 @@ class _FloatingNavItem extends StatelessWidget {
                   color: selected ? indicator : Colors.transparent,
                   borderRadius: BorderRadius.circular(15),
                   border: Border.all(
-                    color: selected ? iconColor.withValues(alpha: 0.10) : Colors.transparent,
+                    color: selected
+                        ? iconColor.withValues(alpha: 0.10)
+                        : Colors.transparent,
                   ),
                   boxShadow: selected
                       ? [
@@ -231,6 +258,157 @@ class _FloatingNavItem extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Full-width reference footer used by the New Year Midnight theme.
+class _MidnightFooterNav extends StatelessWidget {
+  const _MidnightFooterNav({
+    required this.destinations,
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+  });
+
+  final List<FloatingNavDestination> destinations;
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+
+  static const _selected = Color(0xFFF3CF92);
+  static const _unselected = Color(0xFFCCB4AA);
+
+  static String _iconFor(String label) => switch (label.trim().toLowerCase()) {
+        "menu" => "menu",
+        "orders" => "orders",
+        "chat" => "chat",
+        "profile" => "profile",
+        _ => "home",
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: const Color(0xFF200F12),
+      child: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final u = constraints.maxWidth / 390.0;
+                return Container(
+                  height: 70 * u,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF200F12),
+                    border: Border(
+                        top: BorderSide(
+                            color: const Color(0xFF4F302E), width: 1 * u)),
+                  ),
+                  padding: EdgeInsets.fromLTRB(8 * u, 0, 8 * u, 6 * u),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < destinations.length; i++)
+                          Expanded(
+                            child: _MidnightNavItem(
+                              u: u,
+                              destination: destinations[i],
+                              iconName: _iconFor(destinations[i].label),
+                              selected: i == selectedIndex,
+                              onTap: () => onDestinationSelected(i),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MidnightNavItem extends StatelessWidget {
+  const _MidnightNavItem({
+    required this.u,
+    required this.destination,
+    required this.iconName,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final double u;
+  final FloatingNavDestination destination;
+  final String iconName;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected
+        ? _MidnightFooterNav._selected
+        : _MidnightFooterNav._unselected;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: destination.label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: InkWell(
+        key: ValueKey("floating-nav-${destination.label}"),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10 * u),
+        splashColor: color.withValues(alpha: 0.08),
+        highlightColor: Colors.transparent,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.topCenter,
+          children: [
+            if (selected)
+              Positioned(
+                top: 0,
+                child: Container(
+                  width: 34 * u,
+                  height: 2 * u,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEEC582),
+                    boxShadow: [
+                      BoxShadow(
+                          color: const Color(0x78F8CB87), blurRadius: 10 * u),
+                    ],
+                  ),
+                ),
+              ),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                NewYearIcon(iconName, size: 21 * u, color: color),
+                SizedBox(height: 5 * u),
+                Text(
+                  destination.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontFamily: "NewYearBody",
+                    fontSize: 11.3 * u,
+                    height: 1.1,
+                    letterSpacing: 0.005 * 11.3 * u,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

@@ -4,6 +4,11 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 
 ## What's in this release
 
+- New **New Year 2027 Midnight** experience in the customer app: the shop opens with the cream-and-gold greeting, festive sweets spread, gold 2027 artwork, the day's fresh batch story with switching kitchen times, illustrated quick actions, Today's picks and a dark wine-and-gold footer navigation.
+- The Midnight look carries through the customer app, including Menu, Orders, Basket, Offers, Visit, Chat, Profile and Notifications, while keeping the regular light theme available and adding subtle wine-and-gold accents to admin and developer screens.
+- Customer **Orders** now open a detailed bottom sheet with the order status, pickup time, progress timeline, kitchen note, itemised total and payment/help actions.
+- Opening **Notifications** from the Home bell is now reliable and keeps the unread badge in sync.
+
 - Changing the shop UPI ID or other **Shop settings** now reaches every customer screen immediately — Visit, Orders, order confirmation, and push-triggered refreshes. Saved details are persisted on the device so a cold launch shows the updated UPI ID too.
 - The website now loads shop details fresh for every request, without the previous revalidation delay or service-worker cache, so updated contact and UPI details appear for web visitors right away.
 - Admin accounts keep the admin role. Signing in no longer changes an account's role automatically.

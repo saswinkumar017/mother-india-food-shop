@@ -285,6 +285,7 @@ class _PreorderPageState extends ConsumerState<PreorderPage> with WidgetsBinding
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     final lines = ref.watch(cartProvider);
     final scheme = Theme.of(context).colorScheme;
     if (_placed != null) return _Placed(order: _placed!, pickup: _pickup);
@@ -371,13 +372,13 @@ class _PreorderPageState extends ConsumerState<PreorderPage> with WidgetsBinding
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.only(right: 22),
                 alignment: Alignment.centerRight,
-                decoration: BoxDecoration(color: brand, borderRadius: BorderRadius.circular(18)),
-                child: const Row(
+                decoration: BoxDecoration(color: c.brand, borderRadius: BorderRadius.circular(18)),
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.delete_outline_rounded, color: paper),
+                    Icon(Icons.delete_outline_rounded, color: c.card),
                     SizedBox(width: 6),
-                    Text("Remove", style: TextStyle(color: paper, fontWeight: FontWeight.w600, fontSize: 12)),
+                    Text("Remove", style: TextStyle(color: c.card, fontWeight: FontWeight.w600, fontSize: 12)),
                   ],
                 ),
               ),
@@ -408,7 +409,7 @@ class _PreorderPageState extends ConsumerState<PreorderPage> with WidgetsBinding
             onTap: _pickSlot,
             child: Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
+              decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: c.line)),
               child: Row(
                 children: [
                   Container(
@@ -422,7 +423,7 @@ class _PreorderPageState extends ConsumerState<PreorderPage> with WidgetsBinding
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text("Ready for pickup", style: TextStyle(color: muted, fontSize: 10.5, fontWeight: FontWeight.w600, letterSpacing: 0.8)),
+                        Text("Ready for pickup", style: TextStyle(color: c.muted, fontSize: 10.5, fontWeight: FontWeight.w600, letterSpacing: 0.8)),
                         const SizedBox(height: 3),
                         Text(DateFormat("EEE, dd MMM · hh:mm a").format(_pickup), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
                       ],
@@ -469,8 +470,8 @@ class _PreorderPageState extends ConsumerState<PreorderPage> with WidgetsBinding
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: brand.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(12)),
-                    child: Text(_error!, style: const TextStyle(color: cream, fontSize: 12.5, height: 1.4)),
+                    decoration: BoxDecoration(color: c.brand.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(12)),
+                    child: Text(_error!, style: TextStyle(color: scheme.onPrimary, fontSize: 12.5, height: 1.4)),
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -509,13 +510,14 @@ class _AvailabilityNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     return Container(
       key: const Key("basket-availability-notice"),
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
       decoration: BoxDecoration(
-        color: brand.withValues(alpha: 0.06),
+        color: c.brand.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: brand.withValues(alpha: 0.25)),
+        border: Border.all(color: c.brand.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -523,13 +525,13 @@ class _AvailabilityNotice extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.error_outline_rounded, color: brand, size: 20),
+              Icon(Icons.error_outline_rounded, color: c.brand, size: 20),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   message,
                   key: const Key("basket-availability-message"),
-                  style: const TextStyle(color: ink, fontSize: 12.5, height: 1.4),
+                  style: TextStyle(color: c.ink, fontSize: 12.5, height: 1.4),
                 ),
               ),
             ],
@@ -539,7 +541,7 @@ class _AvailabilityNotice extends StatelessWidget {
             child: TextButton(
               key: const Key("remove-unavailable-items"),
               onPressed: onRemove,
-              style: TextButton.styleFrom(foregroundColor: brand),
+              style: TextButton.styleFrom(foregroundColor: c.brand),
               child: const Text("Remove unavailable items"),
             ),
           ),
@@ -566,14 +568,15 @@ class _BasketLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     final unavailable = issue != null;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: paper,
+        color: c.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: unavailable ? brand.withValues(alpha: 0.4) : line),
+        border: Border.all(color: unavailable ? c.brand.withValues(alpha: 0.4) : c.line),
       ),
       child: Row(
         children: [
@@ -598,7 +601,7 @@ class _BasketLine extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                     fontSize: 13.5,
                     height: 1.25,
-                    color: unavailable ? muted : null,
+                    color: unavailable ? c.muted : null,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -606,13 +609,13 @@ class _BasketLine extends StatelessWidget {
                   Text(
                     _availabilityLabel(issue!),
                     key: ValueKey("basket-unavailable-${item.productId}"),
-                    style: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 12),
+                    style: TextStyle(color: c.brand, fontWeight: FontWeight.w700, fontSize: 12),
                   )
                 else
-                  Text(formatPaise(item.pricePaise), style: const TextStyle(color: muted, fontSize: 12)),
+                  Text(formatPaise(item.pricePaise), style: TextStyle(color: c.muted, fontSize: 12)),
                 if (unavailable) ...[
                   const SizedBox(height: 2),
-                  Text(formatPaise(item.pricePaise), style: const TextStyle(color: muted, fontSize: 11.5)),
+                  Text(formatPaise(item.pricePaise), style: TextStyle(color: c.muted, fontSize: 11.5)),
                 ],
               ],
             ),
@@ -622,7 +625,7 @@ class _BasketLine extends StatelessWidget {
             TextButton(
               key: ValueKey("basket-remove-${item.productId}"),
               onPressed: onRemove,
-              style: TextButton.styleFrom(foregroundColor: brand),
+              style: TextButton.styleFrom(foregroundColor: c.brand),
               child: const Text("Remove"),
             )
           else
@@ -649,9 +652,10 @@ class _QtyStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     return Container(
       height: 48,
-      decoration: BoxDecoration(color: cream, borderRadius: BorderRadius.circular(999), border: Border.all(color: line)),
+      decoration: BoxDecoration(color: c.raised, borderRadius: BorderRadius.circular(999), border: Border.all(color: c.line)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -754,6 +758,7 @@ class _PickupSheetState extends State<_PickupSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: EdgeInsets.fromLTRB(22, 10, 22, 22 + MediaQuery.viewInsetsOf(context).bottom),
@@ -765,13 +770,13 @@ class _PickupSheetState extends State<_PickupSheet> {
             child: Container(
               width: 40,
               height: 4,
-              decoration: BoxDecoration(color: line, borderRadius: BorderRadius.circular(999)),
+              decoration: BoxDecoration(color: c.line, borderRadius: BorderRadius.circular(999)),
             ),
           ),
           const SizedBox(height: 18),
           Text("When should it be ready?", style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 4),
-          Text("Choose a day and a counter slot.", style: const TextStyle(color: muted, fontSize: 12.5)),
+          Text("Choose a day and a counter slot.", style: TextStyle(color: c.muted, fontSize: 12.5)),
           const SizedBox(height: 18),
           Row(
             children: [
@@ -788,15 +793,15 @@ class _PickupSheetState extends State<_PickupSheet> {
                       constraints: const BoxConstraints(minHeight: 44),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       decoration: BoxDecoration(
-                        color: _day == offset ? scheme.primary : paper,
+                        color: _day == offset ? scheme.primary : c.card,
                         borderRadius: BorderRadius.circular(13),
-                        border: Border.all(color: _day == offset ? scheme.primary : line),
+                        border: Border.all(color: _day == offset ? scheme.primary : c.line),
                       ),
                       child: Text(
                         _dayLabel(offset),
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: _day == offset ? scheme.onPrimary : ink,
+                          color: _day == offset ? scheme.onPrimary : c.ink,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -819,7 +824,7 @@ class _PickupSheetState extends State<_PickupSheet> {
                   selected: _hour == hour,
                   onSelected: (_) => setState(() => _hour = hour),
                   showCheckmark: false,
-                  labelStyle: TextStyle(color: _hour == hour ? Theme.of(context).colorScheme.onPrimary : ink, fontSize: 12, fontWeight: FontWeight.w600),
+                  labelStyle: TextStyle(color: _hour == hour ? Theme.of(context).colorScheme.onPrimary : c.ink, fontSize: 12, fontWeight: FontWeight.w600),
                 ),
             ],
           ),
@@ -832,10 +837,10 @@ class _PickupSheetState extends State<_PickupSheet> {
           ),
           if (!_valid) ...[
             const SizedBox(height: 10),
-            const Text(
+            Text(
               "Pickups need at least 30 minutes to prepare.",
               textAlign: TextAlign.center,
-              style: TextStyle(color: muted, fontSize: 11.5),
+              style: TextStyle(color: c.muted, fontSize: 11.5),
             ),
           ],
         ],
@@ -887,6 +892,7 @@ class _PlacedState extends State<_Placed> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     final order = widget.order;
     final pickup = widget.pickup;
     final orderId = order["id"] as String? ?? "";
@@ -918,7 +924,7 @@ class _PlacedState extends State<_Placed> {
                     width: 72,
                     height: 72,
                     decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-                    child: const Icon(Icons.check_rounded, color: paper, size: 40),
+                    child: Icon(Icons.check_rounded, color: c.card, size: 40),
                   ),
                 ),
               ),
@@ -946,11 +952,11 @@ class _PlacedState extends State<_Placed> {
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
               decoration: BoxDecoration(
-                color: paper,
+                color: c.card,
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: line),
+                border: Border.all(color: c.line),
                 boxShadow: [
-                  BoxShadow(color: ink.withValues(alpha: 0.04), blurRadius: 16, offset: const Offset(0, 6)),
+                  BoxShadow(color: c.ink.withValues(alpha: 0.04), blurRadius: 16, offset: const Offset(0, 6)),
                 ],
               ),
               child: Column(
@@ -969,7 +975,7 @@ class _PlacedState extends State<_Placed> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text("PICKUP", style: TextStyle(color: muted, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+                            Text("PICKUP", style: TextStyle(color: c.muted, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
                             const SizedBox(height: 2),
                             Text(pickupLabel, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
                           ],
@@ -987,7 +993,7 @@ class _PlacedState extends State<_Placed> {
                     const SizedBox(height: 6),
                     const Divider(height: 1),
                     const SizedBox(height: 10),
-                    const Text("ITEMS", style: TextStyle(color: muted, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+                    Text("ITEMS", style: TextStyle(color: c.muted, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
                     const SizedBox(height: 5),
                     for (final item in items)
                       Padding(
@@ -1005,7 +1011,7 @@ class _PlacedState extends State<_Placed> {
                             const SizedBox(width: 8),
                             Text(
                               formatPaise((item["lineTotalPaise"] as num?)?.toInt() ?? 0),
-                              style: const TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w600),
+                              style: TextStyle(color: c.muted, fontSize: 12, fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
@@ -1016,7 +1022,7 @@ class _PlacedState extends State<_Placed> {
                       padding: const EdgeInsets.only(top: 11, bottom: 2),
                       child: Row(
                         children: [
-                          const Text("Total", style: TextStyle(color: muted, fontSize: 12.5)),
+                          Text("Total", style: TextStyle(color: c.muted, fontSize: 12.5)),
                           const Spacer(),
                           Text(formatPaise(totalPaise), style: TextStyle(color: primary, fontWeight: FontWeight.w800, fontSize: 17)),
                         ],
@@ -1065,7 +1071,7 @@ class _PlacedState extends State<_Placed> {
                       number.isEmpty
                           ? "Show this screen at the counter when you collect your preorder."
                           : "Show this screen or mention order #$number at the counter when you collect.",
-                      style: const TextStyle(color: muted, fontSize: 12, height: 1.45),
+                      style: TextStyle(color: c.muted, fontSize: 12, height: 1.45),
                     ),
                   ),
                 ],
@@ -1092,11 +1098,12 @@ class _PlacedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
         children: [
-          Text(label, style: const TextStyle(color: muted, fontSize: 12.5)),
+          Text(label, style: TextStyle(color: c.muted, fontSize: 12.5)),
           const Spacer(),
           Text(value, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
         ],

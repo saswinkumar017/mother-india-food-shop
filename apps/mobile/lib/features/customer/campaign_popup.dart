@@ -52,6 +52,7 @@ class CampaignPopupDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     final scheme = Theme.of(context).colorScheme;
     final hero = campaign.hero;
     final title = hero.title.trim().isEmpty ? campaign.name : hero.title.trim();
@@ -93,7 +94,7 @@ class CampaignPopupDialog extends StatelessWidget {
 
     return Dialog(
       key: const Key("campaign-popup-dialog"),
-      backgroundColor: paper,
+      backgroundColor: c.card,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -129,7 +130,7 @@ class CampaignPopupDialog extends StatelessWidget {
                     children: [
                       if (discount > 0) discountBadge(),
                       const Spacer(),
-                      closeButton(Colors.transparent, muted),
+                      closeButton(Colors.transparent, c.muted),
                     ],
                   ),
                 ),
@@ -151,7 +152,7 @@ class CampaignPopupDialog extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(
                         subtitle,
-                        style: const TextStyle(color: muted, fontSize: 14, height: 1.45),
+                        style: TextStyle(color: c.muted, fontSize: 14, height: 1.45),
                       ),
                     ],
                     if (hasAction && ctaLabel.isNotEmpty) ...[

@@ -1,7 +1,7 @@
 name: mother_india_mobile
 description: Mother India Food Shop customer and full admin Android app.
 publish_to: "none"
-version: 0.7.1+20
+version: 0.8.0+21
 
 environment:
   sdk: ">=3.6.0 <4.0.0"
@@ -35,3 +35,18 @@ flutter:
     - assets/campaigns/
     - assets/seed/
     - assets/images/
+    - assets/new_year/
+    - assets/new_year/art/
+    - assets/new_year/picks/
+    - assets/new_year/icons/
+  fonts:
+    - family: NewYearDisplay
+      fonts:
+        - asset: assets/new_year/fonts/PlayfairDisplay-Regular.ttf
+        - asset: assets/new_year/fonts/PlayfairDisplay-Italic.ttf
+          style: italic
+    - family: NewYearBody
+      fonts:
+        - asset: assets/new_year/fonts/DMSans-Regular.ttf
+        - asset: assets/new_year/fonts/DMSans-Bold.ttf
+          weight: 700

@@ -87,12 +87,13 @@ class _PushPermissionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: paper,
+        color: c.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: line),
+        border: Border.all(color: c.line),
       ),
       child: Row(
         children: [
@@ -109,12 +110,12 @@ class _PushPermissionCard extends StatelessWidget {
               children: [
                 Text(
                   optedOut ? "Phone alerts are off" : title,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: ink),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: c.ink),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   optedOut ? optedOutDescription : description,
-                  style: const TextStyle(color: muted, fontSize: 11.5, height: 1.35),
+                  style: TextStyle(color: c.muted, fontSize: 11.5, height: 1.35),
                 ),
               ],
             ),
@@ -130,7 +131,7 @@ class _PushPermissionCard extends StatelessWidget {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: busy
-                ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2, color: paper))
+                ? SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2, color: c.card))
                 : const Text("Turn on"),
           ),
         ],
@@ -148,12 +149,13 @@ class _PushAlertsOnCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
       decoration: BoxDecoration(
-        color: paper,
+        color: c.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: line),
+        border: Border.all(color: c.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -171,9 +173,9 @@ class _PushAlertsOnCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text("Phone alerts are on", style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: ink)),
+                    Text("Phone alerts are on", style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: c.ink)),
                     const SizedBox(height: 2),
-                    Text(description, style: const TextStyle(color: muted, fontSize: 11.5, height: 1.35)),
+                    Text(description, style: TextStyle(color: c.muted, fontSize: 11.5, height: 1.35)),
                   ],
                 ),
               ),

@@ -1,6 +1,8 @@
 import "package:flutter/material.dart";
 
 import "campaign_scope.dart";
+import "new_year_art.dart";
+import "new_year_campaign.dart";
 import "theme.dart";
 
 /// The shop's brand mark, always clipped to a true circle.
@@ -27,6 +29,8 @@ class BrandMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ring = ringColor;
+    final logoAsset =
+        context.shop.midnight ? NewYearArt.logo : "assets/logo.png";
     return Container(
       width: size,
       height: size,
@@ -43,7 +47,7 @@ class BrandMark extends StatelessWidget {
             ),
       child: ClipOval(
         child: Image.asset(
-          "assets/logo.png",
+          logoAsset,
           width: size,
           height: size,
           fit: BoxFit.cover,
@@ -96,19 +100,24 @@ class ShopTopBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final midnight = context.shop.midnight;
     final appBarTheme = theme.appBarTheme;
     final background = appBarTheme.backgroundColor ?? cream;
     final foreground = appBarTheme.foregroundColor ?? ink;
-    final palette = CampaignScope.maybeOf(context)?.palette ?? CampaignPalette.base;
-    final impliesDismissal = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
+    final palette =
+        CampaignScope.maybeOf(context)?.palette ?? CampaignPalette.base;
+    final impliesDismissal =
+        ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
     final showMark = showBrandMark ?? !impliesDismissal;
     final hasBack = !showMark && impliesDismissal;
 
     final preferredAccent = accentSubtitle ? palette.accent : palette.primary;
-    final eyebrowColor = subtitleColor ?? readableTextOn(background, preferred: preferredAccent);
+    final eyebrowColor =
+        subtitleColor ?? readableTextOn(background, preferred: preferredAccent);
     final eyebrow = subtitle?.trim();
     final eyebrowStyle = uppercaseSubtitle
         ? TextStyle(
+            fontFamily: midnight ? newYearBodyFamily : null,
             color: eyebrowColor,
             fontSize: 9.5,
             fontWeight: FontWeight.w800,
@@ -116,6 +125,7 @@ class ShopTopBar extends StatelessWidget implements PreferredSizeWidget {
             height: 1.2,
           )
         : TextStyle(
+            fontFamily: midnight ? newYearBodyFamily : null,
             color: eyebrowColor,
             fontSize: 10.5,
             fontWeight: FontWeight.w500,
@@ -132,9 +142,9 @@ class ShopTopBar extends StatelessWidget implements PreferredSizeWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontFamily: displayFamily,
+            fontFamily: midnight ? newYearDisplayFamily : displayFamily,
             fontSize: 19,
-            fontWeight: FontWeight.w700,
+            fontWeight: midnight ? FontWeight.w400 : FontWeight.w700,
             height: 1.15,
             color: foreground,
           ),

@@ -20,6 +20,7 @@ class AppUpdateCard extends StatefulWidget {
 }
 
 class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserver {
+  ShopColors get c => context.shop;
   AppUpdateController? _owned;
 
   AppUpdateController get _controller => widget.controller ?? _owned!;
@@ -86,7 +87,7 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
                   children: [
                     Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: titleColor)),
                     const SizedBox(height: 2),
-                    Text(subtitle, style: const TextStyle(color: ink, fontSize: 12.5, height: 1.35)),
+                    Text(subtitle, style: TextStyle(color: c.ink, fontSize: 12.5, height: 1.35)),
                   ],
                 ),
               ),
@@ -120,18 +121,18 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
     final installed = _controller.installed;
     return _card(
       key: const Key("app-update-checking"),
-      accent: brand,
-      background: paper,
-      borderColor: line,
+      accent: c.brand,
+      background: c.card,
+      borderColor: c.line,
       icon: Icons.sync_rounded,
       title: "Checking for updates…",
-      titleColor: ink,
+      titleColor: c.ink,
       subtitle: installed == null ? "Looking up the latest version of the app." : "Version ${installed.versionName} is installed.",
       children: [
         const SizedBox(height: 12),
         ClipRRect(
           borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(minHeight: 4, color: brand, backgroundColor: line),
+          child: LinearProgressIndicator(minHeight: 4, color: c.brand, backgroundColor: c.line),
         ),
       ],
     );
@@ -140,8 +141,8 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
   Widget _noticeBox(String notice) {
     return Container(
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(12), border: Border.all(color: line)),
-      child: Text(notice, style: const TextStyle(color: ink, fontSize: 12, height: 1.4)),
+      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.line)),
+      child: Text(notice, style: TextStyle(color: c.ink, fontSize: 12, height: 1.4)),
     );
   }
 
@@ -150,12 +151,12 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
     final notice = _controller.notice;
     return _card(
       key: const Key("app-update-latest"),
-      accent: leaf,
-      background: Color.alphaBlend(leaf.withValues(alpha: 0.10), paper),
-      borderColor: leaf.withValues(alpha: 0.55),
+      accent: c.leaf,
+      background: Color.alphaBlend(c.leaf.withValues(alpha: 0.10), c.card),
+      borderColor: c.leaf.withValues(alpha: 0.55),
       icon: Icons.check_circle_rounded,
       title: "You're on the latest version",
-      titleColor: leaf,
+      titleColor: c.leaf,
       subtitle: "Version ${installed.versionName} is installed. No update is needed.",
       children: [
         if (notice != null) ...[
@@ -163,7 +164,7 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
           _noticeBox(notice),
         ],
         const SizedBox(height: 4),
-        _checkAgain(color: leaf, enabled: true),
+        _checkAgain(color: c.leaf, enabled: true),
       ],
     );
   }
@@ -177,12 +178,12 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
     final notice = _controller.notice;
     return _card(
       key: const Key("app-update-available"),
-      accent: brand,
-      background: Color.alphaBlend(brand.withValues(alpha: 0.09), paper),
-      borderColor: brand.withValues(alpha: 0.55),
+      accent: c.brand,
+      background: Color.alphaBlend(c.brand.withValues(alpha: 0.09), c.card),
+      borderColor: c.brand.withValues(alpha: 0.55),
       icon: Icons.system_update_rounded,
       title: "Update available",
-      titleColor: brand,
+      titleColor: c.brand,
       subtitle: installed == null
           ? "Version ${latest.versionName} is ready to install."
           : "You have version ${installed.versionName}. Version ${latest.versionName} is ready to install.",
@@ -190,12 +191,12 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
         const SizedBox(height: 8),
         Row(
           children: [
-            const Icon(Icons.verified_user_outlined, size: 14, color: leaf),
+            Icon(Icons.verified_user_outlined, size: 14, color: c.leaf),
             const SizedBox(width: 5),
             Expanded(
               child: Text(
                 "Updates in place — you stay signed in.",
-                style: TextStyle(color: leaf, fontSize: 11.5, fontWeight: FontWeight.w600),
+                style: TextStyle(color: c.leaf, fontSize: 11.5, fontWeight: FontWeight.w600),
               ),
             ),
           ],
@@ -208,14 +209,14 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
               key: const Key("app-update-progress"),
               value: progress,
               minHeight: 6,
-              color: brand,
-              backgroundColor: brand.withValues(alpha: 0.14),
+              color: c.brand,
+              backgroundColor: c.brand.withValues(alpha: 0.14),
             ),
           ),
           const SizedBox(height: 6),
           Text(
             percent != null ? "Downloading update… $percent%" : "Downloading update…",
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: brand),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.brand),
           ),
         ],
         if (notice != null) ...[
@@ -227,18 +228,18 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
           key: const Key("update-now"),
           onPressed: updating ? null : () => unawaited(_controller.update()),
           icon: updating
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: paper),
+                  child: CircularProgressIndicator(strokeWidth: 2, color: c.card),
                 )
               : const Icon(Icons.download_rounded, size: 18),
           label: Text(updating ? "Updating…" : "Update now"),
           style: FilledButton.styleFrom(
-            backgroundColor: brand,
-            foregroundColor: paper,
-            disabledBackgroundColor: brand.withValues(alpha: 0.55),
-            disabledForegroundColor: paper,
+            backgroundColor: c.brand,
+            foregroundColor: c.card,
+            disabledBackgroundColor: c.brand.withValues(alpha: 0.55),
+            disabledForegroundColor: c.card,
             minimumSize: const Size.fromHeight(46),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
@@ -252,8 +253,8 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
             icon: const Icon(Icons.open_in_browser_rounded, size: 17),
             label: const Text("Download in browser"),
             style: OutlinedButton.styleFrom(
-              foregroundColor: brand,
-              side: BorderSide(color: brand.withValues(alpha: 0.45)),
+              foregroundColor: c.brand,
+              side: BorderSide(color: c.brand.withValues(alpha: 0.45)),
               minimumSize: const Size.fromHeight(44),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
@@ -261,20 +262,21 @@ class _AppUpdateCardState extends State<AppUpdateCard> with WidgetsBindingObserv
           ),
         ],
         const SizedBox(height: 2),
-        _checkAgain(color: brand, enabled: !updating),
+        _checkAgain(color: c.brand, enabled: !updating),
       ],
     );
   }
 
   Widget _error(BuildContext context) {
+    final c = context.shop;
     return _card(
       key: const Key("app-update-error"),
-      accent: muted,
-      background: paper,
-      borderColor: line,
+      accent: c.muted,
+      background: c.card,
+      borderColor: c.line,
       icon: Icons.cloud_off_rounded,
       title: "Couldn't check for updates",
-      titleColor: ink,
+      titleColor: c.ink,
       subtitle: _controller.errorMessage ?? "Check your connection and try again.",
       children: [
         const SizedBox(height: 12),

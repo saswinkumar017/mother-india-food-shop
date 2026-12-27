@@ -230,16 +230,17 @@ class _OfferCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     final scheme = Theme.of(context).colorScheme;
     final image = offer.bannerImageUrl.isEmpty ? "/images/hero-festive-sweets.jpg" : offer.bannerImageUrl;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
       child: Container(
         decoration: BoxDecoration(
-          color: paper,
+          color: c.card,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: highlighted ? scheme.primary : line,
+            color: highlighted ? scheme.primary : c.line,
             width: highlighted ? 2 : 1,
           ),
           boxShadow: [
@@ -274,7 +275,7 @@ class _OfferCard extends StatelessWidget {
                       ),
                       child: Text(
                         offer.valueLabel.toUpperCase(),
-                        style: TextStyle(color: readableTextOn(scheme.secondary, preferred: ink), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1),
+                        style: TextStyle(color: readableTextOn(scheme.secondary, preferred: c.ink), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1),
                       ),
                     ),
                   ),
@@ -294,16 +295,16 @@ class _OfferCard extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(offer.title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 19)),
                   const SizedBox(height: 6),
-                  Text(offer.description, style: const TextStyle(color: muted, fontSize: 13, height: 1.45)),
+                  Text(offer.description, style: TextStyle(color: c.muted, fontSize: 13, height: 1.45)),
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      const Icon(Icons.verified_rounded, size: 15, color: leaf),
+                      Icon(Icons.verified_rounded, size: 15, color: c.leaf),
                       const SizedBox(width: 6),
                       Expanded(
-                        child: const Text(
+                        child: Text(
                           "Applied at the counter",
-                          style: TextStyle(color: muted, fontSize: 11.5),
+                          style: TextStyle(color: c.muted, fontSize: 11.5),
                         ),
                       ),
                     ],

@@ -42,6 +42,7 @@ class _CopySheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -51,12 +52,12 @@ class _CopySheet extends StatelessWidget {
           children: [
             Text(title, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 8),
-            Text(body, style: const TextStyle(color: muted, fontSize: 13, height: 1.5)),
+            Text(body, style: TextStyle(color: c.muted, fontSize: 13, height: 1.5)),
             const SizedBox(height: 14),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
+              decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: c.line)),
               child: SelectableText(value, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
             ),
             const SizedBox(height: 14),
@@ -142,6 +143,7 @@ class UpiPayAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     if (!isValidUpiId(upiId)) return const SizedBox.shrink();
     final hasAmount = amountPaise != null && amountPaise! > 0;
     final uri = Uri.parse(
@@ -158,26 +160,26 @@ class UpiPayAction extends StatelessWidget {
       children: [
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
+          decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: c.line)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 "PAY AT THE COUNTER",
-                style: TextStyle(color: muted, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+                style: TextStyle(color: c.muted, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.1),
               ),
               const SizedBox(height: 6),
               Text(payeeName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
               const SizedBox(height: 2),
-              Text(upiId, style: const TextStyle(color: muted, fontSize: 12.5)),
+              Text(upiId, style: TextStyle(color: c.muted, fontSize: 12.5)),
               if (hasAmount) ...[
                 const SizedBox(height: 8),
                 Text(formatPaise(amountPaise!), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
               ],
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 "After paying, show the payment screen to staff at the counter.",
-                style: TextStyle(color: muted, fontSize: 12, height: 1.45),
+                style: TextStyle(color: c.muted, fontSize: 12, height: 1.45),
               ),
             ],
           ),

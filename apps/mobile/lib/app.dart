@@ -7,6 +7,7 @@ import "core/app_update.dart";
 import "core/app_update_dialog.dart";
 import "core/auth_service.dart";
 import "core/campaign_scope.dart";
+import "core/new_year_campaign.dart";
 import "core/notification_navigation.dart";
 import "core/notifications.dart";
 import "core/shop_chrome.dart";
@@ -43,7 +44,7 @@ class _CampaignApp extends StatelessWidget {
     return MaterialApp(
       title: "Mother India Food Shop",
       debugShowCheckedModeBanner: false,
-      theme: campaignThemeFor(palette),
+      theme: NewYearCampaign.active ? newYearTheme : campaignThemeFor(palette),
       navigatorKey: appNavigatorKey,
       home: RootGate(updateController: updateController),
     );
@@ -241,6 +242,11 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final campaign = CampaignScope.maybeOf(context)?.campaign;
+    final palette = CampaignScope.maybeOf(context)?.palette ?? CampaignPalette.base;
+    // Entry, sign-in and account status keep the familiar cream/paper theme
+    // even while the built-in New Year skin is live for customers. AdminShell
+    // applies its own restrained wine-and-gold chrome.
+    Widget lightFrame(Widget child) => Theme(data: campaignThemeFor(palette), child: child);
     return ValueListenableBuilder<bool>(
       valueListenable: authService.ready,
       builder: (context, ready, _) {
@@ -250,32 +256,32 @@ class _RootGateState extends State<RootGate> with WidgetsBindingObserver {
             final Widget screen;
             if (_showSplash) {
               final showEnterShop = ready && user == null;
-              screen = EntryScreen(
+              screen = lightFrame(EntryScreen(
                 key: const ValueKey("landing"),
                 campaign: campaign,
                 buttonLabel: showEnterShop ? "Enter Shop" : "Entering into shop...",
                 onEnter: showEnterShop ? _enterShop : null,
-              );
+              ));
             } else if (!ready) {
-              screen = const _StartupScreen(key: ValueKey("startup-screen"));
+              screen = lightFrame(const _StartupScreen(key: ValueKey("startup-screen")));
             } else if (user == null) {
               // Auth replaces the landing page in place, so the system back
               // gesture must return to the shopfront rather than closing the app.
               screen = _showAuth
-                  ? PopScope(
+                  ? lightFrame(PopScope(
                       canPop: false,
                       onPopInvokedWithResult: (didPop, _) {
                         if (!didPop) setState(() => _showAuth = false);
                       },
                       child: AuthPage(key: const ValueKey("auth"), onBack: () => setState(() => _showAuth = false)),
-                    )
-                  : EntryScreen(
+                    ))
+                  : lightFrame(EntryScreen(
                       key: const ValueKey("landing"),
                       campaign: campaign,
                       onEnter: () => setState(() => _showAuth = true),
-                    );
+                    ));
             } else if (!user.isMember) {
-              screen = AccountStatusPage(key: ValueKey("account-status-${user.role}"), user: user);
+              screen = lightFrame(AccountStatusPage(key: ValueKey("account-status-${user.role}"), user: user));
             } else if (user.isAdmin && (_adminView ?? true)) {
               screen = AdminShell(
                 key: const ValueKey("admin"),

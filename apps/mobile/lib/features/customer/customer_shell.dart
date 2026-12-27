@@ -6,6 +6,7 @@ import "package:flutter/services.dart";
 import "../../core/campaign_scope.dart";
 import "../../core/content_repository.dart";
 import "../../core/floating_nav_bar.dart";
+import "../../core/new_year_campaign.dart";
 import "../../core/notification_navigation.dart";
 import "../../core/theme.dart";
 import "campaign_popup.dart";
@@ -189,18 +190,34 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       ),
     ];
 
-    // Every tab keeps the fixed cream page surface; Home paints its own dark
-    // campaign hero under the status bar, so only Home uses light icons.
-    final tabStyle = SystemUiOverlayStyle.dark.copyWith(
-      statusBarColor: cream,
-      systemStatusBarContrastEnforced: false,
-    );
+    // New Year Midnight paints every customer tab wine-dark, so all tabs want
+    // light status icons; Home lets its hero run under the bar.
+    final midnight = NewYearCampaign.active;
+    final tabStyle = midnight
+        ? SystemUiOverlayStyle.light.copyWith(
+            statusBarColor: ShopColors.midnightPalette.page,
+            statusBarIconBrightness: Brightness.light,
+            statusBarBrightness: Brightness.dark,
+            systemStatusBarContrastEnforced: false,
+          )
+        : SystemUiOverlayStyle.dark.copyWith(
+            statusBarColor: cream,
+            systemStatusBarContrastEnforced: false,
+          );
+    final homeStyle = midnight
+        ? SystemUiOverlayStyle.light.copyWith(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.light,
+            statusBarBrightness: Brightness.dark,
+            systemStatusBarContrastEnforced: false,
+          )
+        : SystemUiOverlayStyle.light;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // Home's hero runs under the status bar, so its icons float over the
       // campaign art. The other tabs are flat surfaces: give the bar their
       // surface colour, otherwise the platform's contrast scrim paints a grey
       // band above the page.
-      value: _index == 0 ? SystemUiOverlayStyle.light : tabStyle,
+      value: _index == 0 ? homeStyle : tabStyle,
       child: PopScope(
         canPop: _index == 0,
         onPopInvokedWithResult: (didPop, _) {

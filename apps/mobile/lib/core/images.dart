@@ -3,6 +3,7 @@ import "dart:math" as math;
 import "package:flutter/material.dart";
 
 import "api_client.dart";
+import "theme.dart";
 
 /// Images shipped inside the APK. The menu must render on a phone with no
 /// connection, so the counter photography travels with the app.
@@ -46,16 +47,24 @@ const bundledImages = {
   "diya.jpg",
 };
 
-Widget _placeholder() => const ColoredBox(
-      color: Color(0xFFE7D8C3),
-      child: Center(child: Icon(Icons.bakery_dining_outlined, color: Color(0xFF6B4A3A))),
-    );
+Widget _placeholder(BuildContext context) {
+  final c = context.shop;
+  return ColoredBox(
+    color: c.midnight ? c.raised : const Color(0xFFE7D8C3),
+    child: Center(
+      child: Icon(
+        Icons.bakery_dining_outlined,
+        color: c.midnight ? c.muted : const Color(0xFF6B4A3A),
+      ),
+    ),
+  );
+}
 
 Widget _remote(String path, BoxFit fit, {int? cacheWidth}) => Image.network(
       mediaUrl(path),
       fit: fit,
       cacheWidth: cacheWidth,
-      errorBuilder: (_, __, ___) => _placeholder(),
+      errorBuilder: (context, _, __) => _placeholder(context),
     );
 
 /// Target decode width for a slot of [extent] logical pixels. A little extra

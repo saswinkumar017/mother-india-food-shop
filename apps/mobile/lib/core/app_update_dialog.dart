@@ -19,6 +19,7 @@ class StartupUpdateDialog extends StatefulWidget {
 }
 
 class _StartupUpdateDialogState extends State<StartupUpdateDialog> {
+  ShopColors get c => context.shop;
   @override
   void initState() {
     super.initState();
@@ -42,15 +43,16 @@ class _StartupUpdateDialogState extends State<StartupUpdateDialog> {
     return Container(
       padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
-        color: paper,
+        color: c.card,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: line),
+        border: Border.all(color: c.line),
       ),
-      child: Text(notice, style: const TextStyle(color: ink, fontSize: 12.5, height: 1.4)),
+      child: Text(notice, style: TextStyle(color: c.ink, fontSize: 12.5, height: 1.4)),
     );
   }
 
   Widget _content(BuildContext context) {
+    final c = context.shop;
     final controller = widget.controller;
     final latest = controller.latest;
     if (latest == null) return const SizedBox.shrink();
@@ -70,24 +72,24 @@ class _StartupUpdateDialogState extends State<StartupUpdateDialog> {
               width: 46,
               height: 46,
               decoration: BoxDecoration(
-                color: brand.withValues(alpha: 0.14),
+                color: c.brand.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Icon(Icons.system_update_rounded, color: brand, size: 25),
+              child: Icon(Icons.system_update_rounded, color: c.brand, size: 25),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     "Update available",
-                    style: TextStyle(color: brand, fontSize: 19, fontWeight: FontWeight.w800),
+                    style: TextStyle(color: c.brand, fontSize: 19, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     "Version ${latest.versionName} is ready to install.",
-                    style: const TextStyle(color: ink, fontSize: 13.5, height: 1.35),
+                    style: TextStyle(color: c.ink, fontSize: 13.5, height: 1.35),
                   ),
                 ],
               ),
@@ -98,16 +100,16 @@ class _StartupUpdateDialogState extends State<StartupUpdateDialog> {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Color.alphaBlend(brand.withValues(alpha: 0.07), paper),
+            color: Color.alphaBlend(c.brand.withValues(alpha: 0.07), c.card),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: brand.withValues(alpha: 0.24)),
+            border: Border.all(color: c.brand.withValues(alpha: 0.24)),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 1),
-                child: Icon(Icons.verified_user_outlined, size: 18, color: leaf),
+                child: Icon(Icons.verified_user_outlined, size: 18, color: c.leaf),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -115,7 +117,7 @@ class _StartupUpdateDialogState extends State<StartupUpdateDialog> {
                   installed == null
                       ? "The update installs in place, so you stay signed in."
                       : "You have version ${installed.versionName}. Version ${latest.versionName} installs in place — you stay signed in and your data stays on this phone.",
-                  style: const TextStyle(color: ink, fontSize: 12.5, height: 1.4),
+                  style: TextStyle(color: c.ink, fontSize: 12.5, height: 1.4),
                 ),
               ),
             ],
@@ -129,14 +131,14 @@ class _StartupUpdateDialogState extends State<StartupUpdateDialog> {
               key: const Key("startup-update-progress"),
               value: progress,
               minHeight: 8,
-              color: brand,
-              backgroundColor: brand.withValues(alpha: 0.14),
+              color: c.brand,
+              backgroundColor: c.brand.withValues(alpha: 0.14),
             ),
           ),
           const SizedBox(height: 8),
           Text(
             percent != null ? "Downloading update… $percent%" : "Downloading update…",
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: brand),
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.brand),
           ),
         ],
         if (notice != null) ...[
@@ -148,18 +150,18 @@ class _StartupUpdateDialogState extends State<StartupUpdateDialog> {
           key: const Key("update-now"),
           onPressed: updating ? null : () => unawaited(controller.update()),
           icon: updating
-              ? const SizedBox(
+              ? SizedBox(
                   width: 17,
                   height: 17,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: paper),
+                  child: CircularProgressIndicator(strokeWidth: 2, color: c.card),
                 )
               : const Icon(Icons.download_rounded, size: 19),
           label: Text(updating ? "Updating…" : "Update now"),
           style: FilledButton.styleFrom(
-            backgroundColor: brand,
-            foregroundColor: paper,
-            disabledBackgroundColor: brand.withValues(alpha: 0.55),
-            disabledForegroundColor: paper,
+            backgroundColor: c.brand,
+            foregroundColor: c.card,
+            disabledBackgroundColor: c.brand.withValues(alpha: 0.55),
+            disabledForegroundColor: c.card,
             minimumSize: const Size.fromHeight(50),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
@@ -173,8 +175,8 @@ class _StartupUpdateDialogState extends State<StartupUpdateDialog> {
             icon: const Icon(Icons.open_in_browser_rounded, size: 18),
             label: const Text("Download in browser"),
             style: OutlinedButton.styleFrom(
-              foregroundColor: brand,
-              side: BorderSide(color: brand.withValues(alpha: 0.45)),
+              foregroundColor: c.brand,
+              side: BorderSide(color: c.brand.withValues(alpha: 0.45)),
               minimumSize: const Size.fromHeight(46),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
@@ -186,8 +188,8 @@ class _StartupUpdateDialogState extends State<StartupUpdateDialog> {
           key: const Key("update-later"),
           onPressed: updating ? null : () => Navigator.of(context).pop(true),
           style: TextButton.styleFrom(
-            foregroundColor: brand,
-            disabledForegroundColor: brand.withValues(alpha: 0.45),
+            foregroundColor: c.brand,
+            disabledForegroundColor: c.brand.withValues(alpha: 0.45),
             minimumSize: const Size.fromHeight(44),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
@@ -195,10 +197,10 @@ class _StartupUpdateDialogState extends State<StartupUpdateDialog> {
           child: const Text("Later"),
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           "You can keep using this version and update another time.",
           textAlign: TextAlign.center,
-          style: TextStyle(color: muted, fontSize: 12, height: 1.35),
+          style: TextStyle(color: c.muted, fontSize: 12, height: 1.35),
         ),
       ],
     );
@@ -206,11 +208,12 @@ class _StartupUpdateDialogState extends State<StartupUpdateDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.shop;
     return PopScope(
       canPop: false,
       child: Dialog(
         key: const Key("startup-update-dialog"),
-        backgroundColor: paper,
+        backgroundColor: c.card,
         surfaceTintColor: Colors.transparent,
         insetPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),

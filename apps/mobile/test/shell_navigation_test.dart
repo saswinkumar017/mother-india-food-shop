@@ -11,6 +11,7 @@ import "package:mother_india_mobile/core/cart.dart";
 import "package:mother_india_mobile/core/content_repository.dart";
 import "package:mother_india_mobile/core/floating_nav_bar.dart";
 import "package:mother_india_mobile/core/local_cache.dart";
+import "package:mother_india_mobile/core/new_year_campaign.dart";
 import "package:mother_india_mobile/core/theme.dart";
 import "package:mother_india_mobile/features/admin/admin_shell.dart";
 import "package:mother_india_mobile/features/admin/admin_usage_page.dart";
@@ -256,8 +257,9 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
     expect(tester.widget<IndexedStack>(find.byType(IndexedStack).first).index, 0);
     expect(_inNav("Dashboard", find.byIcon(Icons.space_dashboard_rounded)), findsOneWidget);
-    // Admin chrome paints selected labels from the palette, not the customer maroon.
-    expect(tester.widget<Text>(find.text("Dashboard").last).style?.color, paper);
+    // The New Year admin chrome paints selected labels with festival gold,
+    // not the customer maroon or the plain admin palette.
+    expect(tester.widget<Text>(find.text("Dashboard").last).style?.color, newYearGoldBright);
 
     await tester.tap(_navItem("Orders"));
     await _pumpFrames(tester);
