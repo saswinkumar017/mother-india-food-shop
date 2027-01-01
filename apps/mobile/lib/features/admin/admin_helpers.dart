@@ -34,6 +34,33 @@ String productSlugFor(String name) {
   return slug.isEmpty ? "product" : slug;
 }
 
+String categorySlugFor(String name) {
+  final slug = name
+      .toLowerCase()
+      .replaceAll(RegExp(r"[^a-z0-9]+"), "-")
+      .replaceAll(RegExp(r"^-+|-+$"), "");
+  return slug.isEmpty ? "category" : slug;
+}
+
+/// The fields the category editor owns. An existing category keeps its slug
+/// so older menu links and campaign scopes keep pointing at the same row.
+Map<String, dynamic> categoryPayloadFor({
+  Map<String, dynamic>? existing,
+  required String name,
+  required String nameTa,
+  required int sortOrder,
+  required bool isActive,
+}) {
+  final existingSlug = existing?["slug"] as String? ?? "";
+  return {
+    "slug": existingSlug.trim().isEmpty ? categorySlugFor(name) : existingSlug.trim(),
+    "name": name.trim(),
+    "nameTa": nameTa.trim(),
+    "sortOrder": sortOrder,
+    "isActive": isActive,
+  };
+}
+
 /// Case-insensitive search across the English name, Tamil name and tags.
 bool matchesProductQuery(Map<String, dynamic> product, String query) {
   final needle = query.trim().toLowerCase();

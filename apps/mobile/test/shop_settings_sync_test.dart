@@ -102,7 +102,7 @@ void main() {
     expect(find.textContaining("applied@okaxis"), findsOneWidget);
   });
 
-  testWidgets("Orders page refreshes Open UPI payee when the shop settings change", (tester) async {
+  testWidgets("Order cards and detail sheet stay focused on the preorder without UPI or chat actions", (tester) async {
     authService.current.value = _customer;
     apiClient.dio.httpClientAdapter = _StubAdapter((options) async {
       switch (options.path) {
@@ -141,10 +141,31 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
-      find.byType(UpiPayButton),
+      find.byKey(const ValueKey("order-card-ord-12345")),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(tester.widget<UpiPayButton>(find.byType(UpiPayButton)).upiId, "fresh@okaxis");
+    expect(find.byType(UpiPayButton), findsNothing);
+    expect(find.text("Open UPI"), findsNothing);
+    expect(find.text("Chat about this order"), findsNothing);
+    expect(find.text("Pay at the counter when you collect this order."), findsOneWidget);
+    expect(find.text("WhatsApp about this order"), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey("order-card-ord-12345")));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey("order-detail-sheet")), findsOneWidget);
+    expect(find.text("Open UPI"), findsNothing);
+    expect(find.text("Chat about this order"), findsNothing);
+    expect(find.byType(UpiPayButton), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey("order-detail-close")),
+      160,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text("Open UPI"), findsNothing);
+    expect(find.text("Chat about this order"), findsNothing);
+    await tester.tap(find.byKey(const ValueKey("order-detail-close")));
+    await tester.pumpAndSettle();
   });
 }

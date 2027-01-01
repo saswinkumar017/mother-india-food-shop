@@ -115,6 +115,10 @@ class _VisitPageState extends State<VisitPage> {
                   backgroundColor: scheme.primary,
                   foregroundColor: onHero,
                   surfaceTintColor: Colors.transparent,
+                  systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
+                    statusBarColor: Colors.transparent,
+                    systemStatusBarContrastEnforced: false,
+                  ),
                   title: Text("Visit the shop", style: TextStyle(color: onHero)),
                   flexibleSpace: const FlexibleSpaceBar(background: _Shopfront()),
                 ),

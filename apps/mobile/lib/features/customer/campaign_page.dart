@@ -38,7 +38,6 @@ class CampaignPage extends StatefulWidget {
 
 class _CampaignPageState extends State<CampaignPage> {
   late Future<_CampaignPageData> _data = _load();
-  bool _refreshingCampaign = true;
 
   @override
   void initState() {
@@ -81,10 +80,6 @@ class _CampaignPageState extends State<CampaignPage> {
 
   Future<void> _refreshCampaign() async {
     await refreshPublicContentAfterPush();
-    if (!mounted) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _refreshingCampaign = false);
-    });
   }
 
   void _onPublicContentChanged() {
@@ -136,7 +131,7 @@ class _CampaignPageState extends State<CampaignPage> {
     return Scaffold(
       appBar: const ShopTopBar(title: "Campaign", subtitle: "MOTHER INDIA"),
       body: campaign == null
-          ? (_refreshingCampaign || scope == null || !scope.ready
+          ? (scope == null || !scope.ready
               ? Center(child: CircularProgressIndicator(color: surfaceAccent(context)))
               : _EndedState(onBrowse: () => _openMenu(context)))
           : FutureBuilder<_CampaignPageData>(

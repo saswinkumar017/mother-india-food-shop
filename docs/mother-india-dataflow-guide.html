@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mother India Food Shop — Dataflow Field Guide</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root{
+    --paper:#F4EEE2; --paper2:#EAE2D3; --card:#FFFDF7;
+    --ink:#1F1B17; --muted:#645B50; --line:#2B2520; --hair:#CDBFAD;
+    --tomato:#B9392C; --tomato-bg:#F6DED8;
+    --saffron:#D4971E; --saffron-bg:#FBF0D3;
+    --okra:#2D6A4F; --okra-bg:#DDEBE2;
+    --indigo:#2F4B68; --indigo-bg:#DFE8F0;
+    --plum:#6A3E61; --plum-bg:#EEE1EB;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; background:#D7D0C2; }
+  body{
+    font-family:"Segoe UI","Aptos",Arial,sans-serif; color:var(--ink);
+    font-size:9.1pt; line-height:1.34; -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+  .page{
+    position:relative; width:210mm; height:297mm; overflow:hidden; page-break-after:always; break-after:page;
+    background:var(--paper); padding:10.5mm 12mm 15.5mm; margin:0 auto;
+  }
+  .page:last-child{ page-break-after:auto; break-after:auto; }
+  .content{ position:relative; height:100%; display:flex; flex-direction:column; }
+  @media print{ html,body{ background:#fff; } .page{ margin:0; } }
+
+  .topbar{ display:flex; justify-content:space-between; align-items:center; border-bottom:.45mm solid var(--line); padding-bottom:1.6mm; margin-bottom:2.8mm; font-size:7.1pt; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+  .topbar .tag{ display:inline-flex; align-items:center; gap:1.6mm; }
+  .topbar .dot{ width:2.3mm; height:2.3mm; border-radius:50%; background:var(--tomato); display:inline-block; }
+  .topbar .no{ background:var(--ink); color:var(--paper); padding:.35mm 2mm; border-radius:99mm; letter-spacing:.08em; }
+  .kicker{ font-size:7.4pt; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:var(--tomato); margin:0 0 1.2mm; }
+  .h1{ font-family:"Bahnschrift","Arial Narrow","Segoe UI",sans-serif; font-weight:800; font-size:25pt; line-height:.98; letter-spacing:-.015em; text-transform:uppercase; margin:0 0 2.4mm; }
+  .h1 .mark{ background:var(--saffron); padding:0 1.2mm; box-decoration-break:clone; }
+  .h1 .mark-t{ background:var(--tomato); color:#fff; padding:0 1.2mm; box-decoration-break:clone; }
+  .tensec{ background:var(--ink); color:#FFF8EA; border-radius:2.6mm; padding:2.8mm 3.6mm; margin:0 0 3.4mm; display:flex; gap:3mm; align-items:flex-start; box-shadow:1.1mm 1.1mm 0 rgba(31,27,23,.22); }
+  .tensec .label{ flex:0 0 auto; font-size:6.9pt; font-weight:900; letter-spacing:.12em; text-transform:uppercase; background:var(--saffron); color:var(--ink); border-radius:99mm; padding:.6mm 2.1mm; margin-top:.2mm; }
+  .tensec p{ margin:0; font-size:9.2pt; line-height:1.36; }
+  .footer{ position:absolute; left:12mm; right:12mm; bottom:5.3mm; border-top:.35mm solid var(--line); padding-top:1.5mm; display:flex; justify-content:space-between; align-items:center; font-size:6.9pt; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .footer .pnum{ background:var(--ink); color:var(--paper); padding:.35mm 2.4mm; border-radius:99mm; letter-spacing:.06em; }
+  .takeaway{ margin-top:auto; background:var(--saffron-bg); border:.42mm solid var(--line); border-left:2.4mm solid var(--saffron); border-radius:2mm; padding:2.3mm 3mm; font-size:8.8pt; line-height:1.33; }
+  .takeaway b{ text-transform:uppercase; letter-spacing:.06em; font-size:7.6pt; }
+
+  .card{ background:var(--card); border:.42mm solid var(--line); border-radius:2.8mm; padding:3mm 3.4mm; box-shadow:1mm 1mm 0 var(--ink); }
+  .card.tight{ padding:2.6mm 3mm; box-shadow:.8mm .8mm 0 var(--ink); }
+  .card h3{ margin:0 0 1.4mm; font-size:10.2pt; line-height:1.12; font-family:"Bahnschrift","Segoe UI",sans-serif; text-transform:uppercase; letter-spacing:.01em; }
+  .card p{ margin:0 0 1.2mm; }
+  .card p:last-child{ margin-bottom:0; }
+  .card ul{ margin:0; padding-left:4.2mm; }
+  .card li{ margin:0 0 .8mm; }
+  .card li:last-child{ margin-bottom:0; }
+  .mini-title{ font-size:7.1pt; font-weight:900; letter-spacing:.12em; text-transform:uppercase; color:var(--tomato); margin:0 0 1.2mm; }
+  .small{ font-size:8pt; color:var(--muted); }
+  .tiny{ font-size:7.4pt; line-height:1.3; color:var(--muted); }
+  .mono{ font-family:"Cascadia Mono",Consolas,"Courier New",monospace; }
+  .file{ display:inline-block; font-family:"Cascadia Mono",Consolas,"Courier New",monospace; font-size:7.45pt; line-height:1.28; background:#EEE6D8; color:#3A3027; border:.25mm solid #C8B8A3; border-radius:1.3mm; padding:.25mm 1.25mm; margin:.45mm .35mm 0 0; overflow-wrap:anywhere; }
+  .tag{ display:inline-block; font-size:6.8pt; font-weight:900; letter-spacing:.1em; text-transform:uppercase; border-radius:99mm; padding:.5mm 2mm; border:.28mm solid currentColor; }
+  .t-read{ color:var(--okra); background:var(--okra-bg); }
+  .t-write{ color:var(--tomato); background:var(--tomato-bg); }
+  .t-cache{ color:var(--indigo); background:var(--indigo-bg); }
+  .t-async{ color:var(--plum); background:var(--plum-bg); }
+  .t-sun{ color:#6B4700; background:var(--saffron-bg); }
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:3mm; }
+  .grid3{ display:grid; grid-template-columns:repeat(3,1fr); gap:2.6mm; }
+  .grid4{ display:grid; grid-template-columns:repeat(4,1fr); gap:2.4mm; }
+  .stack{ display:grid; gap:2.5mm; }
+  .split{ display:grid; grid-template-columns:1.25fr .75fr; gap:3mm; }
+  .split-even{ display:grid; grid-template-columns:1fr 1fr; gap:3mm; }
+  .band{ background:var(--paper2); border:.35mm solid var(--hair); border-radius:2.4mm; padding:2.5mm 3mm; }
+  .band h4{ margin:0 0 1.2mm; font-size:9pt; text-transform:uppercase; letter-spacing:.04em; }
+  .row{ display:flex; gap:2mm; align-items:center; flex-wrap:wrap; }
+  .pill{ display:inline-flex; align-items:center; gap:1.3mm; background:var(--card); border:.35mm solid var(--line); border-radius:99mm; padding:.65mm 2.2mm; font-size:7.7pt; font-weight:800; white-space:nowrap; }
+  .arrow{ font-weight:900; color:var(--tomato); }
+
+  /* cover */
+  .cover{ padding:0; background:var(--paper); }
+  .cover-inner{ position:relative; height:100%; padding:12mm 12mm 16mm; display:flex; flex-direction:column; }
+  .cover-top{ display:flex; justify-content:space-between; align-items:center; border-bottom:.55mm solid var(--line); padding-bottom:2mm; font-size:7.3pt; font-weight:900; letter-spacing:.15em; text-transform:uppercase; }
+  .cover-top .badge{ background:var(--ink); color:var(--paper); padding:.7mm 2.8mm; border-radius:99mm; letter-spacing:.08em; }
+  .cover-kicker{ margin-top:9mm; font-size:8pt; font-weight:900; letter-spacing:.17em; text-transform:uppercase; color:var(--tomato); }
+  .cover-title{ font-family:"Bahnschrift","Arial Narrow","Segoe UI",sans-serif; font-size:53pt; line-height:.9; letter-spacing:-.035em; text-transform:uppercase; margin:2.5mm 0 0; }
+  .cover-title .line{ display:block; }
+  .cover-title .hl{ display:inline-block; background:var(--ink); color:var(--saffron); padding:0 2.1mm .7mm 1mm; transform:rotate(-1deg); }
+  .cover-sub{ font-size:13.4pt; line-height:1.24; font-weight:650; max-width:160mm; margin:5mm 0 0; }
+  .cover-route{ display:grid; grid-template-columns:1fr 8mm 1fr 8mm 1fr; align-items:stretch; gap:1.5mm; margin-top:7mm; }
+  .route-node{ background:var(--card); border:.5mm solid var(--line); border-radius:3mm; padding:3mm 3.2mm; box-shadow:1.2mm 1.2mm 0 var(--ink); }
+  .route-node .big{ font-family:"Bahnschrift","Segoe UI",sans-serif; font-size:17pt; font-weight:900; line-height:1; display:block; margin-bottom:1mm; }
+  .route-node b{ display:block; font-size:9.4pt; text-transform:uppercase; line-height:1.1; }
+  .route-node span{ display:block; font-size:7.8pt; color:var(--muted); margin-top:.7mm; line-height:1.25; }
+  .route-arrow{ display:flex; align-items:center; justify-content:center; font-size:19pt; font-weight:900; color:var(--tomato); }
+  .start-box{ margin-top:6.5mm; background:var(--card); border:.8mm solid var(--line); border-radius:4mm; padding:4mm 4.6mm; box-shadow:2mm 2mm 0 var(--ink); }
+  .start-head{ display:flex; align-items:center; gap:2.6mm; margin-bottom:2.8mm; }
+  .start-badge{ background:var(--tomato); color:#fff; border-radius:99mm; padding:.7mm 2.4mm; font-size:7pt; font-weight:900; letter-spacing:.11em; text-transform:uppercase; white-space:nowrap; }
+  .start-head b{ font-family:"Bahnschrift","Segoe UI",sans-serif; font-size:12.5pt; text-transform:uppercase; }
+  .start-steps{ display:grid; gap:2mm; }
+  .start-row{ display:flex; gap:2.8mm; align-items:flex-start; }
+  .start-num{ flex:0 0 auto; width:7.2mm; height:7.2mm; border-radius:50%; background:var(--ink); color:var(--paper); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:10.5pt; }
+  .start-row p{ margin:.1mm 0 0; font-size:9.9pt; line-height:1.27; }
+  .cover-index{ margin-top:6mm; background:var(--paper2); border:.42mm solid var(--line); border-radius:3mm; padding:2.6mm 3.4mm 3mm; display:grid; grid-template-columns:1fr 1fr; gap:1.35mm 5mm; }
+  .cover-index .ci-head{ grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; border-bottom:.35mm solid var(--line); padding-bottom:1.2mm; margin-bottom:.7mm; font-size:7.1pt; font-weight:900; letter-spacing:.12em; text-transform:uppercase; }
+  .cover-index .ci-head span{ color:var(--muted); font-weight:700; letter-spacing:.06em; }
+  .ci-item{ display:grid; grid-template-columns:8mm 1fr; gap:1mm; align-items:baseline; font-size:8.15pt; line-height:1.22; }
+  .ci-item b{ font-family:"Bahnschrift","Segoe UI",sans-serif; font-weight:900; font-size:8.2pt; color:var(--tomato); letter-spacing:.02em; }
+  .cover-bottom{ margin-top:auto; display:flex; justify-content:space-between; align-items:flex-end; gap:5mm; padding-top:4mm; }
+  .legend-box{ display:flex; flex-wrap:wrap; gap:1.5mm 2mm; max-width:104mm; }
+  .legend-box .pill{ font-size:7.4pt; }
+  .cover-note{ font-size:7.6pt; color:var(--muted); max-width:64mm; text-align:right; line-height:1.35; }
+
+  /* system map */
+  .layer{ display:grid; grid-template-columns:24mm 1fr; gap:2.4mm; align-items:stretch; }
+  .layer-label{ background:var(--ink); color:var(--paper); border-radius:2.2mm; padding:2.4mm 2mm; font-size:7.1pt; font-weight:900; letter-spacing:.1em; text-transform:uppercase; display:flex; flex-direction:column; justify-content:center; }
+  .layer-label small{ font-size:6.7pt; letter-spacing:.06em; color:#D8CBB8; font-weight:700; margin-top:.8mm; }
+  .sysgrid{ display:grid; grid-template-columns:1fr 1fr; gap:2.4mm; }
+  .sysbox{ background:var(--card); border:.42mm solid var(--line); border-radius:2.6mm; padding:2.5mm 3mm; }
+  .sysbox h4{ margin:0 0 1mm; font-size:9.4pt; text-transform:uppercase; font-family:"Bahnschrift","Segoe UI",sans-serif; }
+  .sysbox p{ margin:0; font-size:8.1pt; line-height:1.32; }
+  .sysbox.wide{ grid-column:1 / -1; }
+  .workerbox{ background:#24201B; color:#FFF8EA; border-color:#24201B; }
+  .workerbox h4{ color:var(--saffron); }
+  .workerbox p{ color:#F1E6D4; }
+  .downline{ display:flex; align-items:center; gap:2mm; margin:2mm 0 2mm 26.4mm; font-size:7.5pt; font-weight:800; letter-spacing:.04em; color:var(--tomato); text-transform:uppercase; }
+  .downline::before{ content:""; width:.55mm; height:5mm; background:var(--tomato); border-radius:99mm; }
+  .rule-cards{ margin-top:3mm; display:grid; grid-template-columns:repeat(3,1fr); gap:2.4mm; }
+  .rule-card{ background:var(--card); border:.4mm solid var(--line); border-radius:2.4mm; padding:2.4mm 2.8mm; }
+  .rule-card .rnum{ display:inline-block; font-family:"Bahnschrift",sans-serif; font-weight:900; font-size:13pt; line-height:1; color:var(--tomato); margin-bottom:.8mm; }
+  .rule-card b{ display:block; font-size:8.6pt; text-transform:uppercase; margin-bottom:.7mm; }
+  .rule-card p{ margin:0; font-size:7.9pt; line-height:1.3; }
+  .notbox{ margin-top:2.8mm; background:var(--tomato-bg); border-left:2.2mm solid var(--tomato); border-radius:2mm; padding:2.2mm 3mm; font-size:8.3pt; }
+  .notbox b{ text-transform:uppercase; font-size:7.6pt; letter-spacing:.07em; }
+
+  /* auth steps */
+  .steps5{ display:grid; grid-template-columns:repeat(5,1fr); gap:2mm; margin-bottom:3mm; }
+  .step{ background:var(--card); border:.42mm solid var(--line); border-radius:2.6mm; padding:2.7mm 2.6mm; position:relative; }
+  .step .snum{ width:7mm; height:7mm; border-radius:50%; background:var(--ink); color:var(--paper); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:10pt; margin-bottom:1.8mm; }
+  .step h3{ margin:0 0 1mm; font-size:8.6pt; line-height:1.12; text-transform:uppercase; font-family:"Bahnschrift","Segoe UI",sans-serif; }
+  .step p{ margin:0; font-size:7.85pt; line-height:1.3; }
+  .step .file{ margin-top:1.3mm; }
+  .step-arrow{ position:absolute; right:-2.4mm; top:5mm; z-index:2; background:var(--saffron); color:var(--ink); border:.32mm solid var(--line); width:4.6mm; height:4.6mm; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:8pt; }
+  .role-list{ display:grid; gap:1.7mm; margin-top:1mm; }
+  .role-row{ display:grid; grid-template-columns:23mm 1fr; gap:2mm; align-items:center; border-top:.25mm solid var(--hair); padding-top:1.5mm; }
+  .role-row:first-child{ border-top:0; padding-top:0; }
+  .role-row b{ font-size:8.2pt; text-transform:uppercase; }
+  .role-row span{ font-size:7.9pt; line-height:1.3; }
+
+  /* public content */
+  .doc-row{ display:grid; grid-template-columns:repeat(4,1fr); gap:2.2mm; margin-bottom:3mm; }
+  .doc{ background:var(--card); border:.4mm solid var(--line); border-radius:2.4mm; padding:2.3mm 2.6mm; }
+  .doc .dhead{ display:flex; justify-content:space-between; align-items:center; margin-bottom:1mm; }
+  .doc b{ font-size:8.7pt; text-transform:uppercase; }
+  .doc p{ margin:0; font-size:7.7pt; line-height:1.27; color:var(--muted); }
+  .shelf{ display:grid; grid-template-columns:1fr 1fr; gap:2.6mm; }
+  .shelf-card{ background:var(--card); border:.42mm solid var(--line); border-radius:2.6mm; padding:2.8mm 3.1mm; }
+  .shelf-card h3{ margin:0 0 1.4mm; font-size:9.4pt; text-transform:uppercase; font-family:"Bahnschrift","Segoe UI",sans-serif; }
+  .shelf-list{ display:grid; gap:1.4mm; margin:0; padding:0; list-style:none; }
+  .shelf-list li{ display:grid; grid-template-columns:22mm 1fr; gap:1.6mm; font-size:7.85pt; line-height:1.28; border-top:.25mm solid var(--hair); padding-top:1.3mm; }
+  .shelf-list li:first-child{ border-top:0; padding-top:0; }
+  .shelf-list .k{ font-weight:800; text-transform:uppercase; font-size:7pt; letter-spacing:.05em; color:var(--tomato); }
+  .triggers{ margin-top:2.7mm; display:grid; grid-template-columns:repeat(5,1fr); gap:2mm; }
+  .trigger{ border-top:.55mm solid var(--line); padding-top:1.4mm; font-size:7.6pt; line-height:1.28; }
+  .trigger b{ display:block; text-transform:uppercase; font-size:7.2pt; letter-spacing:.04em; margin-bottom:.5mm; }
+
+  /* customer flow */
+  .flowlist{ display:grid; gap:2mm; }
+  .flowrow{ display:grid; grid-template-columns:10mm 1fr; gap:2.4mm; align-items:stretch; }
+  .fnum{ width:8.2mm; height:8.2mm; border-radius:50%; background:var(--ink); color:var(--paper); display:flex; align-items:center; justify-content:center; font-family:"Bahnschrift",sans-serif; font-weight:900; font-size:11pt; margin-top:1.2mm; }
+  .fbody{ background:var(--card); border:.42mm solid var(--line); border-radius:2.5mm; padding:2.4mm 3mm; }
+  .fbody h3{ margin:0 0 .9mm; font-size:9.3pt; text-transform:uppercase; font-family:"Bahnschrift","Segoe UI",sans-serif; }
+  .fbody p{ margin:0; font-size:8.15pt; line-height:1.3; }
+  .confirmation{ margin-top:2.7mm; display:grid; grid-template-columns:1.08fr .92fr; gap:2.6mm; }
+  .confbox{ background:var(--okra-bg); border:.42mm solid var(--okra); border-radius:2.5mm; padding:2.6mm 3mm; }
+  .confbox.warn{ background:var(--tomato-bg); border-color:var(--tomato); }
+  .confbox h3{ margin:0 0 1mm; font-size:9pt; text-transform:uppercase; font-family:"Bahnschrift","Segoe UI",sans-serif; }
+  .confbox p{ margin:0; font-size:8.05pt; line-height:1.3; }
+  .pillrow{ display:flex; flex-wrap:wrap; gap:1.2mm; margin-top:1.4mm; }
+
+  /* customer surfaces */
+  .surface-grid{ display:grid; grid-template-columns:1fr 1fr; gap:2.6mm; }
+  .surface{ background:var(--card); border:.42mm solid var(--line); border-radius:2.6mm; padding:2.8mm 3.1mm; }
+  .surface h3{ margin:0 0 1.2mm; font-size:9.8pt; text-transform:uppercase; font-family:"Bahnschrift","Segoe UI",sans-serif; display:flex; justify-content:space-between; gap:2mm; align-items:center; }
+  .surface p{ margin:0 0 1.3mm; font-size:8.15pt; line-height:1.33; }
+  .surface p:last-child{ margin-bottom:0; }
+  .surf-wide{ grid-column:1 / -1; display:grid; grid-template-columns:1fr 1fr; gap:3mm; align-items:start; }
+  .statusline{ display:flex; align-items:center; flex-wrap:wrap; gap:1.1mm; margin:1mm 0 1.6mm; font-size:7.8pt; font-weight:800; }
+  .statusline span{ border:.3mm solid var(--line); border-radius:1.4mm; padding:.45mm 1.6mm; background:var(--paper); }
+  .statusline .arr{ border:0; background:none; color:var(--tomato); padding:0 .1mm; }
+
+  /* admin */
+  .pipeline{ display:grid; grid-template-columns:repeat(6,1fr); gap:1.6mm; margin-bottom:2.8mm; }
+  .pipe{ position:relative; background:var(--card); border:.38mm solid var(--line); border-radius:2mm; padding:2mm 2.2mm; font-size:7.45pt; line-height:1.26; }
+  .pipe > b:first-of-type{ display:block; font-size:7.15pt; text-transform:uppercase; letter-spacing:.04em; margin-bottom:.6mm; color:var(--tomato); }
+  .pipe .n{ position:absolute; right:1.3mm; top:1.3mm; font-family:"Bahnschrift",sans-serif; font-weight:900; color:var(--hair); font-size:11pt; line-height:1; }
+  .admin-grid{ display:grid; grid-template-columns:1fr 1fr; gap:2.6mm; }
+  .flowline{ display:grid; gap:1.1mm; margin-top:1.2mm; }
+  .flowline div{ display:grid; grid-template-columns:8mm 1fr; gap:1.4mm; align-items:start; font-size:7.9pt; line-height:1.28; }
+  .flowline .n{ font-family:"Bahnschrift",sans-serif; font-weight:900; font-size:8pt; color:var(--tomato); }
+  .callout{ background:var(--indigo-bg); border-left:2.2mm solid var(--indigo); border-radius:2mm; padding:2.1mm 2.8mm; font-size:8.05pt; line-height:1.3; margin-top:2.1mm; }
+  .callout b{ text-transform:uppercase; letter-spacing:.05em; font-size:7.4pt; }
+
+  /* DB map */
+  .db-grid{ display:grid; grid-template-columns:1fr 1fr; gap:2.8mm; }
+  .db-zone{ background:var(--card); border:.42mm solid var(--line); border-radius:2.8mm; padding:2.9mm 3.1mm; box-shadow:1mm 1mm 0 var(--ink); }
+  .db-zone h3{ margin:0 0 1.5mm; font-size:9.7pt; text-transform:uppercase; font-family:"Bahnschrift","Segoe UI",sans-serif; display:flex; justify-content:space-between; gap:2mm; align-items:center; }
+  .db-zone .ztag{ font-size:6.7pt; letter-spacing:.08em; border:.28mm solid currentColor; border-radius:99mm; padding:.35mm 1.8mm; }
+  .tbl-row{ display:grid; grid-template-columns:31mm 1fr; gap:1.8mm; border-top:.25mm solid var(--hair); padding:1.45mm 0; font-size:7.85pt; line-height:1.28; }
+  .tbl-row:first-of-type{ border-top:0; padding-top:0; }
+  .tbl-row .tbl{ font-family:"Cascadia Mono",Consolas,monospace; font-weight:700; font-size:7.6pt; color:var(--ink); overflow-wrap:anywhere; }
+  .db-note{ margin-top:2.8mm; background:var(--paper2); border:.32mm solid var(--hair); border-radius:2.2mm; padding:2.2mm 2.8mm; font-size:7.9pt; line-height:1.32; }
+  .db-note b{ text-transform:uppercase; font-size:7.3pt; letter-spacing:.06em; }
+
+  /* background */
+  .job-grid{ display:grid; grid-template-columns:1fr 1fr; gap:2.8mm; }
+  .job{ background:var(--card); border:.42mm solid var(--line); border-radius:2.6mm; padding:2.9mm 3.1mm; }
+  .job h3{ margin:0 0 1.3mm; font-size:9.6pt; text-transform:uppercase; font-family:"Bahnschrift","Segoe UI",sans-serif; display:flex; justify-content:space-between; gap:2mm; align-items:center; }
+  .job p{ margin:0 0 1.1mm; font-size:8.1pt; line-height:1.32; }
+  .job p:last-child{ margin-bottom:0; }
+  .job .stamp{ font-size:6.6pt; font-weight:900; letter-spacing:.09em; text-transform:uppercase; border:.28mm solid var(--plum); color:var(--plum); background:var(--plum-bg); border-radius:99mm; padding:.4mm 1.8mm; white-space:nowrap; }
+  .fail-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:2.2mm; margin-top:2.8mm; }
+  .fail{ background:var(--tomato-bg); border-top:.6mm solid var(--tomato); border-radius:0 0 2mm 2mm; padding:2mm 2.4mm; font-size:7.65pt; line-height:1.28; }
+  .fail > b:first-child{ display:block; font-size:7.2pt; text-transform:uppercase; margin-bottom:.5mm; letter-spacing:.04em; }
+  .checklist > b:first-child{ display:block; text-transform:uppercase; font-size:7.5pt; letter-spacing:.08em; margin-bottom:1mm; }
+
+  /* release */
+  .runway{ display:grid; grid-template-columns:repeat(3,1fr); gap:2.5mm; margin-bottom:2.8mm; }
+  .run-card{ position:relative; background:var(--card); border:.42mm solid var(--line); border-radius:2.6mm; padding:2.8mm 3mm 2.7mm; }
+  .run-card .rn{ display:inline-flex; align-items:center; justify-content:center; width:6.4mm; height:6.4mm; border-radius:50%; background:var(--tomato); color:#fff; font-weight:900; font-size:9pt; margin-bottom:1.3mm; }
+  .run-card h3{ margin:0 0 1mm; font-size:9.2pt; text-transform:uppercase; font-family:"Bahnschrift","Segoe UI",sans-serif; }
+  .run-card p{ margin:0; font-size:7.95pt; line-height:1.3; }
+  .run-card .file{ margin-top:1.2mm; }
+  .checklist{ background:var(--paper2); border:.35mm solid var(--hair); border-radius:2.3mm; padding:2.3mm 2.9mm; font-size:8pt; line-height:1.33; }
+  .checklist > b:first-child{ display:block; text-transform:uppercase; font-size:7.5pt; letter-spacing:.08em; margin-bottom:1mm; }
+  .check-row{ display:grid; grid-template-columns:4.5mm 1fr; gap:1.4mm; margin-bottom:.8mm; }
+  .check-row .box{ width:3.2mm; height:3.2mm; border:.32mm solid var(--line); border-radius:.6mm; margin-top:.7mm; background:var(--card); }
+
+  /* triage + reality */
+  .symptom-table{ width:100%; border-collapse:collapse; font-size:8pt; }
+  .symptom-table th{ text-align:left; font-size:7pt; text-transform:uppercase; letter-spacing:.08em; border-bottom:.45mm solid var(--line); padding:0 2mm 1.1mm 0; color:var(--tomato); }
+  .symptom-table td{ border-bottom:.25mm solid var(--hair); padding:1.75mm 2mm 1.75mm 0; vertical-align:top; line-height:1.28; }
+  .symptom-table tr:last-child td{ border-bottom:0; }
+  .symptom-table td:first-child{ width:42mm; font-weight:800; }
+  .moves{ display:grid; gap:1.7mm; }
+  .move{ display:grid; grid-template-columns:7mm 1fr; gap:1.8mm; align-items:start; background:var(--card); border:.35mm solid var(--line); border-radius:2mm; padding:2mm 2.4mm; font-size:8.05pt; line-height:1.3; }
+  .move .mn{ width:5.8mm; height:5.8mm; border-radius:50%; background:var(--ink); color:var(--paper); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:8.5pt; }
+  .gap-grid{ display:grid; grid-template-columns:1fr 1fr; gap:2.4mm; }
+  .gap{ background:var(--tomato-bg); border-left:2mm solid var(--tomato); border-radius:0 2mm 2mm 0; padding:1.9mm 2.4mm; font-size:7.85pt; line-height:1.29; }
+  .gap > b:first-child{ display:block; text-transform:uppercase; font-size:7.2pt; letter-spacing:.04em; margin-bottom:.4mm; }
+  .glossary{ display:grid; grid-template-columns:1fr 1fr; gap:1.8mm 3mm; }
+  .gloss{ border-top:.25mm solid var(--hair); padding-top:1.1mm; font-size:7.8pt; line-height:1.27; }
+  .gloss b{ font-family:"Cascadia Mono",Consolas,monospace; font-size:7.5pt; }
+  .tearoff{ margin-top:2.8mm; background:var(--ink); color:#FFF8EA; border-radius:3mm; padding:3.2mm 3.8mm; position:relative; }
+  .tearoff::before{ content:""; position:absolute; left:0; right:0; top:-1.2mm; height:2.4mm; background:radial-gradient(circle at 2mm 1.2mm, transparent 1.15mm, var(--paper) 1.25mm) repeat-x; background-size:4mm 2.4mm; }
+  .tearoff .mini-title{ color:var(--saffron); }
+  .tearoff p{ margin:0; font-size:9.3pt; line-height:1.36; }
+  .tearoff .file{ background:#39322C; color:#F7EDDF; border-color:#5A4F44; }
+
+  .only-print-note{ font-size:7.4pt; }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 · COVER -->
+<section class="page cover">
+  <div class="cover-inner">
+    <div class="cover-top">
+      <span>Mother India Food Shop</span>
+      <span class="badge">Internal field guide · v0.7.1</span>
+    </div>
+    <div class="cover-kicker">Dataflow map · 13 pages · scan first, read later</div>
+    <h1 class="cover-title">
+      <span class="line">Follow</span>
+      <span class="line"><span class="hl">the data.</span></span>
+    </h1>
+    <p class="cover-sub">The whole app on one kitchen pass: who sends what, where it lands, what gets cached, and what happens when it fails.</p>
+
+    <div class="cover-route">
+      <div class="route-node">
+        <span class="big">2</span>
+        <b>Front counters</b>
+        <span>Flutter Android app + Next.js PWA. Both speak the same JSON API.</span>
+      </div>
+      <div class="route-arrow">→</div>
+      <div class="route-node">
+        <span class="big">1</span>
+        <b>Gatekeeper</b>
+        <span>Cloudflare Worker. Checks identity, sets prices, saves writes, writes audit.</span>
+      </div>
+      <div class="route-arrow">→</div>
+      <div class="route-node">
+        <span class="big">2</span>
+        <b>Back rooms</b>
+        <span>D1 database for all state. Firebase for sign-in and push delivery.</span>
+      </div>
+    </div>
+
+    <div class="start-box">
+      <div class="start-head"><span class="start-badge">Start here</span><b>Three ways into this guide</b></div>
+      <div class="start-steps">
+        <div class="start-row"><span class="start-num">1</span><p><b>Need the big picture?</b> Read the one-page system map on page 2. That is the whole architecture.</p></div>
+        <div class="start-row"><span class="start-num">2</span><p><b>Following a feature?</b> Trace a preorder on pages 5–6, or an admin action on pages 7–8.</p></div>
+        <div class="start-row"><span class="start-num">3</span><p><b>Something is broken?</b> Jump to the triage table on page 12, then check the reality list on page 13.</p></div>
+      </div>
+    </div>
+
+    <div class="cover-index">
+      <div class="ci-head"><b>Inside this pass</b><span>Jump to what you need</span></div>
+      <div class="ci-item"><b>02</b><span>Whole system map</span></div>
+      <div class="ci-item"><b>03</b><span>Identity &amp; role gate</span></div>
+      <div class="ci-item"><b>04</b><span>Public content &amp; caching</span></div>
+      <div class="ci-item"><b>05–06</b><span>Customer journey</span></div>
+      <div class="ci-item"><b>07–08</b><span>Admin writes &amp; signals</span></div>
+      <div class="ci-item"><b>09–10</b><span>D1 map + background jobs</span></div>
+      <div class="ci-item"><b>11</b><span>Release &amp; update pipeline</span></div>
+      <div class="ci-item"><b>12–13</b><span>Triage, reality check &amp; tear-off</span></div>
+    </div>
+
+    <div class="cover-bottom">
+      <div class="legend-box">
+        <span class="pill"><span class="tag t-read">Read</span> fetch / render</span>
+        <span class="pill"><span class="tag t-write">Write</span> validated change</span>
+        <span class="pill"><span class="tag t-cache">Cache</span> copied / stale risk</span>
+        <span class="pill"><span class="tag t-async">Async</span> cron / push / retry</span>
+      </div>
+      <div class="cover-note">Orders are preorders paid at the counter. There is no online payment gateway and no mark-as-paid step in the app.</div>
+    </div>
+  </div>
+  <div class="footer"><span>Mother India Food Shop · Dataflow field guide</span><span class="pnum">01 / 13</span></div>
+</section>
+
+<!-- PAGE 2 · SYSTEM MAP -->
+<section class="page">
+  <div class="content">
+    <div class="topbar"><span class="tag"><span class="dot"></span>Mother India Food Shop · Dataflow</span><span class="no">01 · SYSTEM MAP</span></div>
+    <div class="kicker">The big picture</div>
+    <h1 class="h1">The whole kitchen <span class="mark">on one page</span></h1>
+    <div class="tensec"><span class="label">10 sec</span><p>Two clients talk to one Worker. The Worker is the only code that touches D1. Firebase proves who you are; FCM delivers pushes; GitHub ships the APK.</p></div>
+
+    <div class="layer" style="margin-bottom:1.5mm">
+      <div class="layer-label">Front counters<small>One contract, two shells</small></div>
+      <div class="sysgrid">
+        <div class="sysbox">
+          <h4>Flutter Android app</h4>
+          <p>Customer + full admin. Dio calls <b>/api/v1</b>; in-memory + SharedPreferences cache + bundled seed fallback; FCM push; sideload APK updates.</p>
+          <span class="file">apps/mobile/lib/core/</span><span class="file">apps/mobile/lib/features/</span>
+        </div>
+        <div class="sysbox">
+          <h4>Next.js PWA</h4>
+          <p>Landing, public pages, account, full admin. Browser calls <b>/api/v1</b> same-origin → Next rewrite → Worker. Server pages fetch <b>/content/*</b>; Serwist caches the shell.</p>
+          <span class="file">apps/web/src/lib/public-content.ts</span><span class="file">apps/web/src/app/sw.ts</span>
+        </div>
+      </div>
+    </div>
+    <div class="downline">HTTPS · JSON · Bearer ID token · Idempotency-Key on writes</div>
+
+    <div class="layer" style="margin-bottom:1.5mm">
+      <div class="layer-label">The gate<small>Cloudflare Worker</small></div>
+      <div class="sysbox workerbox wide">
+        <h4>Hono API · apps/api/src/routes.ts</h4>
+        <p><b>One entry:</b> Firebase JWT verify → D1 role check → Zod body validation → idempotency replay → server pricing (<b>bestPrice</b>) → D1 batch (+ audit + content version) → JSON response. A <b>1-minute cron</b> wakes the same Worker for campaigns and push outboxes.</p>
+        <div style="margin-top:1.5mm"><span class="file" style="background:#39322C;color:#F7EDDF;border-color:#5A4F44">apps/api/src/auth.ts</span><span class="file" style="background:#39322C;color:#F7EDDF;border-color:#5A4F44">apps/api/src/domain.ts</span><span class="file" style="background:#39322C;color:#F7EDDF;border-color:#5A4F44">apps/api/src/db.ts</span><span class="file" style="background:#39322C;color:#F7EDDF;border-color:#5A4F44">apps/api/src/index.ts</span></div>
+      </div>
+    </div>
+    <div class="downline">Only the Worker reads and writes this lane</div>
+
+    <div class="layer">
+      <div class="layer-label">Back rooms<small>State + side services</small></div>
+      <div class="sysgrid">
+        <div class="sysbox wide">
+          <h4>D1 database · mother-india-dev</h4>
+          <p>24 tables: catalogue, people &amp; roles, orders, notifications, chat, media blobs, audit, idempotency, usage. Integer paise; epoch milliseconds; JSON text for complex fields.</p>
+        </div>
+        <div class="sysbox">
+          <h4>Firebase</h4>
+          <p><b>Auth:</b> email/password + Google ID tokens. <b>FCM HTTP v1:</b> push to registered Android devices, sent by the Worker.</p>
+        </div>
+        <div class="sysbox">
+          <h4>GitHub + Vercel</h4>
+          <p><b>GitHub Releases:</b> signed APK + update check. <b>Vercel:</b> Next.js web host. Worker deploy is manual.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="rule-cards">
+      <div class="rule-card"><span class="rnum">1</span><b>Server owns truth</b><p>Prices, roles, stock state and order status are decided by the Worker, never trusted from the client.</p></div>
+      <div class="rule-card"><span class="rnum">2</span><b>One write path</b><p>Validate → authorize → idempotency → D1 batch with audit. Admin mutations bump content version.</p></div>
+      <div class="rule-card"><span class="rnum">3</span><b>Cache is a copy</b><p>Mobile falls back memory → disk → seed. Web falls back Next cache → seed → service worker.</p></div>
+    </div>
+    <div class="notbox"><b>Not in the kitchen:</b> no payment gateway, no stock decrement, no delivery tracking, no iOS app, no offline write queue.</div>
+    <div class="takeaway" style="margin-top:2.8mm"><b>Ten-second test:</b> if a screen shows old data, suspect its cache. If a write is wrong or rejected, follow the Worker path: route → auth → idempotency → D1 batch.</div>
+  </div>
+  <div class="footer"><span>System map</span><span class="pnum">02 / 13</span></div>
+</section>
+
+<!-- PAGE 3 · AUTH -->
+<section class="page">
+  <div class="content">
+    <div class="topbar"><span class="tag"><span class="dot"></span>Identity &amp; access</span><span class="no">02 · AUTH</span></div>
+    <div class="kicker">Who gets in?</div>
+    <h1 class="h1">One token in. <span class="mark-t">One role out.</span></h1>
+    <div class="tensec"><span class="label">10 sec</span><p>Firebase says <b>who you are</b>. D1 says <b>what you can do</b>. Clients never choose their own role.</p></div>
+
+    <div class="steps5">
+      <div class="step"><div class="snum">1</div><h3>Sign in</h3><p>Flutter Firebase Auth or Web Firebase SDK. Email/password or Google. Client gets an ID token and refreshes it automatically.</p><span class="file">auth_service.dart</span><span class="file">session-provider.tsx</span><div class="step-arrow">→</div></div>
+      <div class="step"><div class="snum">2</div><h3>Send token</h3><p>Every non-public request sends <b>Authorization: Bearer &lt;token&gt;</b>. On 401 both clients force one token refresh and replay.</p><span class="file">api_client.dart</span><span class="file">api-config.ts</span><div class="step-arrow">→</div></div>
+      <div class="step"><div class="snum">3</div><h3>Verify JWT</h3><p>Worker checks RS256 signature with Google JWKS (cached 5 min), issuer, audience, expiry and subject.</p><span class="file">apps/api/src/auth.ts</span><div class="step-arrow">→</div></div>
+      <div class="step"><div class="snum">4</div><h3>Provision</h3><p>Look up <b>identities(issuer,subject)</b>. First login creates an active <b>regular</b> customer + audit row in a race-safe batch.</p><span class="file">auth.ts verifyJwt</span><div class="step-arrow">→</div></div>
+      <div class="step"><div class="snum">5</div><h3>Gate route</h3><p><b>regular</b> → customer shell. <b>admin / developer</b> → admin shell. Inactive → 401 / Account Status. Role comes from D1 only.</p><span class="file">requireAdmin()</span></div>
+    </div>
+
+    <div class="split" style="margin-bottom:2.8mm">
+      <div class="card">
+        <h3>Session restore, even offline</h3>
+        <p><b>Mobile:</b> app opens immediately with splash; bootstrap loads prefs + Firebase in parallel. A matching cached uid/role is adopted right away, then <b>GET /me</b> confirms. Network failure keeps the last confirmed role; role change clears content + chat caches.</p>
+        <p><b>Web:</b> <b>onIdTokenChanged</b> restores Firebase user, then <b>GET /me</b> publishes the authoritative role. A 4-second settle timer falls back to guest; network error keeps provisional identity until confirmed.</p>
+        <p class="small"><b>Sign-out:</b> mobile unregisters push device → clears prefs, private cache, chat store, repository → Firebase sign-out. Web wipes <b>mifs-*</b> caches + IndexedDB.</p>
+      </div>
+      <div class="card">
+        <h3>Role map</h3>
+        <div class="role-list">
+          <div class="role-row"><b>regular</b><span>Browse, preorder, own orders, notifications, chat, profile.</span></div>
+          <div class="role-row"><b>admin</b><span>Everything in the admin console: orders, catalogue, campaigns, customers, settings, chat, notifications.</span></div>
+          <div class="role-row"><b>developer</b><span>Same admin powers + Cloudflare usage tile on mobile.</span></div>
+          <div class="role-row"><b>inactive</b><span>Blocked at <b>/me</b>; mobile shows Account Status, web drops to guest.</span></div>
+        </div>
+        <div class="callout"><b>Small print:</b> <b>requireFresh</b> (15-minute fresh sign-in) exists in <b>auth.ts</b> but is never called by a route. Role checks are enforced on the API, not just hidden in the UI.</div>
+      </div>
+    </div>
+    <div class="takeaway"><b>Remember:</b> the role lives in <b>D1 customers.role</b>. Never in a client preference, Firebase claim, or request body.</div>
+  </div>
+  <div class="footer"><span>Identity &amp; access</span><span class="pnum">03 / 13</span></div>
+</section>
+
+<!-- PAGE 4 · PUBLIC CONTENT -->
+<section class="page">
+  <div class="content">
+    <div class="topbar"><span class="tag"><span class="dot"></span>Public content &amp; caching</span><span class="no">03 · READ SIDE</span></div>
+    <div class="kicker">Menu, offers, campaign, shop</div>
+    <h1 class="h1">Write once. Read from <span class="mark">three shelves.</span></h1>
+    <div class="tensec"><span class="label">10 sec</span><p>The Worker produces four content documents plus live prices. Mobile caches copies; web caches most pages but reads <b>shop settings fresh every time</b>.</p></div>
+
+    <div class="band" style="margin-bottom:2.8mm">
+      <div class="row" style="justify-content:space-between"><b style="font-size:8.6pt;text-transform:uppercase;letter-spacing:.04em">Producer · contentSnapshot() in apps/api/src/routes.ts</b><span class="tag t-read">Read</span></div>
+      <p style="margin:1.2mm 0 0;font-size:8.05pt">Returns <b>{ payload, version, updatedAt }</b>. <b>version</b> is <b>settings.version</b>, bumped by <b>bumpContentVersion</b> whenever catalogue, settings or campaigns change. Campaign content is filtered to the single live window by <b>liveCampaignAt</b>.</p>
+      <div class="row" style="margin-top:1.2mm"><span class="file">GET /content/:doc</span><span class="file">GET /catalog</span><span class="file">GET /prices</span><span class="file">GET /offers</span><span class="file">apps/api/src/domain.ts bestPrice</span></div>
+    </div>
+
+    <div class="doc-row">
+      <div class="doc"><div class="dhead"><b>Menu</b><span class="tag t-read">doc</span></div><p>Categories + products + availability. Also served as <b>/catalog</b>.</p></div>
+      <div class="doc"><div class="dhead"><b>Offers</b><span class="tag t-read">doc</span></div><p>Percent/flat rules, schedules, product scope. Empty <b>product_ids</b> = every product.</p></div>
+      <div class="doc"><div class="dhead"><b>Campaign</b><span class="tag t-read">doc</span></div><p>Only the live published campaign: theme, hero, sections, discount. Client rechecks live window too.</p></div>
+      <div class="doc"><div class="dhead"><b>Shop</b><span class="tag t-cache">no-store</span></div><p>Name, phone, WhatsApp, address, hours, map, theme, <b>upiId</b>. Edited live in admin settings.</p></div>
+    </div>
+
+    <div class="shelf">
+      <div class="shelf-card">
+        <h3>Mobile shelf · ContentRepository</h3>
+        <ul class="shelf-list">
+          <li><span class="k">Where</span><span>Memory fields → SharedPreferences <b>LocalCache</b> v3 public scope → network → bundled <b>assets/seed</b>.</span></li>
+          <li><span class="k">Behaviour</span><span>Single-flight request per key; 6-second timeout. Failed fetch keeps last good memory/disk copy; offers/shop still render from seed if never seen.</span></li>
+          <li><span class="k">Shop flush</span><span>Admin save calls <b>applyShop(payload)</b> → updates memory + disk immediately; <b>publicContentRevision</b> tells open screens to reload.</span></li>
+          <li><span class="k">Live price</span><span>Basket revalidates with <b>menu(refresh:true, requireLive:true)</b>; offline basket errors instead of trusting stale prices.</span></li>
+        </ul>
+        <div style="margin-top:1.3mm"><span class="file">content_repository.dart</span><span class="file">local_cache.dart</span></div>
+      </div>
+      <div class="shelf-card">
+        <h3>Web shelf · server + browser</h3>
+        <ul class="shelf-list">
+          <li><span class="k">Server</span><span><b>public-content.ts</b>: menu/offers/campaign fetched with <b>next: { revalidate: 60 }</b>; <b>shop</b> fetched with <b>cache: "no-store"</b>. Any failure falls back to <b>lib/seed.ts</b>.</span></li>
+          <li><span class="k">Browser live</span><span>Menu browser and product detail call <b>api("/prices")</b>; offers page calls <b>api("/offers")</b>. Failure keeps catalogue price and shows a retry.</span></li>
+          <li><span class="k">Service worker</span><span>Serwist caches same-origin <b>/content/menu|offers|campaign</b> with StaleWhileRevalidate; <b>/content/shop is deliberately NOT cached</b>.</span></li>
+          <li><span class="k">Navigation</span><span>Pages: NetworkFirst (3 s timeout). Static assets: CacheFirst. Offline fallback: <b>/~offline</b>.</span></li>
+        </ul>
+        <div style="margin-top:1.3mm"><span class="file">apps/web/src/lib/public-content.ts</span><span class="file">apps/web/src/app/sw.ts</span></div>
+      </div>
+    </div>
+
+    <div class="triggers">
+      <div class="trigger"><b>Pull to refresh</b>Menu, orders, visit and notifications hit the API fresh.</div>
+      <div class="trigger"><b>App resume</b>Role + shop + notifications revalidate; open pages reload.</div>
+      <div class="trigger"><b>8-second poll</b><b>CampaignHost</b> checks campaign; price signature change reloads prices.</div>
+      <div class="trigger"><b>Push receipt</b>Refreshes campaign + prices + shop, then bumps revision.</div>
+      <div class="trigger"><b>Admin save</b>Shop settings flush locally + bump revision for every open page.</div>
+    </div>
+    <div class="takeaway" style="margin-top:2.6mm"><b>Why UPI updates stick:</b> admin save applies the returned shop payload to the shared repository; customer screens listen and re-read it; web <b>shop</b> skips both Next caching and service-worker caching.</div>
+  </div>
+  <div class="footer"><span>Public content &amp; caching</span><span class="pnum">04 / 13</span></div>
+</section>
+
+<!-- PAGE 5 · CUSTOMER PREORDER -->
+<section class="page">
+  <div class="content">
+    <div class="topbar"><span class="tag"><span class="dot"></span>Customer journey · part A</span><span class="no">04 · PREORDER</span></div>
+    <div class="kicker">From cravings to confirmation</div>
+    <h1 class="h1">A preorder in <span class="mark-t">five moves.</span></h1>
+    <div class="tensec"><span class="label">10 sec</span><p>The phone is a menu and a form. The Worker sets the price, checks availability, saves the order once, and never takes money.</p></div>
+
+    <div class="flowlist">
+      <div class="flowrow"><div class="fnum">1</div><div class="fbody"><h3>Enter &amp; browse</h3><p>Home, Menu, Offers and Visit read from <b>ContentRepository</b>; cached content paints first, then silent refresh updates prices and shop details. Menu shows category chips, search, product sheet and live availability.</p><span class="file">features/customer/home_page.dart</span><span class="file">features/customer/menu_page.dart</span><span class="file">features/customer/offers_page.dart</span></div></div>
+      <div class="flowrow"><div class="fnum">2</div><div class="fbody"><h3>Build the basket</h3><p>Cart is in-memory Riverpod state (<b>cartProvider</b>). Totals use the price map from <b>/prices</b>, but that is only a preview; the Worker recalculates every line at submit time.</p><span class="file">apps/mobile/lib/core/cart.dart</span><span class="file">apps/mobile/lib/core/models.dart</span></div></div>
+      <div class="flowrow"><div class="fnum">3</div><div class="fbody"><h3>Pick a pickup slot + note</h3><p><b>pickup_slots.dart</b> generates 09:00 / 11:00 / 13:00 / 16:00 / 18:00 / 20:00 slots, 30-minute prep minimum, up to 4 days ahead. Slot change rotates the idempotency key; retry reuses it.</p><span class="file">apps/mobile/lib/core/pickup_slots.dart</span><span class="file">features/customer/preorder_page.dart</span></div></div>
+      <div class="flowrow"><div class="fnum">4</div><div class="fbody"><h3>Send POST /orders</h3><p>Body: <b>{ userId, items: [{productId, qty}], pickupAt, note }</b>. Basket first calls live menu check and marks blocked lines when items are removed, sold out or temporarily unavailable. Sends <b>Idempotency-Key</b>; double-taps and retries replay the same order.</p><span class="file">POST /api/v1/orders</span><span class="file">apps/mobile/lib/features/customer/preorder_page.dart</span></div></div>
+      <div class="flowrow"><div class="fnum">5</div><div class="fbody"><h3>Worker commits the order</h3><p>Auth → idempotency replay → server <b>bestPrice</b> with active offers + live campaign → reject unavailable items (<b>409 product_unavailable</b> with line detail) → one D1 batch: order <b>placed</b>, items, first status history, idempotency receipt, audit. <b>No stock decrement. No payment.</b></p><span class="file">apps/api/src/routes.ts</span><span class="file">apps/api/src/domain.ts</span></div></div>
+    </div>
+
+    <div class="confirmation">
+      <div class="confbox">
+        <h3>What the customer sees next</h3>
+        <p>Confirmation redesign: confirmed badge, order reference, pickup time, itemised total, counter reminder. <b>UpiPayAction</b> appears only when shop <b>upiId</b> is valid; it opens the UPI app with shop ID, amount and reference pre-filled. The order stays unpaid until staff confirm at the counter.</p>
+        <div class="pillrow"><span class="tag t-write">order saved</span><span class="tag t-async">confirmation screen</span><span class="tag t-cache">shop refreshed</span></div>
+      </div>
+      <div class="confbox warn">
+        <h3>What does not happen</h3>
+        <p><b>No money moves in the app.</b> No gateway, no payment status. Customers cannot cancel from the app; cancellation and status moves are admin-only. If network fails before response, retry with the same key is safe.</p>
+      </div>
+    </div>
+    <div class="takeaway" style="margin-top:2.5mm"><b>Key idea:</b> client totals are a preview; the D1 row is priced and written exactly once.</div>
+  </div>
+  <div class="footer"><span>Customer journey · preorder</span><span class="pnum">05 / 13</span></div>
+</section>
+
+<!-- PAGE 6 · CUSTOMER SURFACES -->
+<section class="page">
+  <div class="content">
+    <div class="topbar"><span class="tag"><span class="dot"></span>Customer journey · part B</span><span class="no">05 · AFTER ORDER</span></div>
+    <div class="kicker">Orders, UPI, alerts, chat</div>
+    <h1 class="h1">After the tap:<br><span class="mark">what the customer sees.</span></h1>
+    <div class="tensec"><span class="label">10 sec</span><p>Orders read private cached data, UPI is only a hand-off, pushes open the right screen, and chat is a separate lightweight pipeline.</p></div>
+
+    <div class="surface-grid">
+      <div class="surface">
+        <h3>Orders &amp; statuses <span class="tag t-read">Read</span></h3>
+        <p><b>GET /me</b> returns session, customer and orders; mobile keeps a private snapshot under <b>me.&lt;uid&gt;</b>, so offline opens the last known orders. Pull-to-refresh reloads. Empty and error states show honest retry copy.</p>
+        <div class="statusline"><span>placed</span><span class="arr">→</span><span>confirmed</span><span class="arr">→</span><span>ready</span><span class="arr">→</span><span>completed</span></div>
+        <p class="small">Admin can also move to <b>cancelled</b> or <b>rejected</b> from allowed states. No push is sent on status change; the customer sees it on refresh or reopen.</p>
+        <span class="file">features/customer/orders_page.dart</span><span class="file">apps/api/src/domain.ts allowedTransitions</span>
+      </div>
+
+      <div class="surface">
+        <h3>UPI button <span class="tag t-write">Hand-off</span></h3>
+        <p><b>contact.dart</b> validates the shop UPI ID and builds a <b>upi://pay</b> link with payee, order amount and reference. The button opens an installed UPI app; fallback copies the UPI ID. Shop ID comes from refreshed shop settings.</p>
+        <p class="small"><b>Important:</b> the app never sees payment success and never marks an order paid. Staff confirm payment at the counter.</p>
+        <span class="file">apps/mobile/lib/core/contact.dart</span><span class="file">apps/mobile/lib/core/contact_actions.dart</span>
+      </div>
+
+      <div class="surface">
+        <h3>Visit &amp; Profile <span class="tag t-read">Read</span></h3>
+        <p><b>Visit:</b> shop name, open/closed status from hours, Call (hidden when phone is missing/placeholder), WhatsApp, address, map link, copy address, copy UPI ID. <b>Profile:</b> name/email/role badge, language toggle, update card, links to Orders/Offers/Visit, sign-out; admin entry for privileged roles.</p>
+        <p class="small"><b>Not built:</b> profile edit UI and account deletion. API <b>PATCH /me</b> exists and is audited, but no client calls it.</p>
+        <span class="file">features/customer/visit_page.dart</span><span class="file">features/customer/profile_page.dart</span>
+      </div>
+
+      <div class="surface">
+        <h3>Notification center <span class="tag t-async">Push + feed</span></h3>
+        <p>Cursor-paged list from <b>GET /notifications</b>, unread badge, mark one / mark all. Permission is requested from the center, never at startup. Foreground FCM shows a banner + refreshes content; tapping opens Offers, Orders, Campaign, Chat or Notifications. Launch taps wait behind splash.</p>
+        <span class="file">core/notifications.dart</span><span class="file">core/push_service.dart</span><span class="file">core/notification_navigation.dart</span>
+      </div>
+
+      <div class="surface surf-wide">
+        <div>
+          <h3>Chat <span class="tag t-async">5 s poll + push</span></h3>
+          <p>Full-screen conversation. Local <b>ChatStore</b> keeps history per user. <b>sync()</b> pages <b>GET /chat?after=cursor</b> every 5 seconds while open and on resume; read + ack posted as messages are seen; send appends to an outbox with a stable client UUID and retries the same ID. Server prunes messages 30 days after both sides ack.</p>
+          <span class="file">apps/mobile/lib/core/chat.dart</span><span class="file">apps/mobile/lib/features/chat/chat_page.dart</span><span class="file">apps/api/src/chat.ts</span>
+        </div>
+        <div class="callout" style="margin-top:0"><b>Web reality check:</b> customer notifications, customer chat, admin chat and the developer usage screen are <b>mobile-only</b>. The web app covers public pages, account, cart/preorder and the main admin panels.</div>
+      </div>
+    </div>
+    <div class="takeaway" style="margin-top:2.7mm"><b>Customer promise:</b> the app handles the order, not the money. UPI is a shortcut into the customer's payment app.</div>
+  </div>
+  <div class="footer"><span>Customer journey · after order</span><span class="pnum">06 / 13</span></div>
+</section>
+
+<!-- PAGE 7 · ADMIN A -->
+<section class="page">
+  <div class="content">
+    <div class="topbar"><span class="tag"><span class="dot"></span>Admin console · part A</span><span class="no">06 · WRITES</span></div>
+    <div class="kicker">Writes, queue, menu, campaigns</div>
+    <h1 class="h1">Every admin write<br><span class="mark">follows one track.</span></h1>
+    <div class="tensec"><span class="label">10 sec</span><p>Validate → authorize against D1 role → idempotent → one D1 batch with audit → version bump when content changed.</p></div>
+
+    <div class="pipeline">
+      <div class="pipe"><span class="n">1</span><b>Request</b>Bearer token + JSON body + <b>Idempotency-Key</b>.</div>
+      <div class="pipe"><span class="n">2</span><b>Authorize</b><b>requireAdmin</b>: active admin or developer in D1.</div>
+      <div class="pipe"><span class="n">3</span><b>Validate</b>Zod schema; generic CRUD uses allow-listed columns.</div>
+      <div class="pipe"><span class="n">4</span><b>Idempotency</b>Actor + operation + key; payload hash catches reuse with different body.</div>
+      <div class="pipe"><span class="n">5</span><b>Commit batch</b>Mutation + audit (+ idempotency receipt) together.</div>
+      <div class="pipe"><span class="n">6</span><b>Respond</b>Replay returns stored receipt/current row. Content write bumps version.</div>
+    </div>
+
+    <div class="admin-grid">
+      <div class="card">
+        <h3>Orders &amp; status board</h3>
+        <p>Admin moves preorders with <b>POST /orders/:id/status</b>. Allowed transitions live in <b>domain.ts</b>:</p>
+        <div class="statusline"><span>placed</span><span class="arr">→</span><span>confirmed / cancelled / rejected</span></div>
+        <div class="statusline"><span>confirmed</span><span class="arr">→</span><span>ready / cancelled / rejected</span></div>
+        <div class="statusline"><span>ready</span><span class="arr">→</span><span>completed / rejected</span></div>
+        <p>Each move inserts a <b>status_history</b> row + audit in the batch. There is no push notification on status change. Mobile shows a full queue with filters, search by customer/phone/order/item, cards, detail sheet and confirmation dialogs.</p>
+        <span class="file">features/admin/admin_pages.dart</span><span class="file">components/admin/orders-panel.tsx</span>
+      </div>
+
+      <div class="card">
+        <h3>Catalogue, offers &amp; media</h3>
+        <p><b>Products/categories:</b> CRUD via <b>/admin/products</b> and <b>/admin/categories</b>; availability action keeps <b>availability</b> + <b>is_available</b> in sync. Stock states: <b>available</b>, <b>sold_out</b>, <b>temporarily_unavailable</b>.</p>
+        <p><b>Offers:</b> percent or flat rules with start/end times and product scope; empty scope means all products.</p>
+        <p><b>Media:</b> <b>POST /admin/media</b> sniffs image type from magic bytes, stores BLOB in D1 (limit 950 KB), serves <b>GET /media/:id</b> with immutable cache. Cloudinary config in env sample is unused.</p>
+        <span class="file">routes.ts /admin/:resource</span><span class="file">features/admin/admin_pages.dart</span><span class="file">components/admin/products-panel.tsx</span>
+      </div>
+
+      <div class="card">
+        <h3>Campaigns</h3>
+        <p>Create/patch campaign content (theme, hero, sections, schedule, discount), then actions <b>publish</b>, <b>unpublish</b>, <b>reset</b>. Only <b>one published campaign</b> exists at a time; publishing one deactivates the others.</p>
+        <p>Live-window rules are half-open: <b>starts_at ≤ now &lt; ends_at</b>. Material edits to a live campaign, publishing, unpublishing or expiry write a <b>campaign_event_outbox</b> row in the same batch. The cron drains it into notifications + FCM push.</p>
+        <div class="flowline"><div><span class="n">→</span><span>Admin save / publish / expire</span></div><div><span class="n">→</span><span>Same D1 batch: version bump + outbox event</span></div><div><span class="n">→</span><span>Cron or <b>waitUntil</b>: in-app notification + FCM</span></div></div>
+        <span class="file">apps/api/src/campaigns.ts</span><span class="file">apps/mobile/lib/features/admin/campaign_editor.dart</span>
+      </div>
+
+      <div class="card">
+        <h3>Where admins work</h3>
+        <p><b>Mobile admin shell:</b> Dashboard · Orders · Catalogue · Chat · More (offers, customers, campaigns, notifications, shop settings, usage for developer).</p>
+        <p><b>Web admin:</b> Dashboard, Orders, Customers, Products, Offers, Campaigns, Notifications, Settings.</p>
+        <p class="small"><b>Missing on web:</b> admin chat, developer cloudflare usage, audit viewer. <b>Missing everywhere in UI:</b> audit log screen (API endpoint exists, rows are written).</p>
+        <div class="pillrow"><span class="tag t-read">Dashboard read</span><span class="tag t-write">orders + catalogue</span><span class="tag t-async">campaign outbox</span></div>
+      </div>
+    </div>
+    <div class="takeaway" style="margin-top:2.7mm"><b>Audit is automatic:</b> every admin mutation batches its audit row; content changes also bump <b>settings.version</b>.</div>
+  </div>
+  <div class="footer"><span>Admin console · writes &amp; content</span><span class="pnum">07 / 13</span></div>
+</section>
+
+<!-- PAGE 8 · ADMIN B -->
+<section class="page">
+  <div class="content">
+    <div class="topbar"><span class="tag"><span class="dot"></span>Admin console · part B</span><span class="no">07 · PEOPLE &amp; SIGNALS</span></div>
+    <div class="kicker">Customers, notifications, chat, settings</div>
+    <h1 class="h1">People, pushes,<br><span class="mark-t">and the UPI switch.</span></h1>
+    <div class="tensec"><span class="label">10 sec</span><p>Customer admin protects privileged accounts, notification sends fan out through FCM, and shop settings propagate immediately to every open customer screen.</p></div>
+
+    <div class="admin-grid">
+      <div class="card">
+        <h3>Customers &amp; account rules</h3>
+        <p>List + search, detail (<b>GET /admin/customers/:uid</b> includes orders), create customer (<b>POST /admin/customers</b> with name/phone), activate/deactivate (<b>PATCH { isActive }</b>).</p>
+        <p><b>Guards:</b> admin, developer and your own account cannot be deactivated, have role changed/removed, or be deleted. Delete is blocked when preorder history exists.</p>
+        <p class="small"><b>Limitation:</b> admin-created customers get a <b>usr-*</b> row without an <b>identities</b> link, so no code path lets them sign in yet.</p>
+        <span class="file">routes.ts /admin/customers</span><span class="file">components/admin/customers-panel.tsx</span>
+      </div>
+
+      <div class="card">
+        <h3>Send a notification</h3>
+        <p><b>POST /admin/notifications</b> requires title/body/audience (<b>all</b> active regular customers or <b>customer</b>), optional kind + link. Limit: <b>20 sends/min/admin</b>.</p>
+        <div class="flowline">
+          <div><span class="n">1</span><span>Store in-app notification + idempotency + audit in one batch.</span></div>
+          <div><span class="n">2</span><span>Find active device tokens for the audience.</span></div>
+          <div><span class="n">3</span><span>Send FCM in chunks of 6; record per-device delivery outcome.</span></div>
+          <div><span class="n">4</span><span>Dead tokens marked <b>stale</b>; FCM errors recorded, in-app row stays.</span></div>
+        </div>
+        <span class="file">apps/api/src/notifications.ts</span><span class="file">features/admin/admin_notifications_page.dart</span>
+      </div>
+
+      <div class="card">
+        <h3>Shop settings → everywhere</h3>
+        <p><b>PATCH /admin/settings/shop</b> merges fields into the single <b>settings</b> row, bumps version, writes audit, returns <b>{ settings }</b>.</p>
+        <p><b>Device path:</b> mobile <b>AdminSettingsPage</b> calls <b>contentRepository.applyShop(next)</b> (memory + disk) and <b>bumpPublicContentRevision()</b>; CustomerShell refreshes on enter/resume; Visit, Orders and Preorder listen and reload.</p>
+        <p><b>Web path:</b> server pages fetch <b>/content/shop</b> with <b>no-store</b>; the service worker never caches shop, so the next page load gets the new UPI ID.</p>
+        <span class="file">admin_pages.dart AdminSettingsPage._save</span><span class="file">content_repository.dart applyShop</span><span class="file">public-content.ts</span>
+      </div>
+
+      <div class="card">
+        <h3>Admin chat &amp; developer usage</h3>
+        <p><b>Chat inbox (mobile only):</b> polls <b>/admin/chat</b> every 8 s; thread endpoint <b>/admin/chat/:uid</b>; private <b>admin_nickname</b> only admins see. Customer message writes chat message + push outbox in one batch; admin reply pushes to that customer only.</p>
+        <p><b>Usage tile (developer only):</b> <b>GET /admin/cloudflare-usage</b> shows today's <b>usage_daily.api_requests</b> against 100,000/day free allowance plus static Worker/D1 limits. Middleware increments the counter best-effort after every non-OPTIONS response.</p>
+        <p class="small">Dashboard: <b>GET /admin/dashboard</b> returns today's orders, completed revenue, active regular customers. Audit has an API endpoint but no UI.</p>
+        <span class="file">apps/mobile/lib/features/chat/admin_chat_inbox_page.dart</span><span class="file">features/admin/admin_usage_page.dart</span>
+      </div>
+    </div>
+    <div class="takeaway" style="margin-top:2.7mm"><b>Shop setting flush is the model:</b> write once in D1, update the shared cache, notify every reader, and never cache that doc on the web.</div>
+  </div>
+  <div class="footer"><span>Admin console · people &amp; signals</span><span class="pnum">08 / 13</span></div>
+</section>
+
+<!-- PAGE 9 · D1 DATA MAP -->
+<section class="page">
+  <div class="content">
+    <div class="topbar"><span class="tag"><span class="dot"></span>Data model · D1</span><span class="no">08 · WHERE DATA LIVES</span></div>
+    <div class="kicker">One database, four neighbourhoods</div>
+    <h1 class="h1">24 tables.<br><span class="mark">Four neighbourhoods.</span></h1>
+    <div class="tensec"><span class="label">10 sec</span><p>D1 is the single source of truth. Money is integer paise; time is epoch milliseconds; complex fields are JSON text; writes batch with audit.</p></div>
+
+    <div class="db-grid">
+      <div class="db-zone">
+        <h3>People &amp; access <span class="ztag t-read">identity</span></h3>
+        <div class="tbl-row"><span class="tbl">identities</span><span>(id, uid, issuer, subject). Unique issuer+subject → links a Firebase user to a customer.</span></div>
+        <div class="tbl-row"><span class="tbl">customers</span><span>(uid, name, phone, role <b>regular|admin|developer</b>, is_active, must_change_password). Authoritative role lives here.</span></div>
+        <div style="margin-top:1.4mm" class="tiny">Link: <b>identities.uid → customers.uid</b>. First verified sign-in inserts both + audit; inactive customer is rejected at <b>/me</b>.</div>
+      </div>
+
+      <div class="db-zone">
+        <h3>Menu &amp; campaigns <span class="ztag t-cache">content</span></h3>
+        <div class="tbl-row"><span class="tbl">categories → products</span><span>Category id + price_paise, availability + is_available, is_featured. Product photos use media table or bundled asset.</span></div>
+        <div class="tbl-row"><span class="tbl">offers</span><span>kind percent/flat, percent_bps, flat_off_paise, product_ids JSON, start/end, is_active. Empty product_ids = all.</span></div>
+        <div class="tbl-row"><span class="tbl">settings</span><span>Single row id='shop' with JSON payload (name, phone, address, hours, WhatsApp, map, app URL, upiId, theme) + <b>version</b>.</span></div>
+        <div class="tbl-row"><span class="tbl">campaigns</span><span>status draft/published, starts_at/ends_at (half-open), theme/hero/sections JSON, discount %, scope JSON, version.</span></div>
+        <div class="tbl-row"><span class="tbl">campaign_*</span><span><b>campaign_transition_marks</b> + <b>campaign_event_outbox</b> dedupe and deliver push events.</span></div>
+      </div>
+
+      <div class="db-zone">
+        <h3>Orders &amp; money <span class="ztag t-write">commerce</span></h3>
+        <div class="tbl-row"><span class="tbl">orders</span><span>(id, user_id → customers.uid, status, total_paise, pickup_at, note, idempotency_key). Statuses: placed, confirmed, ready, completed, cancelled, rejected.</span></div>
+        <div class="tbl-row"><span class="tbl">order_items</span><span>Line snapshot: product name/price/qty/line total; FK order_id ON DELETE CASCADE.</span></div>
+        <div class="tbl-row"><span class="tbl">status_history</span><span>Append-only timeline: order_id, status, at, actor_uid. Each admin move adds a row.</span></div>
+        <div style="margin-top:1.4mm" class="tiny">Price is recomputed server-side at order creation from products + offers + live campaign; no stock deduction, no payment ledger.</div>
+      </div>
+
+      <div class="db-zone">
+        <h3>Messages &amp; ops <span class="ztag t-async">ops</span></h3>
+        <div class="tbl-row"><span class="tbl">notifications</span><span>audience all/customer, target_uid, kind, link JSON, created_by; plus <b>notification_reads</b>, <b>device_tokens</b>, <b>notification_deliveries</b> (unique per device).</span></div>
+        <div class="tbl-row"><span class="tbl">chat_*</span><span><b>chat_conversations</b> (customer_uid PK, nickname, last message) → <b>chat_messages</b> → <b>chat_push_outbox</b> / <b>chat_push_deliveries</b>.</span></div>
+        <div class="tbl-row"><span class="tbl">audit</span><span>Actor, action, entity, summary, device, at. Batched with every mutation, no UI viewer.</span></div>
+        <div class="tbl-row"><span class="tbl">idempotency / media / usage_daily</span><span>Receipt per actor+operation+key; media BLOB; daily API counter.</span></div>
+      </div>
+    </div>
+
+    <div class="db-note">
+      <b>Migrations live in apps/api/migrations/0001–0016.</b> Old ledger/privilege tables were dropped in 0005. The settings.version column doubles as the public content version; incrementing it on catalogue/settings/campaign changes is what signals clients that content moved.
+    </div>
+    <div class="takeaway" style="margin-top:2.4mm"><b>Rule of thumb:</b> if it changes what customers see, it belongs in a content table and bumps <b>settings.version</b>; if an admin did it, the audit row is in the same batch.</div>
+  </div>
+  <div class="footer"><span>D1 data model</span><span class="pnum">09 / 13</span></div>
+</section>
+
+<!-- PAGE 10 · BACKGROUND & SYNC -->
+<section class="page">
+  <div class="content">
+    <div class="topbar"><span class="tag"><span class="dot"></span>Freshness &amp; background</span><span class="no">09 · CLOCKS &amp; RETRIES</span></div>
+    <div class="kicker">What refreshes when — and what retries</div>
+    <h1 class="h1">Fresh copies,<br><span class="mark-t">quiet retries.</span></h1>
+    <div class="tensec"><span class="label">10 sec</span><p>Clients refresh on a few clear triggers. The Worker's one-minute cron drains campaign transitions and two push outboxes without slowing HTTP requests.</p></div>
+
+    <div class="job-grid">
+      <div class="job">
+        <h3>One-minute cron <span class="stamp">async</span></h3>
+        <p><b>index.ts scheduled()</b> wakes on <b>* * * * *</b> and wraps each task in <b>ctx.waitUntil</b>:</p>
+        <div class="flowline">
+          <div><span class="n">1</span><span><b>Campaign transitions:</b> start live campaigns at starts_at, expire at ends_at; expiry flips published → draft.</span></div>
+          <div><span class="n">2</span><span><b>Campaign outbox:</b> claim lease 2 min, up to 25 events/pass; insert in-app notification once (<b>cmp-&lt;event&gt;</b>); send FCM; skip delivered devices.</span></div>
+          <div><span class="n">3</span><span><b>Chat push outbox:</b> customer → active admin/developer devices; admin reply → customer only. Never enters notification center.</span></div>
+        </div>
+        <span class="file">apps/api/src/index.ts</span><span class="file">apps/api/src/campaigns.ts</span><span class="file">apps/api/src/chat_push.ts</span>
+      </div>
+
+      <div class="job">
+        <h3>Retry rules <span class="stamp">outbox</span></h3>
+        <p>Campaign and chat outboxes share the shape: min 6 attempts, backoff <b>30 s · 2^(n−1)</b> capped at 15 min, then mark <b>done</b> with <b>last_error</b>. Delivery rows are unique per notification/message + token, so a retry never double-sends to a delivered device.</p>
+        <p>Dead FCM tokens (<b>UNREGISTERED</b>, sender mismatch, invalid token) are marked <b>stale</b> and skipped later. Transient errors stay pending with backoff. Missing FCM secrets record <b>push_not_configured</b> but the in-app row is kept.</p>
+        <span class="file">apps/api/src/fcm.ts</span><span class="file">apps/api/src/notifications.ts</span>
+      </div>
+
+      <div class="job">
+        <h3>Mobile refresh triggers <span class="stamp">client</span></h3>
+        <div class="flowline">
+          <div><span class="n">1</span><span><b>Cold launch:</b> restore cached role; paint cached content; fetch fresh in background.</span></div>
+          <div><span class="n">2</span><span><b>Resume:</b> <b>refreshRole()</b> + shop + notifications; open screen <b>active</b> flags reload orders/chat.</span></div>
+          <div><span class="n">3</span><span><b>Every 8 s:</b> CampaignHost polls campaign; changed price signature or live id refreshes <b>/prices</b> and bumps revision.</span></div>
+          <div><span class="n">4</span><span><b>Push receipt:</b> campaign + prices + shop single-flight refresh, then revision bump.</span></div>
+          <div><span class="n">5</span><span><b>Pull-to-refresh:</b> menu, orders, visit, notifications.</span></div>
+        </div>
+      </div>
+
+      <div class="job">
+        <h3>Cache resets &amp; isolation <span class="stamp">cache</span></h3>
+        <p><b>Who clears what:</b> sign-out / account switch clears private <b>me</b> cache, chat store, resets repository and unregisters device token. Role change clears content + chat caches. Web sign-out deletes <b>mifs-*</b> CacheStorage and IndexedDB.</p>
+        <p><b>Isolation:</b> public content is shared across accounts; per-user private data uses <b>me.&lt;uid&gt;</b> keys and chat history is per user. Single-flight in-flight requests prevent duplicate network calls; <b>reset()</b> stops new callers joining old requests after sign-out.</p>
+        <span class="file">core/local_cache.dart</span><span class="file">core/content_repository.dart reset()</span>
+      </div>
+    </div>
+
+    <div class="fail-grid">
+      <div class="fail"><b>Idempotency race</b><b>commitBatch</b> catches UNIQUE, re-reads stored receipt, returns <b>replayed:true</b>; mismatched payload → 409.</div>
+      <div class="fail"><b>FCM not configured</b>Delivery rows record <b>failed / push_not_configured</b>; in-app notification still stored.</div>
+      <div class="fail"><b>Web offline</b>Seeded server pages; SW serves cached public docs + pages; navigation timeout falls back to <b>/~offline</b>.</div>
+      <div class="fail"><b>Mobile offline</b>Memory → SharedPrefs → bundled seed for public docs; private <b>me</b> snapshot keeps last orders; server-only actions show copy.</div>
+    </div>
+    <div class="takeaway" style="margin-top:2.4mm"><b>Mental model:</b> cron is the heartbeat; outboxes make delivery repeatable; client caches make the app usable before the network answers.</div>
+  </div>
+  <div class="footer"><span>Freshness, sync &amp; retries</span><span class="pnum">10 / 13</span></div>
+</section>
+
+<!-- PAGE 11 · RELEASE -->
+<section class="page">
+  <div class="content">
+    <div class="topbar"><span class="tag"><span class="dot"></span>Release &amp; update pipeline</span><span class="no">10 · SHIP IT</span></div>
+    <div class="kicker">From commit to update prompt</div>
+    <h1 class="h1">Version bump →<br><span class="mark">signed APK → live update.</span></h1>
+    <div class="tensec"><span class="label">10 sec</span><p>Pushing a version tag makes GitHub Actions build and publish the APK. Then a manual Worker deploy tells installed apps that the new version exists.</p></div>
+
+    <div class="runway">
+      <div class="run-card"><span class="rn">1</span><h3>Prepare versions</h3><p>Bump <b>apps/mobile/pubspec.yaml</b> (<b>X.Y.Z+N</b>), set <b>LATEST_APP_VERSION_NAME/CODE</b> in <b>apps/api/wrangler.jsonc</b>, update <b>docs/release-notes.md</b>. Commit.</p><span class="file">pubspec.yaml · wrangler.jsonc · release-notes.md</span></div>
+      <div class="run-card"><span class="rn">2</span><h3>Tag &amp; push</h3><p>Create matching tag <b>vX.Y.Z</b> and push it. Workflow <b>release.yml</b> checks tag = pubspec version = wrangler vars. Any mismatch fails early.</p><span class="file">.github/workflows/release.yml</span></div>
+      <div class="run-card"><span class="rn">3</span><h3>Build signed APK</h3><p>Restore keystore secret → <b>flutter build apk --release</b> with API/asset base URLs → <b>apksigner</b> must match release SHA-1 → verify Google Sign-In resource exists.</p><span class="file">app-release.apk</span></div>
+      <div class="run-card"><span class="rn">4</span><h3>Publish release</h3><p>Upload artifact and publish GitHub release with <b>docs/release-notes.md</b>. Asset name stays <b>app-release.apk</b> so the latest-download URL never changes.</p><span class="file">github.com/.../releases</span></div>
+      <div class="run-card"><span class="rn">5</span><h3>Deploy the Worker</h3><p><b>npm run deploy</b> in <b>apps/api</b> only after the GitHub release is live. This exposes new version values on the public endpoint.</p><span class="file">GET /api/v1/app/version</span></div>
+      <div class="run-card"><span class="rn">6</span><h3>In-app update</h3><p>App checks <b>/app/version</b> on fresh entry; server versionCode &gt; installed shows <b>Update available</b> 1 s after splash. Later closes for that launch. Profile + Shop settings show green/red card.</p><span class="file">core/app_update.dart · app_update_card.dart</span></div>
+    </div>
+
+    <div class="split-even">
+      <div class="card">
+        <h3>Update install path</h3>
+        <p>Update downloads <b>apkUrl</b> to app update directory as <b>.part</b>, verifies the <b>PK</b> header, renames, then calls <b>PackageInstaller</b> through the Android method channel. It checks <b>canInstallPackages</b> and can open the unknown-apps setting; browser download is the fallback. All published builds must use the same release key so they install in place.</p>
+        <span class="file">android/.../MainActivity</span><span class="file">core/app_update.dart</span>
+      </div>
+      <div class="card">
+        <h3>Where each piece runs</h3>
+        <div class="role-list">
+          <div class="role-row"><b>Web</b><span>Vercel serves Next.js + Serwist; browser calls <b>/api/v1</b> via rewrite.</span></div>
+          <div class="role-row"><b>API</b><span>Cloudflare Worker + D1 + 1-minute cron; manual deploy with Wrangler.</span></div>
+          <div class="role-row"><b>Identity</b><span>Firebase Auth + FCM HTTP v1; service account secret held by Worker.</span></div>
+          <div class="role-row"><b>Backup</b><span>Nightly workflow exports D1 with <b>wrangler d1 export</b>; artifact kept 14 days.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="checklist" style="margin-top:2.8mm">
+      <b>Release-day mini checklist</b>
+      <div class="check-row"><span class="box"></span><span>Tag name matches <b>pubspec</b> version and <b>wrangler</b> version values.</span></div>
+      <div class="check-row"><span class="box"></span><span>GitHub release exists and <b>app-release.apk</b> is attached before deploying the Worker.</span></div>
+      <div class="check-row"><span class="box"></span><span>Verify <b>GET /api/v1/app/version</b> returns the new name/code and stable download URLs.</span></div>
+      <div class="check-row"><span class="box"></span><span>For this release, the website also needs its own deployment — pushing a branch does not deploy Vercel production.</span></div>
+    </div>
+    <div class="takeaway" style="margin-top:2.6mm"><b>Order matters:</b> tag → signed APK + GitHub release → Worker deploy. The update endpoint must never advertise an APK that does not exist yet.</div>
+  </div>
+  <div class="footer"><span>Release &amp; update pipeline</span><span class="pnum">11 / 13</span></div>
+</section>
+
+<!-- PAGE 12 · TRIAGE -->
+<section class="page">
+  <div class="content">
+    <div class="topbar"><span class="tag"><span class="dot"></span>Triage &amp; file map</span><span class="no">11 · FIX IT FAST</span></div>
+    <div class="kicker">When something breaks</div>
+    <h1 class="h1">Find the broken pipe<br><span class="mark-t">in four moves.</span></h1>
+    <div class="tensec"><span class="label">10 sec</span><p>Start at the symptom, then walk inward: screen → client helper → API route → D1 batch. The Worker is the only writer; most bugs end there.</p></div>
+
+    <table class="symptom-table">
+      <thead><tr><th>Symptom</th><th>Look here first</th><th>What usually broke</th></tr></thead>
+      <tbody>
+        <tr><td>Customer still sees old UPI / shop info</td><td><span class="file">content_repository.dart</span><span class="file">public-content.ts</span><span class="file">sw.ts</span></td><td>Shop cache not flushed, revision not bumped, or shop accidentally cached by Next/SW.</td></tr>
+        <tr><td>Order total is wrong</td><td><span class="file">apps/api/src/domain.ts bestPrice</span><span class="file">routes.ts POST /orders</span></td><td>Offer/campaign scope or schedule; client preview differs from server-authored <b>order_items</b>.</td></tr>
+        <tr><td>Push notification never arrives</td><td><span class="file">notification_deliveries</span><span class="file">device_tokens</span><span class="file">fcm.ts</span><span class="file">push_service.dart</span></td><td>Missing FCM secrets (<b>push_not_configured</b>), stale token, permission denied or device unregistered.</td></tr>
+        <tr><td>Admin write returns 409</td><td><span class="file">idempotency</span><span class="file">domain.ts</span></td><td>Same key with different payload, key used by another actor, or invalid status transition / protected account.</td></tr>
+        <tr><td>Web page is stale or offline</td><td><span class="file">public-content.ts</span><span class="file">sw.ts</span><span class="file">lib/seed.ts</span></td><td>60 s revalidate window, SW cached menu/offers/campaign, or API fetch fell back to seed data.</td></tr>
+        <tr><td>No update prompt on Android</td><td><span class="file">wrangler.jsonc vars</span><span class="file">/app/version</span><span class="file">release.yml</span></td><td>Worker deployed before release or version vars not matching installed <b>versionCode</b>.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="split-even" style="margin-top:3mm">
+      <div class="card">
+        <h3>Trace a bug in 4 moves</h3>
+        <div class="moves">
+          <div class="move"><span class="mn">1</span><div><b>Find the route.</b> Search the URL in <b>apps/api/src/routes.ts</b>. Note method, schema and whether it is public, member or admin.</div></div>
+          <div class="move"><span class="mn">2</span><div><b>Check the gate.</b> <b>authenticate</b> / <b>requireAuth</b> / <b>requireAdmin</b> in <b>auth.ts</b>; Zod schema and allow-listed columns.</div></div>
+          <div class="move"><span class="mn">3</span><div><b>Read the D1 batch.</b> Statements and helpers in <b>db.ts</b> + <b>routes.ts</b>: what is inserted/updated and what is returned/replayed.</div></div>
+          <div class="move"><span class="mn">4</span><div><b>Follow the caller.</b> Mobile <b>core/</b> repository or feature page; Web <b>components/</b> + <b>lib/</b>. Check cache, auth header and response parsing.</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Top files to open first</h3>
+        <p><b>API:</b> <span class="file">routes.ts</span><span class="file">auth.ts</span><span class="file">db.ts</span><span class="file">domain.ts</span><span class="file">campaigns.ts</span><span class="file">chat_push.ts</span><span class="file">fcm.ts</span><span class="file">chat.ts</span><span class="file">notifications.ts</span></p>
+        <p style="margin-top:1.5mm"><b>Mobile:</b> <span class="file">main.dart</span><span class="file">app.dart</span><span class="file">core/auth_service.dart</span><span class="file">core/api_client.dart</span><span class="file">core/content_repository.dart</span><span class="file">core/local_cache.dart</span><span class="file">core/push_service.dart</span><span class="file">features/</span></p>
+        <p style="margin-top:1.5mm"><b>Web:</b> <span class="file">next.config.ts</span><span class="file">src/app/sw.ts</span><span class="file">src/lib/public-content.ts</span><span class="file">src/components/session-provider.tsx</span><span class="file">src/components/admin/</span></p>
+        <p class="tiny" style="margin-top:1.5mm"><b>Stale docs warning:</b> README/feature-map/implementation still mention Firestore, demo roles, Cloudinary and removed ledgers. Current code is the truth.</p>
+      </div>
+    </div>
+    <div class="takeaway" style="margin-top:2.7mm"><b>Fastest question:</b> did the write commit to D1, or did the client keep showing a cached copy? Check the Worker first, then the cache shelf.</div>
+  </div>
+  <div class="footer"><span>Triage &amp; file map</span><span class="pnum">12 / 13</span></div>
+</section>
+
+<!-- PAGE 13 · REALITY + TEAR-OFF -->
+<section class="page">
+  <div class="content">
+    <div class="topbar"><span class="tag"><span class="dot"></span>Reality check &amp; tear-off</span><span class="no">12 · KEEP THIS</span></div>
+    <div class="kicker">What not to assume</div>
+    <h1 class="h1">Don't hunt for ghosts.<br><span class="mark">Keep this page.</span></h1>
+    <div class="tensec"><span class="label">10 sec</span><p>These gaps are current behaviour, not forgotten wiring. Knowing them saves a wild goose chase later.</p></div>
+
+    <div class="mini-title">Current gaps &amp; limitations · verified in code</div>
+    <div class="gap-grid">
+      <div class="gap"><b>No customer self-cancel</b>Feature map says C13, but there is no customer cancel button or endpoint. Cancellation is admin-only via status action.</div>
+      <div class="gap"><b>Profile edit exists only on API</b><b>PATCH /api/v1/me</b> is implemented and audited; neither mobile nor web UI calls it.</div>
+      <div class="gap"><b>No account deletion request</b>No API route or UI anywhere, despite feature-map C19.</div>
+      <div class="gap"><b>Web is missing some mobile features</b>No web customer notifications, customer chat, admin chat, developer usage page, or audit viewer.</div>
+      <div class="gap"><b>requireFresh is unused</b>The 15-minute fresh sign-in helper exists in <b>auth.ts</b>, but no route calls it; mobile copy for that error is unreachable.</div>
+      <div class="gap"><b>Created customers can't sign in</b>Admin <b>POST /admin/customers</b> makes a <b>usr-*</b> row without an <b>identities</b> link. Treat it as bookkeeping only.</div>
+      <div class="gap"><b>Audit has no UI</b>Rows are written on every admin mutation and <b>GET /admin/audit</b> exists, but neither client has an audit screen.</div>
+      <div class="gap"><b>Web can't deploy itself</b>Worker release instructs manual <b>wrangler deploy</b>; Next web host is separate. Pushing a commit does not automatically ship the web update.</div>
+    </div>
+
+    <div class="split-even" style="margin-top:3mm">
+      <div class="card">
+        <h3>Glossary · 6 terms</h3>
+        <div class="glossary">
+          <div class="gloss"><b>Worker</b> — Cloudflare serverless function. All API routes and scheduled jobs run here.</div>
+          <div class="gloss"><b>D1</b> — Cloudflare SQLite database. One database, one writer (the Worker).</div>
+          <div class="gloss"><b>JWT / Bearer</b> — Firebase ID token sent on each call; proves identity, not role.</div>
+          <div class="gloss"><b>Idempotency-Key</b> — client token that lets a retry return the first result instead of duplicating.</div>
+          <div class="gloss"><b>Outbox</b> — D1 queue table written in the same transaction; cron retries delivery until done.</div>
+          <div class="gloss"><b>content version</b> — <b>settings.version</b>; bumped on content writes, used to notice fresh content.</div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Trace a UPI change · 6 hops</h3>
+        <div class="flowline">
+          <div><span class="n">1</span><span>Admin saves shop settings in <b>AdminSettingsPage</b>.</span></div>
+          <div><span class="n">2</span><span><b>PATCH /admin/settings/shop</b> merges + bumps version + audits.</span></div>
+          <div><span class="n">3</span><span>Mobile <b>applyShop()</b> updates memory + disk; <b>publicContentRevision</b> bumps.</span></div>
+          <div><span class="n">4</span><span>Visit / Orders / Preorder re-read shop; next launch restored from disk.</span></div>
+          <div><span class="n">5</span><span>Web page fetch <b>/content/shop</b> with <b>no-store</b>; SW never caches it.</span></div>
+          <div><span class="n">6</span><span>UPI buttons render the new <b>upiId</b>; no payment is triggered by display.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tearoff">
+      <div class="mini-title">20-second explanation for a teammate</div>
+      <p><b>“</b>Two clients — a Flutter app and a Next.js PWA — send HTTPS JSON with a Firebase ID token to one Cloudflare Worker. The Worker verifies the token, looks up the D1 role, prices orders on the server, and reads/writes one D1 database in audited batches. Public content is cached on each client with seed fallbacks; shop settings skip web caching and flush mobile cache immediately. A one-minute cron and D1 outboxes handle campaign changes and FCM pushes. Orders are preorders paid at the counter — the app only shows a UPI hand-off and never marks anything paid.<b>”</b></p>
+      <div style="margin-top:1.8mm"><span class="file">apps/mobile/lib/core/</span><span class="file">apps/web/src/app/sw.ts</span><span class="file">apps/api/src/routes.ts</span><span class="file">apps/api/src/index.ts</span></div>
+    </div>
+    <div class="takeaway" style="margin-top:2.4mm"><b>One sentence:</b> the Worker owns truth, D1 keeps it, clients keep copies, and the cron keeps delivery moving.</div>
+  </div>
+  <div class="footer"><span>Reality check &amp; tear-off</span><span class="pnum">13 / 13</span></div>
+</section>
+
+</body>
+</html>

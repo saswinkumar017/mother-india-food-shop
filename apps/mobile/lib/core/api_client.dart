@@ -158,6 +158,12 @@ String apiErrorMessage(Object error) {
         "product_not_found" => "An item is no longer on the counter. Refresh the menu and try again.",
         "fresh_auth_required" => "Sign out and sign in again, then retry. The server only accepts this action within 15 minutes of sign-in.",
         "forbidden_admin" => "This account no longer has admin access.",
+        "forbidden_developer" => "Only the developer account can change this.",
+        "invalid_email" => "Enter a valid Gmail address.",
+        "invalid_app_password" => "Enter the 16-character Gmail App Password.",
+        "email_test_failed" => message is String && message.isNotEmpty && !RegExp(r"^[a-z0-9_]+$").hasMatch(message)
+            ? message
+            : "Gmail rejected the login or connection. Check the Gmail address and App Password.",
         "unauthorized" => "Sign in again to continue.",
         "empty_order" => "The basket is empty.",
         "invalid_quantity" => "Choose a quantity between 1 and 20.",
@@ -169,6 +175,15 @@ String apiErrorMessage(Object error) {
         "unsupported_media" => "Choose a JPEG, PNG or WebP image.",
         "empty_media" => "Choose an image to upload.",
         "not_found" => "That record is no longer available.",
+        "otp_invalid" => "That code isn't right. Check the email and try again.",
+        "otp_expired" => "That code has expired. Request a new one.",
+        "otp_too_many_attempts" => "Too many incorrect attempts. Request a new code.",
+        "otp_rate_limited" => message is String && message.isNotEmpty && !RegExp(r"^[a-z0-9_]+$").hasMatch(message)
+            ? message
+            : "Please wait a moment before requesting another code.",
+        "email_unavailable" => message is String && message.isNotEmpty && !RegExp(r"^[a-z0-9_]+$").hasMatch(message)
+            ? message
+            : "Email verification is not available right now.",
         _ => message is String && message.isNotEmpty && !RegExp(r"^[a-z0-9_]+$").hasMatch(message) ? message : "",
       };
       if (mapped.isNotEmpty) return mapped;

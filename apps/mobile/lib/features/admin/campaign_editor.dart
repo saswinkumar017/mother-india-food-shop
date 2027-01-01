@@ -99,6 +99,9 @@ class CampaignImageField extends StatefulWidget {
     this.pickImage,
     this.tall = false,
     this.fallbackAsset,
+    this.previewWidth,
+    this.previewHeight,
+    this.onUploadingChanged,
   });
 
   final String label;
@@ -106,6 +109,14 @@ class CampaignImageField extends StatefulWidget {
   final String keyName;
   final ValueChanged<String>? onChanged;
   final Future<CampaignPickedImage?> Function()? pickImage;
+
+  /// Optional fixed preview size, used when the image is shown in a square slot.
+  final double? previewWidth;
+  final double? previewHeight;
+
+  /// Called when an upload starts or finishes so a surrounding editor can
+  /// hold its save button until the image URL is ready.
+  final ValueChanged<bool>? onUploadingChanged;
 
   /// Portrait phone-shaped preview for the opening screen.
   final bool tall;
@@ -176,6 +187,7 @@ class _CampaignImageFieldState extends State<CampaignImageField> {
       _pendingBytes = picked!.bytes;
       _error = null;
     });
+    widget.onUploadingChanged?.call(true);
     try {
       final result = await apiClient.uploadImage(picked.bytes, contentType: picked.contentType);
       final url = result["url"] as String? ?? "";
@@ -183,12 +195,14 @@ class _CampaignImageFieldState extends State<CampaignImageField> {
       if (!mounted) return;
       widget.controller.text = url;
       widget.onChanged?.call(url);
+      widget.onUploadingChanged?.call(false);
       setState(() {
         _uploading = false;
         _pendingBytes = null;
       });
     } catch (error) {
       if (!mounted) return;
+      widget.onUploadingChanged?.call(false);
       setState(() {
         _uploading = false;
         _pendingBytes = null;
@@ -209,8 +223,8 @@ class _CampaignImageFieldState extends State<CampaignImageField> {
     final hasImage = path.isNotEmpty;
     final primary = Theme.of(context).colorScheme.primary;
     final fallback = widget.fallbackAsset;
-    final previewWidth = widget.tall ? 86.0 : 98.0;
-    final previewHeight = widget.tall ? 146.0 : 78.0;
+    final previewWidth = widget.previewWidth ?? (widget.tall ? 86.0 : 98.0);
+    final previewHeight = widget.previewHeight ?? (widget.tall ? 146.0 : 78.0);
     final status = _uploading
         ? "Uploading photo…"
         : hasImage

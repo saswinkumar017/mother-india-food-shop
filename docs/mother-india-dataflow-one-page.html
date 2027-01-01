@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mother India Food Shop — One-Page Component Dataflow</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root{
+    --paper:#F4EEE2; --paper2:#EAE2D3; --card:#FFFDF7;
+    --ink:#1F1B17; --muted:#62584C; --line:#2B2520; --hair:#CBBCA8;
+    --tomato:#B9392C; --tomato-bg:#F6DED8;
+    --saffron:#D4971E; --saffron-bg:#FBF0D3;
+    --okra:#2D6A4F; --okra-bg:#DDEBE2;
+    --indigo:#2F4B68; --indigo-bg:#DFE8F0;
+    --plum:#6A3E61; --plum-bg:#EEE1EB;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; background:#D7D0C2; }
+  body{
+    font-family:"Segoe UI","Aptos",Arial,sans-serif; color:var(--ink);
+    font-size:8.6pt; line-height:1.3; -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+  .page{
+    position:relative; width:210mm; height:297mm; overflow:hidden; page-break-after:auto;
+    background:var(--paper); padding:9.5mm 11mm 14mm; margin:0 auto;
+  }
+  .content{ position:relative; height:100%; display:flex; flex-direction:column; }
+  @media print{ html,body{ background:#fff; } .page{ margin:0; } }
+
+  .topbar{ display:flex; justify-content:space-between; align-items:center; border-bottom:.45mm solid var(--line); padding-bottom:1.6mm; margin-bottom:2.6mm; font-size:7.4pt; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+  .topbar .tag{ display:inline-flex; align-items:center; gap:1.5mm; }
+  .topbar .dot{ width:2.2mm; height:2.2mm; border-radius:50%; background:var(--tomato); display:inline-block; }
+  .topbar .no{ background:var(--ink); color:var(--paper); padding:.35mm 2mm; border-radius:99mm; letter-spacing:.08em; }
+  .kicker{ font-size:7.8pt; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:var(--tomato); margin:0 0 1.1mm; }
+  .h1{ font-family:"Bahnschrift","Arial Narrow","Segoe UI",sans-serif; font-weight:800; font-size:26pt; line-height:.98; letter-spacing:-.015em; text-transform:uppercase; margin:0 0 1.6mm; }
+  .h1 .mark{ background:var(--saffron); padding:0 1.2mm; box-decoration-break:clone; }
+  .sub{ margin:0 0 3.2mm; font-size:9.8pt; line-height:1.32; color:#3F372F; }
+  .sub b{ color:var(--ink); }
+
+  .flow-wrap{ display:grid; grid-template-columns:1fr 45.5mm; gap:4.4mm; align-items:stretch; }
+  .main-flow{ display:flex; flex-direction:column; min-width:0; }
+  .band-label{ display:flex; align-items:center; gap:1.6mm; font-size:7.4pt; font-weight:900; letter-spacing:.13em; text-transform:uppercase; margin:0 0 1.25mm; }
+  .band-label .n{ display:inline-flex; width:4.7mm; height:4.7mm; border-radius:50%; background:var(--ink); color:var(--paper); align-items:center; justify-content:center; font-size:7.3pt; letter-spacing:0; }
+  .band-label .tag{ margin-left:auto; color:var(--muted); font-weight:700; letter-spacing:.07em; font-size:6.4pt; }
+
+  .people-grid{ display:grid; grid-template-columns:1fr 1fr; gap:2.3mm; }
+  .p-card{ background:var(--card); border:.42mm solid var(--line); border-radius:2.7mm; padding:2.7mm 3mm; box-shadow:.9mm .9mm 0 var(--ink); }
+  .p-card h3{ margin:0 0 .85mm; font-family:"Bahnschrift","Segoe UI",sans-serif; font-size:10pt; text-transform:uppercase; }
+  .p-card p{ margin:0; font-size:8.7pt; line-height:1.31; }
+  .p-card .who{ display:inline-block; font-size:7pt; font-weight:900; letter-spacing:.1em; text-transform:uppercase; color:var(--paper); background:var(--tomato); padding:.3mm 1.7mm; border-radius:99mm; margin-bottom:.8mm; }
+  .p-card.team .who{ background:var(--indigo); }
+  .p-card.team{ background:var(--indigo-bg); border-color:var(--indigo); box-shadow:.8mm .8mm 0 var(--indigo); }
+
+  .connector{ position:relative; height:9.3mm; display:flex; align-items:center; justify-content:center; }
+  .connector::before{ content:""; position:absolute; top:0; bottom:0; left:50%; width:.45mm; background:var(--ink); transform:translateX(-50%); }
+  .connector::after{ content:""; position:absolute; bottom:-.2mm; left:50%; transform:translateX(-50%); border-left:1.6mm solid transparent; border-right:1.6mm solid transparent; border-top:2.3mm solid var(--ink); }
+  .connector.up::after{ bottom:auto; top:-.2mm; border-top:0; border-bottom:2.3mm solid var(--ink); }
+  .connector span{ position:relative; z-index:1; background:var(--paper); border:.28mm solid var(--hair); border-radius:99mm; padding:.4mm 2.3mm; font-size:7.35pt; font-weight:800; color:var(--muted); letter-spacing:.03em; white-space:nowrap; }
+  .connector span::before{ content:"▲"; position:absolute; left:50%; top:-3.4mm; transform:translateX(-50%); font-size:5pt; line-height:1; color:var(--ink); }
+
+  .doors-grid{ display:grid; grid-template-columns:1fr 1fr; gap:2.3mm; }
+  .door{ background:var(--card); border:.42mm solid var(--line); border-radius:2.7mm; padding:2.5mm 3mm; display:grid; grid-template-columns:7.6mm 1fr; gap:2mm; align-items:center; }
+  .door .ico{ width:6.9mm; height:6.9mm; border-radius:2mm; background:var(--saffron-bg); border:.3mm solid var(--saffron); display:flex; align-items:center; justify-content:center; font-family:"Bahnschrift",sans-serif; font-weight:900; font-size:9.6pt; color:var(--ink); }
+  .door b{ display:block; font-size:9.8pt; font-family:"Bahnschrift","Segoe UI",sans-serif; text-transform:uppercase; line-height:1.08; }
+  .door span{ display:block; font-size:8.1pt; color:var(--muted); line-height:1.22; margin-top:.3mm; }
+
+  .service{ background:#24201B; color:#FFF8EA; border:.5mm solid var(--line); border-radius:3.2mm; padding:3.1mm 3.3mm 3.3mm; box-shadow:1.2mm 1.2mm 0 rgba(31,27,23,.35); }
+  .svc-head{ display:flex; align-items:flex-end; justify-content:space-between; gap:2.4mm; margin-bottom:2.3mm; }
+  .svc-head h2{ margin:0; font-family:"Bahnschrift","Segoe UI",sans-serif; font-size:13.4pt; letter-spacing:.01em; text-transform:uppercase; color:var(--saffron); line-height:1; }
+  .svc-head p{ margin:0; font-size:8.2pt; color:#E5D8C5; text-align:right; line-height:1.24; }
+  .steps{ display:grid; grid-template-columns:1fr 1fr; gap:2.2mm 2.4mm; }
+  .step{ background:#332E28; border:.3mm solid #5D5246; border-radius:2.3mm; padding:2.2mm 2.4mm 2.3mm; display:grid; grid-template-columns:6.3mm 1fr; gap:1.8mm; align-items:start; }
+  .step .sn{ width:5.9mm; height:5.9mm; border-radius:50%; background:var(--saffron); color:var(--ink); font-family:"Bahnschrift",sans-serif; font-weight:900; font-size:9pt; display:flex; align-items:center; justify-content:center; margin-top:.1mm; }
+  .step b{ display:block; font-size:8.75pt; text-transform:uppercase; letter-spacing:.035em; margin-bottom:.35mm; color:#FFF8EA; }
+  .step p{ margin:0; font-size:8.25pt; line-height:1.3; color:#E7DAC7; }
+
+  .records{ background:var(--card); border:.45mm solid var(--line); border-radius:3mm; padding:2.8mm 3.1mm 3.1mm; box-shadow:1mm 1mm 0 var(--ink); }
+  .rec-head{ display:flex; align-items:center; justify-content:space-between; gap:2mm; margin-bottom:1.8mm; }
+  .rec-head h2{ margin:0; font-family:"Bahnschrift","Segoe UI",sans-serif; font-size:11.5pt; text-transform:uppercase; line-height:1; }
+  .rec-head span{ font-size:7.3pt; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--tomato); }
+  .rec-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:2.1mm; }
+  .rec{ background:var(--paper2); border:.28mm solid var(--hair); border-radius:2.1mm; padding:2mm 2.2mm; }
+  .rec b{ display:block; font-size:8.25pt; text-transform:uppercase; line-height:1.15; margin-bottom:.6mm; }
+  .rec span{ display:block; font-size:7.45pt; line-height:1.28; color:var(--muted); }
+
+  .side{ display:flex; flex-direction:column; gap:2.3mm; }
+  .side-label{ background:var(--ink); color:var(--paper); border-radius:2.3mm; padding:2.1mm 2.5mm; font-size:7.4pt; font-weight:900; letter-spacing:.13em; text-transform:uppercase; line-height:1.2; }
+  .side-label small{ display:block; font-size:6.8pt; letter-spacing:.07em; color:#D9CCBA; margin-top:.4mm; font-weight:700; }
+  .helper{ background:var(--card); border:.36mm solid var(--line); border-radius:2.5mm; padding:2.3mm 2.5mm; }
+  .helper h4{ margin:0 0 .7mm; font-family:"Bahnschrift","Segoe UI",sans-serif; font-size:9.2pt; text-transform:uppercase; display:flex; align-items:center; gap:1.3mm; }
+  .helper h4 .hdot{ width:2.2mm; height:2.2mm; border-radius:50%; background:var(--indigo); display:inline-block; flex:0 0 auto; }
+  .helper p{ margin:0; font-size:8.1pt; line-height:1.3; color:#3E362E; }
+  .helper.alert h4 .hdot{ background:var(--saffron); }
+  .helper.update h4 .hdot{ background:var(--okra); }
+  .helper.backup h4 .hdot{ background:var(--plum); }
+  .money{ margin-top:auto; background:var(--tomato-bg); border-left:2.4mm solid var(--tomato); border-radius:2.2mm; padding:2.5mm 2.7mm; }
+  .money b{ display:block; text-transform:uppercase; font-size:7.9pt; letter-spacing:.07em; margin-bottom:.7mm; }
+  .money p{ margin:0; font-size:8.2pt; line-height:1.31; }
+
+  .bottombar{ display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:2.6mm; margin-top:3.3mm; }
+  .note{ background:var(--card); border:.35mm solid var(--line); border-radius:2.4mm; padding:2.4mm 2.7mm; display:flex; gap:1.9mm; align-items:flex-start; }
+  .note .arrowmark{ flex:0 0 auto; width:5.9mm; height:5.9mm; border-radius:50%; background:var(--saffron-bg); border:.3mm solid var(--saffron); display:flex; align-items:center; justify-content:center; font-size:9.2pt; font-weight:900; color:var(--ink); }
+  .note b{ display:block; font-size:8.25pt; text-transform:uppercase; letter-spacing:.045em; margin-bottom:.35mm; line-height:1.15; }
+  .note span{ display:block; font-size:8pt; line-height:1.28; color:var(--muted); }
+  .note.read{ background:var(--okra-bg); border-color:var(--okra); }
+  .note.read .arrowmark{ background:var(--card); border-color:var(--okra); }
+  .note.write{ background:var(--saffron-bg); border-color:var(--saffron); }
+  .note.write .arrowmark{ background:var(--card); }
+
+  .masked{ margin-top:3mm; display:flex; justify-content:space-between; align-items:center; gap:4mm; font-size:7.5pt; color:var(--muted); }
+  .masked b{ color:var(--ink); text-transform:uppercase; letter-spacing:.07em; }
+  .footer{ position:absolute; left:11mm; right:11mm; bottom:5mm; border-top:.35mm solid var(--line); padding-top:1.4mm; display:flex; justify-content:space-between; align-items:center; font-size:6.8pt; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .footer .pnum{ background:var(--ink); color:var(--paper); padding:.35mm 2.4mm; border-radius:99mm; letter-spacing:.06em; }
+
+  /* Component-aware refinement */
+  .topbar{ margin-bottom:2.3mm; padding-bottom:1.4mm; font-size:7.2pt; }
+  .kicker{ margin-bottom:.95mm; font-size:7.6pt; }
+  .h1{ font-size:26pt; margin-bottom:1.6mm; }
+  .sub{ margin-bottom:2.9mm; font-size:9.45pt; line-height:1.3; }
+  .band-label{ margin-bottom:1.2mm; font-size:7.3pt; }
+  .band-label .n{ width:4.4mm; height:4.4mm; font-size:7pt; }
+  .p-card{ padding:2.55mm 3mm; }
+  .p-card h3{ font-size:9.95pt; margin-bottom:.8mm; }
+  .p-card p{ font-size:8.65pt; line-height:1.31; }
+  .connector{ height:7.4mm; }
+  .connector span{ font-size:7.3pt; padding:.35mm 2.25mm; line-height:1.15; transform:translateY(-.65mm); }
+  .connector span::before{ display:none; }
+  .door{ padding:2.25mm 2.8mm; grid-template-columns:6.9mm 1fr; gap:1.8mm; }
+  .door .ico{ width:6.4mm; height:6.4mm; font-size:9.2pt; }
+  .door b{ font-size:9.6pt; }
+  .door span{ font-size:7.65pt; line-height:1.24; }
+  .service{ padding:2.9mm 3.15mm 3.05mm; }
+  .svc-head{ margin-bottom:2mm; }
+  .svc-head h2{ font-size:12.9pt; }
+  .svc-head p{ font-size:8pt; }
+  .steps{ gap:1.95mm 2.15mm; }
+  .step{ padding:2.05mm 2.25mm 2.1mm; grid-template-columns:5.95mm 1fr; gap:1.6mm; }
+  .step .sn{ width:5.55mm; height:5.55mm; font-size:8.6pt; }
+  .step b{ font-size:8.45pt; margin-bottom:.3mm; }
+  .step p{ font-size:8.05pt; line-height:1.29; }
+  .records{ padding:2.75mm 3mm 2.9mm; }
+  .rec-head{ margin-bottom:1.65mm; }
+  .rec-head h2{ font-size:11.25pt; }
+  .rec-head span{ font-size:7.1pt; }
+  .rec-grid{ gap:1.95mm; }
+  .rec{ padding:1.85mm 2.1mm; }
+  .rec b{ font-size:8.05pt; margin-bottom:.5mm; }
+  .rec span{ font-size:7.35pt; line-height:1.27; }
+  .side{ gap:2.15mm; }
+  .side-label{ padding:2mm 2.4mm; font-size:7.3pt; }
+  .side-label small{ font-size:6.55pt; }
+  .helper{ padding:2.25mm 2.45mm; }
+  .helper h4{ font-size:8.5pt; margin-bottom:.6mm; gap:1.2mm; }
+  .helper p{ font-size:7.95pt; line-height:1.29; }
+  .money{ padding:2.4mm 2.6mm; }
+  .money b{ font-size:7.8pt; margin-bottom:.6mm; }
+  .money p{ font-size:8pt; line-height:1.28; }
+  .bottombar{ margin-top:2.9mm; gap:2.4mm; }
+  .note{ padding:2.3mm 2.6mm; gap:1.85mm; }
+  .note b{ font-size:8.15pt; }
+  .note span{ font-size:7.85pt; line-height:1.27; }
+  .masked{ margin-top:2.4mm; font-size:7.25pt; line-height:1.27; }
+
+  /* Enhanced connected map + worked journeys */
+  .sub{ margin-bottom:1.9mm; }
+  .legacy{ background:#EFE8DC; border:.34mm dashed var(--muted); border-radius:2.3mm; padding:1.9mm 2.35mm; color:var(--muted); }
+  .legacy b{ display:block; font-family:"Bahnschrift","Segoe UI",sans-serif; font-size:8.15pt; text-transform:uppercase; color:var(--ink); letter-spacing:.02em; margin-bottom:.35mm; }
+  .legacy b em{ font-style:normal; color:var(--tomato); font-size:6.4pt; letter-spacing:.08em; margin-left:1.1mm; }
+  .legacy span{ display:block; font-size:7.35pt; line-height:1.26; }
+  .journeys{ margin-top:2.15mm; }
+  .jhead{ display:flex; align-items:baseline; justify-content:space-between; gap:3mm; margin-bottom:.95mm; }
+  .jhead b{ font-family:"Bahnschrift","Segoe UI",sans-serif; text-transform:uppercase; font-size:8.35pt; letter-spacing:.05em; }
+  .jhead span{ font-size:6.8pt; color:var(--muted); font-weight:700; }
+  .jgrid{ display:grid; grid-template-columns:1fr 1fr; gap:1.45mm 2mm; }
+  .journey{ background:var(--card); border:.34mm solid var(--line); border-left:1.35mm solid var(--indigo); border-radius:2.2mm; padding:1.45mm 1.9mm 1.5mm; display:grid; grid-template-columns:4.6mm 1fr; gap:1.25mm; align-items:start; }
+  .journey .jn{ width:4.45mm; height:4.45mm; border-radius:50%; background:var(--indigo-bg); border:.28mm solid var(--indigo); display:flex; align-items:center; justify-content:center; font-family:"Bahnschrift",sans-serif; font-weight:900; font-size:7.1pt; color:var(--indigo); margin-top:0; }
+  .journey b{ display:block; font-size:7.85pt; text-transform:uppercase; letter-spacing:.025em; line-height:1.14; margin-bottom:.2mm; }
+  .journey b em{ font-style:normal; font-size:6.25pt; color:var(--muted); letter-spacing:.075em; margin-left:1mm; font-weight:800; }
+  .journey p{ margin:0; font-size:7.45pt; line-height:1.24; color:#3D352D; }
+  .journey.write{ border-left-color:var(--saffron); }
+  .journey.write .jn{ background:var(--saffron-bg); border-color:var(--saffron); color:var(--ink); }
+  .journey.admin{ border-left-color:var(--tomato); }
+  .journey.admin .jn{ background:var(--tomato-bg); border-color:var(--tomato); color:var(--tomato); }
+  .journey.push{ border-left-color:var(--okra); }
+  .journey.push .jn{ background:var(--okra-bg); border-color:var(--okra); color:var(--okra); }
+  .stackline{ margin-top:1.35mm; display:flex; justify-content:space-between; gap:2.4mm; align-items:baseline; font-size:6.7pt; color:var(--muted); line-height:1.2; }
+  .stackline b{ color:var(--ink); text-transform:uppercase; letter-spacing:.055em; }
+  .stackline .scope{ white-space:nowrap; }
+
+  /* Final one-page fit */
+  .side{ gap:1.5mm; }
+  .side-label{ padding:1.65mm 2.4mm; }
+  .helper{ padding:1.9mm 2.45mm; }
+  .legacy{ padding:1.65mm 2.35mm; }
+  .money{ padding:2.15mm 2.6mm; }
+  .journeys{ margin-top:1.7mm; }
+  .jgrid{ gap:1.25mm 2mm; }
+  .stackline{ margin-top:1.1mm; }
+  .service{ padding:2.65mm 3.15mm 2.8mm; }
+  .records{ padding:2.55mm 3mm 2.7mm; }
+</style>
+</head>
+<body>
+<section class="page">
+  <div class="content">
+    <div class="topbar">
+      <span class="tag"><span class="dot"></span>Mother India Food Shop · Live system map</span>
+      <span class="no">ONE PAGE · COMPONENTS</span>
+    </div>
+    <h1 class="h1">How the shop <span class="mark">moves information.</span></h1>
+    <p class="sub"><b>Read top to bottom.</b> People → app/site → Cloudflare Worker (Firebase identity + business rules) → Cloudflare D1; clients reach D1 only through Worker. <b>Firestore is legacy only.</b></p>
+
+    <div class="flow-wrap">
+      <div class="main-flow">
+        <div class="band-label"><span class="n">1</span> People <span class="tag">who starts a flow</span></div>
+        <div class="people-grid">
+          <div class="p-card">
+            <span class="who">Customer</span>
+            <h3>Shops &amp; orders</h3>
+            <p>Browses menu &amp; offers · places a preorder · tracks status · chats with the shop · opens a UPI link in their own payment app.</p>
+          </div>
+          <div class="p-card team">
+            <span class="who">Shop team</span>
+            <h3>Runs the counter</h3>
+            <p>Signs in to the staff view · updates menu, stock &amp; UPI ID · advances orders · sends announcements · replies to chats.</p>
+          </div>
+        </div>
+
+        <div class="connector"><span>open the app or site ↓ &nbsp;·&nbsp; ↑ menus, status &amp; replies</span></div>
+
+        <div class="band-label"><span class="n">2</span> Front doors <span class="tag">Flutter + Next.js clients</span></div>
+        <div class="doors-grid">
+          <div class="door"><span class="ico">M</span><div><b>Flutter Android app</b><span>Customer + staff UI · Dio HTTPS · ContentRepository memory → disk → bundled seed</span></div></div>
+          <div class="door"><span class="ico">W</span><div><b>Next.js PWA website</b><span>Public + staff pages · Next server fetch · Serwist shell cache · shop data no-store</span></div></div>
+        </div>
+
+        <div class="connector"><span>HTTPS JSON + Firebase ID token ↓ &nbsp;·&nbsp; ↑ result or fresh data</span></div>
+
+        <div class="band-label"><span class="n">3</span> Shop service <span class="tag">Cloudflare Worker API · Hono</span></div>
+        <div class="service">
+          <div class="svc-head">
+            <h2>One Worker guards every live flow</h2>
+            <p>Only the Worker holds D1 bindings · public reads skip login; personal and staff calls must prove identity.</p>
+          </div>
+          <div class="steps">
+            <div class="step"><span class="sn">1</span><div><b>Verify Firebase token &amp; role</b><p>RS256 ID token checked with Google public keys; subject mapped to D1 identities / customers. Role = regular, admin or developer; inactive or unknown = guest.</p></div></div>
+            <div class="step"><span class="sn">2</span><div><b>Apply live D1 business rules</b><p>Worker domain.ts reprices orders from products, offers and active campaign; checks role, availability and pickup slot; decides what each screen may see.</p></div></div>
+            <div class="step"><span class="sn">3</span><div><b>Commit once + audit</b><p>Writes carry an Idempotency-Key; one D1 batch saves the change, audit row, receipt and any outbox event. Retries replay the same result — never a double order.</p></div></div>
+            <div class="step"><span class="sn">4</span><div><b>Reply, version &amp; notify</b><p>Content saves bump settings.version; campaign / chat events queue in outboxes. Worker returns data or a clear error; minute cron retries FCM delivery.</p></div></div>
+          </div>
+        </div>
+
+        <div class="connector"><span>reads / one D1 batch ↓ &nbsp;·&nbsp; ↑ latest rows, counts or conflicts</span></div>
+
+        <div class="band-label"><span class="n">4</span> Shop records <span class="tag">Cloudflare D1 · single live database</span></div>
+        <div class="records">
+          <div class="rec-head"><h2>Cloudflare D1 · one shared truth</h2><span>24 tables · four neighbourhoods · clients keep caches only</span></div>
+          <div class="rec-grid">
+            <div class="rec"><b>Menu &amp; campaigns</b><span>categories · products · offers · media · campaigns · campaign marks</span></div>
+            <div class="rec"><b>People &amp; orders</b><span>identities · customers · orders · order_items · status_history</span></div>
+            <div class="rec"><b>Shop details</b><span>settings (UPI, hours, theme, version) · public content source</span></div>
+            <div class="rec"><b>Messages &amp; ops</b><span>notifications · chat_* · device_tokens · push outboxes · audit · idempotency · usage_daily</span></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="side-label">Supporting components<small>Firebase · GitHub Actions · Cloudflare cron</small></div>
+        <div class="helper">
+          <h4><span class="hdot"></span>Firebase Authentication</h4>
+          <p>Email/password or Google sign-in issues short-lived ID tokens. Worker fetches Google's RS256 public keys (JWKS) and never trusts a client-supplied role.</p>
+        </div>
+        <div class="helper alert">
+          <h4><span class="hdot"></span>Firebase Cloud Messaging</h4>
+          <p>FCM HTTP v1 pushes announcements, campaign alerts and chat replies to saved Android device tokens. Minute cron retries failed sends from D1 outboxes.</p>
+        </div>
+        <div class="helper update">
+          <h4><span class="hdot"></span>GitHub app releases</h4>
+          <p>App polls /api/v1/app/version. GitHub Actions builds the signed APK, verifies signing and attaches app-release.apk to the GitHub release.</p>
+        </div>
+        <div class="helper backup">
+          <h4><span class="hdot"></span>Nightly D1 backup</h4>
+          <p>GitHub Actions exports the D1 database at 01:00 UTC and keeps a 14-day workflow artifact. A recovery copy, not a live replica.</p>
+        </div>
+        <div class="legacy">
+          <b>Firestore <em>legacy only</em></b>
+          <span>Old prototype config. Current Worker, app and website do no live Firestore reads or writes.</span>
+        </div>
+        <div class="money">
+          <b>Money rule</b>
+          <p><b>No money moves inside the app.</b> Preorders are paid at the counter. The UPI button only opens the customer's payment app with shop ID, amount and reference; the Worker never marks a payment.</p>
+        </div>
+      </aside>
+    </div>
+
+    <div class="journeys">
+      <div class="jhead"><b>Four journeys through the same map</b><span>Every example follows the top-to-bottom route; side components only assist.</span></div>
+      <div class="jgrid">
+        <div class="journey">
+          <span class="jn">A</span>
+          <div><b>Browse the menu <em>read path</em></b><p>Cache paints first; Worker reads D1 menu, prices, shop; fresh reply updates cache.</p></div>
+        </div>
+        <div class="journey write">
+          <span class="jn">B</span>
+          <div><b>Place a preorder <em>write path</em></b><p>App sends items, slot, key; Worker reprices; one D1 batch saves order, items, audit; retry replays.</p></div>
+        </div>
+        <div class="journey admin">
+          <span class="jn">C</span>
+          <div><b>Staff saves menu or UPI <em>admin write</em></b><p>Staff Worker call checks admin role; one D1 batch saves + bumps version; mobile and web refresh.</p></div>
+        </div>
+        <div class="journey push">
+          <span class="jn">D</span>
+          <div><b>Send alert or chat reply <em>async push</em></b><p>Worker saves alert/chat + outbox in one batch; minute cron pushes via FCM to Android.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stackline">
+      <span><b>Live stack:</b> Flutter Android · Next.js PWA · Cloudflare Worker/cron · D1 · Firebase Auth/FCM · GitHub Actions</span>
+      <span class="scope"><b>Scope:</b> customers + shop team · Android + web</span>
+    </div>
+  </div>
+  <div class="footer"><span>Mother India Food Shop · One-page component dataflow</span><span class="pnum">1 / 1</span></div>
+</section>
+</body>
+</html>

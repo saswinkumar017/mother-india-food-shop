@@ -12,6 +12,10 @@ export interface Session {
   device: string;
   auth: "guest" | "jwt" | "dev";
   authTimeMs: number | null;
+  /** Verified email from the Firebase ID token (JWT sessions only). */
+  email?: string;
+  /** Firebase `sign_in_provider`, e.g. `password` or `google.com`. */
+  signInProvider?: string;
 }
 
 const FRESH_AUTH_WINDOW_MS = 15 * 60 * 1000;
@@ -64,11 +68,12 @@ function sessionFromCustomer(
   customer: CustomerRow,
   auth: Session["auth"],
   authTimeMs: number | null = null,
+  identity: { email?: string; signInProvider?: string } = {},
 ): Session {
   const isActive = customer.isActive;
   const isDeveloper = customer.role === "developer" && isActive;
   const isAdmin = (customer.role === "admin" || isDeveloper) && isActive;
-  return {
+  const session: Session = {
     uid: customer.uid,
     name: customer.name,
     role: isDeveloper ? "developer" : customer.role === "admin" && isActive ? "admin" : isActive ? "regular" : "guest",
@@ -78,6 +83,9 @@ function sessionFromCustomer(
     auth,
     authTimeMs: auth === "dev" ? Date.now() : authTimeMs,
   };
+  if (identity.email) session.email = identity.email;
+  if (identity.signInProvider) session.signInProvider = identity.signInProvider;
+  return session;
 }
 
 function firebaseProjectId(env: Env): string {
@@ -265,7 +273,11 @@ async function verifyJwt(token: string, env: Env): Promise<Session> {
 
   const customer = await getCustomer(env.DB, uid);
   if (!customer) throw new ApiError(401, "invalid_token", "Identity has no customer record");
-  return sessionFromCustomer(customer, "jwt", authTimeMs);
+  const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
+  return sessionFromCustomer(customer, "jwt", authTimeMs, {
+    email: email || undefined,
+    signInProvider: typeof provider === "string" ? provider : undefined,
+  });
 }
 
 /** Deny by default: no credentials means a guest, never an implicit staff role. */
@@ -308,6 +320,15 @@ export async function requireAuth(request: Request, env: Env): Promise<Session> 
 export async function requireAdmin(request: Request, env: Env): Promise<Session> {
   const session = await requireAuth(request, env);
   if (!session.isAdmin) throw new ApiError(403, "forbidden_admin", "Admin only");
+  return session;
+}
+
+/** Developer-only surfaces such as email delivery credentials. */
+export async function requireDeveloper(request: Request, env: Env): Promise<Session> {
+  const session = await requireAuth(request, env);
+  if (session.role !== "developer") {
+    throw new ApiError(403, "forbidden_developer", "Only the developer account can do this.");
+  }
   return session;
 }
 

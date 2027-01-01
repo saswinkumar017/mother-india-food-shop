@@ -628,6 +628,40 @@ describe("scheduled campaign transitions with the admin app closed", () => {
     expect(row?.status).toBe("draft");
     expect(await count("SELECT COUNT(*) AS n FROM notifications")).toBe(0);
   });
+
+  it("removes campaign notifications, outbox rows and transition marks when a campaign is deleted", async () => {
+    const fake = fakeSender();
+    const created = await createCampaign(
+      "c-delete-1",
+      campaignBody({ status: "published", name: "Delete me", discountPercent: 10 }),
+    );
+    const id = created.body.item.id as string;
+    await processCampaignOutbox(env, Date.now() + 1_000, fake.sender);
+    expect(await count("SELECT COUNT(*) AS n FROM notifications WHERE created_by = 'campaign-automation'")).toBe(1);
+
+    expect((await campaignAction(id, "unpublish", "c-delete-unpublish")).status).toBe(200);
+    await processCampaignOutbox(env, Date.now() + 2_000, fake.sender);
+    expect(await count("SELECT COUNT(*) AS n FROM notifications WHERE created_by = 'campaign-automation'")).toBe(2);
+    expect(await count("SELECT COUNT(*) AS n FROM campaign_event_outbox WHERE campaign_id = ?", id)).toBe(2);
+
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO campaign_transition_marks (campaign_id, transition, effective_at, created_at) VALUES (?, 'started', ?, ?)",
+    )
+      .bind(id, Date.now() - 60_000, Date.now())
+      .run();
+
+    const deleted = await request(`/api/v1/admin/campaigns/${id}`, {
+      method: "DELETE",
+      uid: "dev-admin",
+      key: "c-delete-remove",
+    });
+    expect(deleted.status).toBe(200);
+    expect(deleted.body.deleted).toBe(true);
+    expect(await count("SELECT COUNT(*) AS n FROM notifications WHERE created_by = 'campaign-automation'")).toBe(0);
+    expect(await count("SELECT COUNT(*) AS n FROM campaign_event_outbox WHERE campaign_id = ?", id)).toBe(0);
+    expect(await count("SELECT COUNT(*) AS n FROM campaign_transition_marks WHERE campaign_id = ?", id)).toBe(0);
+    expect(await getCampaign(env.DB, id)).toBeNull();
+  });
 });
 
 describe("campaign outbox retry, dedupe and outage safety", () => {

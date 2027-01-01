@@ -1,3 +1,4 @@
+import "dart:async";
 import "dart:math" as math;
 
 import "package:flutter/material.dart";
@@ -8,7 +9,7 @@ import "../../core/campaign_scope.dart";
 import "../../core/shop_chrome.dart";
 import "../../core/theme.dart";
 
-enum _AuthBusy { submit, google, reset }
+enum _AuthBusy { submit, google, reset, verify, resend }
 
 /// Customer and shop sign-in. The palette follows the live campaign while the
 /// cream/paper surfaces stay fixed, so festival colours never hurt legibility.
@@ -28,6 +29,7 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _otp = TextEditingController();
   late final AnimationController _intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 650))..forward();
 
   bool _signup = false;
@@ -36,14 +38,29 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
   String? _error;
   String? _notice;
   bool _noticeCanSignIn = false;
+  bool _awaitingOtp = false;
+  String _otpEmail = "";
+  int _resendSeconds = 0;
+  Timer? _otpTimer;
 
   bool get _busy => _busyAction != null;
 
   @override
+  void initState() {
+    super.initState();
+    if (authService.hasPendingEmailOtp) {
+      _awaitingOtp = true;
+      _otpEmail = authService.pendingOtpEmail ?? "";
+    }
+  }
+
+  @override
   void dispose() {
+    _otpTimer?.cancel();
     _name.dispose();
     _email.dispose();
     _password.dispose();
+    _otp.dispose();
     _intro.dispose();
     super.dispose();
   }
@@ -67,7 +84,7 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
   }
 
   Future<void> _google() async {
-    if (_busy) return;
+    if (_busy || _awaitingOtp) return;
     setState(() {
       _busyAction = _AuthBusy.google;
       _error = null;
@@ -84,6 +101,7 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
   Future<void> _submit() async {
     if (_busy) return;
     if (!_form.currentState!.validate()) return;
+    final email = _email.text.trim();
     setState(() {
       _busyAction = _AuthBusy.submit;
       _error = null;
@@ -92,23 +110,183 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
     });
     try {
       if (_signup) {
-        final signedIn = await authService.signUp(email: _email.text, password: _password.text, name: _name.text);
-        TextInput.finishAutofillContext();
-        if (!signedIn && mounted) {
-          setState(() {
-            _notice = "Account created. Check ${_email.text.trim()} to confirm it, then sign in. Your account becomes active as soon as you sign in.";
-            _noticeCanSignIn = true;
-          });
-        }
+        await authService.signUp(email: email, password: _password.text, name: _name.text);
       } else {
-        await authService.signIn(email: _email.text, password: _password.text);
-        TextInput.finishAutofillContext();
+        await authService.signIn(email: email, password: _password.text);
       }
+      TextInput.finishAutofillContext();
+      if (mounted) _enterOtp(email);
+    } catch (error) {
+      if (!mounted) return;
+      if (authService.hasPendingEmailOtp) {
+        _enterOtp(email, error: _friendly(error));
+      } else {
+        setState(() => _error = _friendly(error));
+      }
+    } finally {
+      if (mounted) setState(() => _busyAction = null);
+    }
+  }
+
+  void _enterOtp(String email, {String? error}) {
+    _otpTimer?.cancel();
+    setState(() {
+      _awaitingOtp = true;
+      _otpEmail = email;
+      _otp.clear();
+      _notice = null;
+      _noticeCanSignIn = false;
+      _error = error;
+    });
+    _startResendTimer();
+  }
+
+  void _startResendTimer() {
+    _otpTimer?.cancel();
+    setState(() => _resendSeconds = 30);
+    _otpTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_resendSeconds <= 1) {
+        timer.cancel();
+        setState(() => _resendSeconds = 0);
+      } else {
+        setState(() => _resendSeconds -= 1);
+      }
+    });
+  }
+
+  Future<void> _verifyOtp() async {
+    if (_busy) return;
+    final code = _otp.text.trim();
+    if (!RegExp(r"^\d{6}$").hasMatch(code)) {
+      setState(() => _error = "Enter the 6-digit code from your email.");
+      return;
+    }
+    setState(() {
+      _busyAction = _AuthBusy.verify;
+      _error = null;
+      _notice = null;
+    });
+    try {
+      await authService.verifyEmailOtp(code);
     } catch (error) {
       if (mounted) setState(() => _error = _friendly(error));
     } finally {
       if (mounted) setState(() => _busyAction = null);
     }
+  }
+
+  Future<void> _resendOtp() async {
+    if (_busy || _resendSeconds > 0) return;
+    setState(() {
+      _busyAction = _AuthBusy.resend;
+      _error = null;
+      _notice = null;
+    });
+    try {
+      await authService.resendEmailOtp();
+      if (!mounted) return;
+      setState(() => _notice = "A new code is on its way to $_otpEmail.");
+      _startResendTimer();
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendly(error));
+    } finally {
+      if (mounted) setState(() => _busyAction = null);
+    }
+  }
+
+  Future<void> _cancelOtp() async {
+    if (_busy) return;
+    _otpTimer?.cancel();
+    await authService.cancelEmailOtp();
+    if (!mounted) return;
+    setState(() {
+      _awaitingOtp = false;
+      _otpEmail = "";
+      _otp.clear();
+      _resendSeconds = 0;
+      _error = null;
+      _notice = null;
+      _noticeCanSignIn = false;
+    });
+  }
+
+  List<Widget> _otpFields(Color onPrimary) {
+    return [
+      Text(
+        "Check your email",
+        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        "Enter the 6-digit code we sent to $_otpEmail. It expires in 10 minutes.",
+        style: const TextStyle(color: muted, fontSize: 13, height: 1.5),
+      ),
+      const SizedBox(height: 16),
+      TextField(
+        key: const ValueKey("auth-otp"),
+        controller: _otp,
+        enabled: !_busy,
+        keyboardType: TextInputType.number,
+        textInputAction: TextInputAction.done,
+        maxLength: 6,
+        inputFormatters: [
+          FilteringTextInputFormatter.digitsOnly,
+          LengthLimitingTextInputFormatter(6),
+        ],
+        autofillHints: const [AutofillHints.oneTimeCode],
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 24, letterSpacing: 8, fontWeight: FontWeight.w600),
+        onChanged: (_) => _clearError(),
+        onSubmitted: (_) {
+          if (!_busy) _verifyOtp();
+        },
+        decoration: const InputDecoration(
+          labelText: "6-digit code",
+          prefixIcon: Icon(Icons.mark_email_read_outlined, color: muted),
+          counterText: "",
+        ),
+      ),
+      if (_notice != null) ...[
+        const SizedBox(height: 4),
+        _NoticeBanner(message: _notice!),
+      ],
+      if (_error != null) ...[
+        const SizedBox(height: 4),
+        _ErrorBanner(message: _error!),
+      ],
+      const SizedBox(height: 14),
+      FilledButton(
+        key: const ValueKey("auth-otp-verify"),
+        onPressed: _busy ? null : _verifyOtp,
+        child: SizedBox(
+          height: 22,
+          child: Center(
+            child: _busyAction == _AuthBusy.verify
+                ? SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: onPrimary),
+                  )
+                : const Text("Verify & sign in"),
+          ),
+        ),
+      ),
+      const SizedBox(height: 4),
+      TextButton(
+        key: const ValueKey("auth-otp-resend"),
+        onPressed: _busy || _resendSeconds > 0 ? null : _resendOtp,
+        child: Text(_resendSeconds > 0 ? "Resend code in ${_resendSeconds}s" : "Resend code"),
+      ),
+      TextButton(
+        key: const ValueKey("auth-otp-cancel"),
+        onPressed: _busy ? null : _cancelOtp,
+        child: const Text("Use a different email"),
+      ),
+    ];
   }
 
   Future<void> _forgot() async {
@@ -216,6 +394,9 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.stretch,
                                       children: [
+                                        if (_awaitingOtp)
+                                          ..._otpFields(onPrimary)
+                                        else ...[
                                         _ModeToggle(
                                           palette: palette,
                                           selectedInk: onPrimary,
@@ -350,9 +531,11 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
                                             ),
                                           ),
                                         ),
+                                        ],
                                       ],
                                     ),
                                   ),
+                                  if (!_awaitingOtp) ...[
                                   const SizedBox(height: 16),
                                   const _OrDivider(),
                                   const SizedBox(height: 16),
@@ -386,6 +569,7 @@ class _AuthPageState extends State<AuthPage> with SingleTickerProviderStateMixin
                                             ),
                                           ),
                                   ),
+                                  ],
                                   const SizedBox(height: 18),
                                   const Row(
                                     mainAxisAlignment: MainAxisAlignment.center,

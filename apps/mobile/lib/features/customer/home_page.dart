@@ -259,9 +259,9 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hour = DateTime.now().hour;
-    final greeting = hour < 12
+    final greeting = hour >= 5 && hour < 12
         ? "Good morning"
-        : hour < 17
+        : hour >= 12 && hour < 17
             ? "Good afternoon"
             : "Good evening";
     final name = user?.name.split(" ").first ?? "friend";

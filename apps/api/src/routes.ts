@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { z } from "zod";
-import { requireAdmin, requireAuth, type Session } from "./auth";
+import { requireAdmin, requireAuth, requireDeveloper, type Session } from "./auth";
 import {
   auditStatement,
   bumpContentVersion,
@@ -50,6 +50,14 @@ import {
 import { ApiError, fromKnownError } from "./errors";
 import { sendFcmPush, type FcmPushPayload, type NotificationLink } from "./fcm";
 import { processChatPushOutbox } from "./chat_push";
+import { requestEmailOtp, verifyEmailOtp } from "./email_otp";
+import {
+  emailSettingsView,
+  resetEmailSettings,
+  saveEmailSettings,
+  sendTestEmail,
+  SmtpNotConfiguredError,
+} from "./smtp";
 import {
   acknowledgeMessages,
   CHAT_MAX_BODY,
@@ -674,6 +682,34 @@ app.get("/api/v1/media/:id", async (c) => {
       "cache-control": "public, max-age=31536000, immutable",
     },
   });
+});
+
+// Email login second factor. The app signs in with Firebase email/password,
+// then asks the Worker to email a six-digit code to the verified token email.
+// Only password-provider sessions may request or redeem one; Google sign-in
+// and development identities never use this path.
+function emailOtpIdentity(session: Session): { uid: string; email: string } {
+  const email = session.email?.trim().toLowerCase() ?? "";
+  if (!email || (session.signInProvider && session.signInProvider !== "password")) {
+    throw new ApiError(400, "email_unavailable", "Email verification is only available for email and password sign-in.");
+  }
+  return { uid: session.uid, email };
+}
+
+app.post("/api/v1/auth/email-otp/request", async (c) => {
+  const session = await requireAuth(c.req.raw, c.env);
+  const identity = emailOtpIdentity(session);
+  const result = await requestEmailOtp(c.env, identity);
+  return c.json(result);
+});
+
+app.post("/api/v1/auth/email-otp/verify", async (c) => {
+  const session = await requireAuth(c.req.raw, c.env);
+  const identity = emailOtpIdentity(session);
+  const payload = (await c.req.json().catch(() => null)) as { code?: unknown } | null;
+  const code = typeof payload?.code === "string" ? payload.code : "";
+  const result = await verifyEmailOtp(c.env, { ...identity, code });
+  return c.json(result);
 });
 
 app.get("/api/v1/me", async (c) => {
@@ -2301,6 +2337,82 @@ app.get("/api/v1/admin/cloudflare-usage", async (c) => {
   });
 });
 
+app.get("/api/v1/developer/email-settings", async (c) => {
+  await requireDeveloper(c.req.raw, c.env);
+  return c.json(await emailSettingsView(c.env));
+});
+
+const emailSettingsSchema = z.object({
+  username: z.string().max(254),
+  appPassword: z.string().max(128).optional(),
+});
+
+app.patch("/api/v1/developer/email-settings", async (c) => {
+  const session = await requireDeveloper(c.req.raw, c.env);
+  const body = await parseBody(c, emailSettingsSchema);
+  const settings = await saveEmailSettings(c.env, session, body);
+  await c.env.DB.batch([
+    auditStatement(c.env.DB, {
+      actorUid: session.uid,
+      actorName: session.name,
+      action: "email_settings.update",
+      entity: "settings",
+      entityId: "smtp",
+      summary: "Gmail email delivery settings updated",
+      device: session.device,
+    }),
+  ]);
+  return c.json(settings);
+});
+
+app.delete("/api/v1/developer/email-settings", async (c) => {
+  const session = await requireDeveloper(c.req.raw, c.env);
+  const settings = await resetEmailSettings(c.env);
+  await c.env.DB.batch([
+    auditStatement(c.env.DB, {
+      actorUid: session.uid,
+      actorName: session.name,
+      action: "email_settings.reset",
+      entity: "settings",
+      entityId: "smtp",
+      summary: "Gmail email delivery settings reset to Worker defaults",
+      device: session.device,
+    }),
+  ]);
+  return c.json(settings);
+});
+
+const testEmailSchema = z.object({ to: z.string().max(254).optional() });
+
+app.post("/api/v1/developer/email-settings/test", async (c) => {
+  const session = await requireDeveloper(c.req.raw, c.env);
+  const body = await parseBody(c, testEmailSchema);
+  const settings = await emailSettingsView(c.env);
+  const to = (body.to ?? settings.username).trim().toLowerCase();
+  if (!to) throw new ApiError(400, "email_unavailable", "Save a Gmail address first.");
+  try {
+    await sendTestEmail(c.env, to);
+  } catch (error) {
+    if (error instanceof SmtpNotConfiguredError) {
+      throw new ApiError(503, "email_unavailable", "Add a Gmail address and App Password first.");
+    }
+    console.error("Test email failed:", error instanceof Error ? error.message : "unknown error");
+    throw new ApiError(502, "email_test_failed", "Gmail rejected the login or connection. Check the Gmail address and App Password.");
+  }
+  await c.env.DB.batch([
+    auditStatement(c.env.DB, {
+      actorUid: session.uid,
+      actorName: session.name,
+      action: "email_settings.test",
+      entity: "settings",
+      entityId: "smtp",
+      summary: "Test email sent",
+      device: session.device,
+    }),
+  ]);
+  return c.json({ sent: true, to });
+});
+
 app.get("/api/v1/admin/:resource", async (c) => {
   await requireAdmin(c.req.raw, c.env);
   const resource = c.req.param("resource");
@@ -2565,9 +2677,22 @@ app.delete("/api/v1/admin/:resource/:id", async (c) => {
   }
   const at = nowMs();
   const response = { deleted: true, id };
+  const campaignCleanup = resource === "campaigns"
+    ? [
+        db.prepare(
+          `DELETE FROM notifications
+           WHERE created_by = 'campaign-automation'
+             AND (id IN (SELECT notification_id FROM campaign_event_outbox WHERE campaign_id = ? AND notification_id IS NOT NULL)
+                  OR (CASE WHEN json_valid(link_payload) THEN json_extract(link_payload, '$.campaignId') END) = ?)`,
+        ).bind(id, id),
+        db.prepare("DELETE FROM campaign_event_outbox WHERE campaign_id = ?").bind(id),
+        db.prepare("DELETE FROM campaign_transition_marks WHERE campaign_id = ?").bind(id),
+      ]
+    : [];
   await commitBatch(
     db,
     [
+      ...campaignCleanup,
       db.prepare(`DELETE FROM ${config.table} WHERE ${config.idColumn} = ?`).bind(id),
       idempotencyStatement(db, session.uid, operation, key, fp, resource, id, response, at),
       auditStatement(db, {

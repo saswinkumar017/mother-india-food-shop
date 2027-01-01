@@ -307,6 +307,27 @@ void main() {
     expect(backend.server.length, 1);
   });
 
+  testWidgets("ChatPage prefills an order draft in the composer so it is ready to send", (tester) async {
+    final store = ChatStore();
+    final backend = FakeChatBackend(store: store);
+    const draft = "Hi, I have a question about preorder #12345.\nItems: Coconut Bun ×1\nPickup: 26 Dec 2026 · 03:30 PM\nTotal: ₹65.00";
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: campaignThemeFor(CampaignPalette.base),
+        home: ChatPage(backend: backend, store: store, pollInterval: null, initialDraft: draft),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final input = tester.widget<TextField>(find.byKey(const ValueKey("chat-input")));
+    expect(input.controller?.text, draft);
+    expect(find.text(draft), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey("chat-send")));
+    await tester.pumpAndSettle();
+    expect(backend.server.values.single.body, draft);
+  });
+
   testWidgets("ChatPage displays saved history immediately when the API is offline", (tester) async {
     final store = ChatStore();
     await store.save(

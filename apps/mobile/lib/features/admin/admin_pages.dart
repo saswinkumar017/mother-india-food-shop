@@ -1,3 +1,4 @@
+import "package:dio/dio.dart";
 import "package:flutter/material.dart";
 import "package:intl/intl.dart";
 
@@ -1646,10 +1647,11 @@ class _OrderProgress extends StatelessWidget {
 }
 
 class AdminProductsPage extends StatefulWidget {
-  const AdminProductsPage({super.key, this.active = true, this.refreshToken = 0});
+  const AdminProductsPage({super.key, this.active = true, this.refreshToken = 0, this.pickProductImage});
 
   final bool active;
   final int refreshToken;
+  final Future<CampaignPickedImage?> Function()? pickProductImage;
 
   @override
   State<AdminProductsPage> createState() => _AdminProductsPageState();
@@ -1705,7 +1707,12 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (context) => _ProductEditorSheet(product: product, categories: categories),
+      showDragHandle: true,
+      builder: (context) => _ProductEditorSheet(
+        product: product,
+        categories: categories,
+        pickImage: widget.pickProductImage,
+      ),
     );
     if (!mounted || result == null) return;
     await refresh();
@@ -1715,20 +1722,28 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
       ..showSnackBar(SnackBar(content: Text(product == null ? "Product added." : "Product saved.")));
   }
 
+  Future<void> _openCategories() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (context) => _CategoriesSheet(onChanged: refresh),
+    );
+  }
+
   Widget _emptyCatalogue(List<Map<String, dynamic>> categories) {
     return Padding(
       padding: const EdgeInsets.only(top: 24),
       child: _AdminNoticeCard(
         icon: Icons.inventory_2_outlined,
         title: "No products yet",
-        body: categories.isEmpty ? "Add a category in the shop admin first. Every product here needs a category." : "Add the first item so it appears on the menu.",
-        action: categories.isEmpty
-            ? null
-            : FilledButton.icon(
-                onPressed: () => _openEditor(null, categories),
-                icon: const Icon(Icons.add_rounded),
-                label: const Text("Add the first product"),
-              ),
+        body: categories.isEmpty ? "Add a menu category first. Every product here needs one." : "Add the first item so it appears on the menu.",
+        action: FilledButton.icon(
+          onPressed: categories.isEmpty ? _openCategories : () => _openEditor(null, categories),
+          icon: Icon(categories.isEmpty ? Icons.category_outlined : Icons.add_rounded),
+          label: Text(categories.isEmpty ? "Add a category" : "Add the first product", maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
       ),
     );
   }
@@ -1864,6 +1879,8 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(16, 12, 16, floatingNavClearance(context) + 72),
               children: [
+                _ManageCategoriesCard(count: categories.length, onTap: _openCategories),
+                const SizedBox(height: 12),
                 if (products.isNotEmpty) ...[
                   TextField(
                     controller: _search,
@@ -1954,10 +1971,11 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
 }
 
 class _ProductEditorSheet extends StatefulWidget {
-  const _ProductEditorSheet({required this.product, required this.categories});
+  const _ProductEditorSheet({required this.product, required this.categories, this.pickImage});
 
   final Map<String, dynamic>? product;
   final List<Map<String, dynamic>> categories;
+  final Future<CampaignPickedImage?> Function()? pickImage;
 
   @override
   State<_ProductEditorSheet> createState() => _ProductEditorSheetState();
@@ -1973,6 +1991,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
   String? _categoryId;
   String _availability = "available";
   bool _saving = false;
+  bool _imageUploading = false;
   String? _error;
 
   @override
@@ -2007,6 +2026,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
   void _fail(String message) => setState(() => _error = message);
 
   Future<void> _save() async {
+    if (_imageUploading) return;
     final name = _name.text.trim();
     if (name.isEmpty) {
       _fail("Enter a product name.");
@@ -2076,7 +2096,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
       child: SizedBox(
-        height: (media.size.height - media.viewInsets.bottom) * 0.92,
+        height: (media.size.height - media.viewInsets.bottom) * 0.90,
         child: Column(
           children: [
             Padding(
@@ -2090,7 +2110,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                         Text(_isNew ? "New product" : "Edit product", style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
                         Text(
                           _isNew ? "It appears on the menu as soon as you save." : "Changes reach the menu as soon as you save.",
-                          style: const TextStyle(color: muted, fontSize: 11.5),
+                          style: const TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w500),
                         ),
                       ],
                     ),
@@ -2150,12 +2170,16 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                       onChanged: (value) => setState(() => _categoryId = value),
                     ),
                   const SizedBox(height: 14),
-                  TextField(
+                  CampaignImageField(
+                    label: "Product photo",
                     controller: _image,
-                    decoration: const InputDecoration(
-                      labelText: "Image URL (optional)",
-                      hintText: "/images/mysore-pak.jpg",
-                    ),
+                    keyName: "product-image",
+                    pickImage: widget.pickImage,
+                    previewWidth: 88,
+                    previewHeight: 88,
+                    onUploadingChanged: (uploading) {
+                      if (mounted) setState(() => _imageUploading = uploading);
+                    },
                   ),
                   const SizedBox(height: 14),
                   TextField(
@@ -2198,7 +2222,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                       const SizedBox(height: 8),
                       const Text(
                         "Unavailable products stay visible but cannot be added.",
-                        style: TextStyle(color: muted, fontSize: 11.5),
+                        style: TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w500),
                       ),
                     ],
                   ),
@@ -2207,7 +2231,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(color: brand.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
-                      child: Text(_error!, style: const TextStyle(color: brand, fontSize: 12.5, height: 1.45)),
+                      child: Text(_error!, style: const TextStyle(color: brand, fontSize: 12.5, fontWeight: FontWeight.w500, height: 1.45)),
                     ),
                   ],
                   if (!_isNew) ...[
@@ -2236,14 +2260,530 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: _saving ? null : _save,
+                  key: const ValueKey("product-save"),
+                  onPressed: (_saving || _imageUploading) ? null : _save,
                   child: _saving
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: paper))
-                      : Text(_isNew ? "Add product" : "Save product"),
+                      : Text(_imageUploading ? "Uploading photo..." : (_isNew ? "Add product" : "Save product"), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ManageCategoriesCard extends StatelessWidget {
+  const _ManageCategoriesCard({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final subtitle = count == 0
+        ? "Add a category before adding products."
+        : "$count ${count == 1 ? "category" : "categories"} · add, rename or remove";
+    return Semantics(
+      button: true,
+      label: "Manage menu categories",
+      child: Container(
+        decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: line)),
+        child: InkWell(
+          key: const ValueKey("manage-categories"),
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(color: cream, borderRadius: BorderRadius.circular(10)),
+                  child: Icon(Icons.category_outlined, color: Theme.of(context).colorScheme.primary, size: 20),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text("Menu categories", style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                      const SizedBox(height: 1),
+                      Text(subtitle, style: const TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w500)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  count == 0 ? "Add" : "Manage",
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700, fontSize: 12.5),
+                ),
+                Icon(Icons.chevron_right_rounded, color: Theme.of(context).colorScheme.primary, size: 20),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoriesSheet extends StatefulWidget {
+  const _CategoriesSheet({required this.onChanged});
+
+  final Future<void> Function() onChanged;
+
+  @override
+  State<_CategoriesSheet> createState() => _CategoriesSheetState();
+}
+
+class _CategoriesSheetState extends State<_CategoriesSheet> {
+  late Future<List<Map<String, dynamic>>> _data = _load();
+
+  Future<List<Map<String, dynamic>>> _load() async {
+    final response = await apiClient.get("/admin/categories");
+    return rows(response, "categories");
+  }
+
+  void _reload() {
+    if (!mounted) return;
+    setState(() {
+      _data = _load();
+    });
+  }
+
+  Future<void> _openEditor([Map<String, dynamic>? category]) async {
+    final isNew = category == null;
+    final result = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => _CategoryEditorSheet(category: category),
+    );
+    if (!mounted || result == null) return;
+    _reload();
+    try {
+      await widget.onChanged();
+    } catch (_) {
+      // The catalogue page shows its own retry state if the refresh fails.
+    }
+    if (!mounted || result != "saved") return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(isNew ? "Category added." : "Category saved.")));
+  }
+
+  Widget _categoryTile(Map<String, dynamic> category) {
+    final id = category["id"] as String? ?? "";
+    final name = (category["name"] as String? ?? "").trim();
+    final nameTa = (category["nameTa"] as String? ?? "").trim();
+    final order = (category["sortOrder"] as num?)?.toInt() ?? 0;
+    final active = category["isActive"] == true;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
+      child: InkWell(
+        key: ValueKey("category-row-$id"),
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => _openEditor(category),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name.isEmpty ? "Untitled category" : name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      nameTa.isEmpty ? "Order $order" : "$nameTa · Order $order",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w500),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              _AdminChip(label: active ? "SHOWN" : "HIDDEN", color: active ? leaf : muted),
+              const SizedBox(width: 2),
+              const Icon(Icons.chevron_right_rounded, color: muted, size: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final height = MediaQuery.sizeOf(context).height;
+    return SafeArea(
+      top: false,
+      child: SizedBox(
+        key: const ValueKey("categories-sheet"),
+        height: height * 0.72,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 8, 8),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text("Menu categories", style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                        SizedBox(height: 2),
+                        Text(
+                          "Customers see categories in this order.",
+                          style: TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w500),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: "Close",
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: FutureBuilder<List<Map<String, dynamic>>>(
+                future: _data,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+                    return Center(child: CircularProgressIndicator(color: surfaceAccent(context)));
+                  }
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.cloud_off_rounded, color: muted, size: 34),
+                            const SizedBox(height: 8),
+                            Text(
+                              apiErrorMessage(snapshot.error!),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: muted, fontSize: 13, fontWeight: FontWeight.w500, height: 1.4),
+                            ),
+                            const SizedBox(height: 10),
+                            OutlinedButton(onPressed: _reload, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+                  final categories = snapshot.data ?? const <Map<String, dynamic>>[];
+                  if (categories.isEmpty) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.category_outlined, color: muted, size: 36),
+                            SizedBox(height: 10),
+                            Text("No categories yet", style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                            SizedBox(height: 4),
+                            Text(
+                              "Add the first category to start building the menu.",
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: muted, fontSize: 12.5, fontWeight: FontWeight.w500, height: 1.4),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+                  return ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                    itemCount: categories.length,
+                    itemBuilder: (context, index) => _categoryTile(categories[index]),
+                  );
+                },
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  key: const ValueKey("add-category"),
+                  onPressed: () => _openEditor(),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text("New category", maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+bool _isCategoryInUseError(Object error) {
+  if (error is! DioException) return false;
+  final data = error.response?.data;
+  return data is Map && data["error"] == "category_in_use_conflict";
+}
+
+class _CategoryEditorSheet extends StatefulWidget {
+  const _CategoryEditorSheet({this.category});
+
+  final Map<String, dynamic>? category;
+
+  @override
+  State<_CategoryEditorSheet> createState() => _CategoryEditorSheetState();
+}
+
+class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
+  late final bool _isNew = widget.category == null;
+  late final TextEditingController _name;
+  late final TextEditingController _nameTa;
+  late final TextEditingController _sortOrder;
+  late bool _isActive;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final category = widget.category ?? const <String, dynamic>{};
+    _name = TextEditingController(text: category["name"] as String? ?? "");
+    _nameTa = TextEditingController(text: category["nameTa"] as String? ?? "");
+    _sortOrder = TextEditingController(text: ((category["sortOrder"] as num?)?.toInt() ?? 0).toString());
+    _isActive = category["isActive"] as bool? ?? true;
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _nameTa.dispose();
+    _sortOrder.dispose();
+    super.dispose();
+  }
+
+  void _fail(String message) {
+    if (mounted) setState(() => _error = message);
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      _fail("Enter a category name.");
+      return;
+    }
+    final order = int.tryParse(_sortOrder.text.trim());
+    if (order == null || order < 0) {
+      _fail("Enter an order of 0 or more.");
+      return;
+    }
+    final payload = categoryPayloadFor(
+      existing: widget.category,
+      name: name,
+      nameTa: _nameTa.text,
+      sortOrder: order,
+      isActive: _isActive,
+    );
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final id = widget.category?["id"] as String?;
+      if (id == null) {
+        await apiClient.post("/admin/categories", payload);
+      } else {
+        await apiClient.patch("/admin/categories/$id", payload);
+      }
+      if (!mounted) return;
+      Navigator.pop(context, "saved");
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = apiErrorMessage(error);
+        });
+      }
+    }
+  }
+
+  Future<void> _remove() async {
+    final id = widget.category?["id"] as String?;
+    if (id == null || _saving) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text("Remove this category?"),
+        content: const Text("Move or remove its products first. This cannot be undone."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text("Cancel", maxLines: 1, overflow: TextOverflow.ellipsis)),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: brand),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text("Remove category", maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await apiClient.delete("/admin/categories/$id");
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.pop(context, "removed");
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text("Category removed.")));
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = _isCategoryInUseError(error)
+            ? "Move or remove its products before deleting this category."
+            : apiErrorMessage(error);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    return Padding(
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: (media.size.height - media.viewInsets.bottom) * 0.88),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            key: const ValueKey("category-editor"),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_isNew ? "New category" : "Edit category", style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 2),
+                        Text(
+                          _isNew ? "It appears as a menu section as soon as you save." : "Changes reach the menu as soon as you save.",
+                          style: const TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w500),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: "Close",
+                    onPressed: _saving ? null : () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                key: const ValueKey("category-name"),
+                controller: _name,
+                enabled: !_saving,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(labelText: "Name"),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                key: const ValueKey("category-name-ta"),
+                controller: _nameTa,
+                enabled: !_saving,
+                decoration: const InputDecoration(
+                  labelText: "Tamil name (optional)",
+                  helperText: "Used when the Tamil menu is on.",
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                key: const ValueKey("category-sort-order"),
+                controller: _sortOrder,
+                enabled: !_saving,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: "Order on menu",
+                  helperText: "Lower numbers appear first.",
+                ),
+              ),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                key: const ValueKey("category-active"),
+                contentPadding: EdgeInsets.zero,
+                value: _isActive,
+                onChanged: _saving ? null : (value) => setState(() => _isActive = value),
+                title: const Text("Show on menu", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                subtitle: const Text("Hidden categories stay off the customer menu.", style: TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w500)),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: brand.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
+                  child: Text(_error!, style: const TextStyle(color: brand, fontSize: 12.5, fontWeight: FontWeight.w500, height: 1.45)),
+                ),
+              ],
+              if (!_isNew) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const ValueKey("category-remove"),
+                    onPressed: _saving ? null : _remove,
+                    style: TextButton.styleFrom(
+                      foregroundColor: brand,
+                      padding: EdgeInsets.zero,
+                      alignment: Alignment.centerLeft,
+                      minimumSize: const Size(0, 44),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                    label: const Text("Remove category"),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 10),
+              FilledButton(
+                key: const ValueKey("category-save"),
+                onPressed: _saving ? null : _save,
+                child: _saving
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: paper))
+                    : Text(_isNew ? "Add category" : "Save category", maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -2610,7 +3150,7 @@ class _OfferEditorSheetState extends State<_OfferEditorSheet> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(color: brand.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
-                      child: Text(_error!, style: const TextStyle(color: brand, fontSize: 12.5, height: 1.45)),
+                      child: Text(_error!, style: const TextStyle(color: brand, fontSize: 12.5, fontWeight: FontWeight.w500, height: 1.45)),
                     ),
                   ],
                   if (!_isNew) ...[
@@ -3176,7 +3716,7 @@ class _NewCustomerSheetState extends State<_NewCustomerSheet> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: brand.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
-                child: Text(_error!, style: const TextStyle(color: brand, fontSize: 12.5, height: 1.45)),
+                child: Text(_error!, style: const TextStyle(color: brand, fontSize: 12.5, fontWeight: FontWeight.w500, height: 1.45)),
               ),
             ],
             const SizedBox(height: 16),

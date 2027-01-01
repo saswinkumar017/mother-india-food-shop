@@ -24,6 +24,7 @@ class ChatPage extends StatefulWidget {
     this.store,
     this.pollInterval = const Duration(seconds: 5),
     this.active = true,
+    this.initialDraft,
   });
 
   final bool admin;
@@ -39,6 +40,10 @@ class ChatPage extends StatefulWidget {
   /// Keeps a chat tab idle until the customer opens it, so background polling
   /// never marks replies as read while another tab is selected.
   final bool active;
+
+  /// Optional text placed in the composer when the page opens, e.g. clear
+  /// preorder details when a customer starts a chat from an order.
+  final String? initialDraft;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -57,6 +62,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    final draft = widget.initialDraft?.trim() ?? "";
+    if (draft.isNotEmpty) _draft.text = draft;
     _draft.addListener(_onDraftChanged);
     _nickname = widget.customerNickname.trim();
     if (widget.active) unawaited(_init());

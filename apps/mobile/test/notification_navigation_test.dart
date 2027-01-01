@@ -1,3 +1,4 @@
+import "dart:async";
 import "dart:convert";
 import "dart:typed_data";
 
@@ -169,6 +170,13 @@ void main() {
 
     openNotificationRoute(const NotificationLink(screen: "campaign", campaignId: "camp-christmas"));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    // Once the live campaign is known to be absent, show the ended state right away
+    // instead of blocking behind the background refresh.
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text("This offer has ended"), findsOneWidget);
+
     await tester.pumpAndSettle();
 
     expect(find.byType(CampaignPage), findsOneWidget);

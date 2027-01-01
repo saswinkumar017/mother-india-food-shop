@@ -1,6 +1,7 @@
 import "dart:math" as math;
 
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 
 import "../../core/auth_service.dart";
 import "../../core/content_repository.dart";
@@ -51,6 +52,10 @@ class _OffersPageState extends State<OffersPage> {
               backgroundColor: scheme.primary,
               foregroundColor: barInk,
               surfaceTintColor: Colors.transparent,
+              systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
+                statusBarColor: Colors.transparent,
+                systemStatusBarContrastEnforced: false,
+              ),
               title: Text("Offers", style: TextStyle(color: barInk)),
               flexibleSpace: FlexibleSpaceBar(
                 background: _OffersHeader(name: user?.name ?? ""),

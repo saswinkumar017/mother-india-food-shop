@@ -193,6 +193,59 @@ class AuthService {
   GoogleSignIn? _googleSignIn;
   bool _suppressAuthEvents = false;
   int _epoch = 0;
+  String? _pendingOtpUid;
+  String? _pendingOtpEmail;
+
+  /// True after an email/password sign-in while the 6-digit email code is
+  /// still waiting to be verified.
+  bool get hasPendingEmailOtp => _pendingOtpUid != null && (_pendingOtpEmail ?? "").isNotEmpty;
+
+  /// Email address that received the pending sign-in code.
+  String? get pendingOtpEmail => _pendingOtpEmail;
+
+  void _loadPendingOtp() {
+    _pendingOtpUid = _prefs?.getString("otp_pending_uid");
+    _pendingOtpEmail = _prefs?.getString("otp_pending_email");
+  }
+
+  Future<void> _setPendingOtp(String uid, String email) async {
+    _pendingOtpUid = uid;
+    _pendingOtpEmail = email;
+    await Future.wait([
+      if (_prefs != null) _prefs!.setString("otp_pending_uid", uid),
+      if (_prefs != null) _prefs!.setString("otp_pending_email", email),
+    ]);
+  }
+
+  Future<void> _clearPendingOtpMarker() async {
+    _pendingOtpUid = null;
+    _pendingOtpEmail = null;
+    final prefs = _prefs;
+    if (prefs != null) {
+      await Future.wait([
+        prefs.remove("otp_pending_uid"),
+        prefs.remove("otp_pending_email"),
+      ]);
+    }
+  }
+
+  Future<void> _sendEmailOtpCode(String email) async {
+    try {
+      await apiClient.post("/auth/email-otp/request", {"email": email});
+    } on AuthFailure {
+      rethrow;
+    } catch (error) {
+      throw AuthFailure(apiErrorMessage(error));
+    }
+  }
+
+  // A password sign-in only becomes a session after the email code is
+  // verified. Keep the Firebase user pending so the auth stream cannot adopt
+  // it and open the shop early.
+  Future<void> _startEmailOtp(User user, String email) async {
+    await _setPendingOtp(user.uid, email);
+    await _sendEmailOtpCode(email);
+  }
 
   /// Optional hook run before the session token is cleared, so a signed-out
   /// device can unregister its push token while the API still authorizes it.
@@ -202,6 +255,7 @@ class AuthService {
     ready.value = false;
     try {
       _prefs = await SharedPreferences.getInstance();
+      _loadPendingOtp();
       apiClient.tokenProvider = () async {
         final user = _authOrNull?.currentUser;
         if (user == null) return null;
@@ -222,6 +276,8 @@ class AuthService {
             unawaited(_clearStored());
             return;
           }
+          final pendingUid = _pendingOtpUid ?? _prefs?.getString("otp_pending_uid");
+          if (pendingUid != null && pendingUid == user.uid) return;
           unawaited(_adoptUser(user));
         });
       }
@@ -237,6 +293,24 @@ class AuthService {
       // Firebase may still be loading its persisted session. Keep the local
       // snapshot until the auth stream actually reports signed out, so a cold
       // offline launch does not erase the restored customer's cached role.
+      return;
+    }
+    final pendingUid = _pendingOtpUid ?? _prefs?.getString("otp_pending_uid");
+    if (pendingUid != null && pendingUid.isNotEmpty) {
+      if (pendingUid == user.uid) {
+        // A password sign-in that never completed OTP verification must not
+        // bypass the gate after an app restart. Sign out and ask again.
+        _suppressAuthEvents = true;
+        try {
+          await _authOrNull?.signOut();
+        } catch (error) {
+          debugPrint("Pending OTP sign-out failed: $error");
+        }
+        _suppressAuthEvents = false;
+        await _clearStored();
+      } else {
+        await _clearPendingOtpMarker();
+      }
       return;
     }
     final cached = _cachedUser(user);
@@ -268,7 +342,7 @@ class AuthService {
     );
   }
 
-  Future<bool> signUp({required String email, required String password, required String name}) async {
+  Future<void> signUp({required String email, required String password, required String name}) async {
     final auth = _requireAuth();
     _suppressAuthEvents = true;
     try {
@@ -282,13 +356,6 @@ class AuthService {
       if (displayName.isNotEmpty) {
         await user.updateDisplayName(displayName);
       }
-      // Email verification is best-effort: Firebase keeps the account signed
-      // in immediately, so a mail error must not strand the new customer.
-      try {
-        await user.sendEmailVerification();
-      } catch (error) {
-        debugPrint("Verification email failed: $error");
-      }
       // Refresh the ID token so the display name is present when the Worker
       // provisions the customer record on the first /me request.
       try {
@@ -296,8 +363,7 @@ class AuthService {
       } catch (error) {
         debugPrint("Token refresh after sign-up failed: $error");
       }
-      await _adoptUser(user);
-      return true;
+      await _startEmailOtp(user, email.trim());
     } on AuthFailure {
       rethrow;
     } catch (error) {
@@ -309,6 +375,7 @@ class AuthService {
 
   Future<void> signIn({required String email, required String password}) async {
     final auth = _requireAuth();
+    _suppressAuthEvents = true;
     try {
       final response = await auth.signInWithEmailAndPassword(
         email: email.trim(),
@@ -316,11 +383,60 @@ class AuthService {
       );
       final user = response.user;
       if (user == null) throw const AuthFailure("Sign-in failed. Try again.");
-      await _adoptUser(user);
+      await _startEmailOtp(user, email.trim());
     } on AuthFailure {
       rethrow;
     } catch (error) {
       throw AuthFailure(authErrorMessage(error));
+    } finally {
+      _suppressAuthEvents = false;
+    }
+  }
+
+  /// Sends a fresh 6-digit code to the pending email sign-in.
+  Future<void> resendEmailOtp() async {
+    final user = _authOrNull?.currentUser;
+    final email = _pendingOtpEmail ?? _prefs?.getString("otp_pending_email") ?? "";
+    final pendingUid = _pendingOtpUid ?? _prefs?.getString("otp_pending_uid");
+    if (user == null || email.isEmpty || pendingUid != user.uid) {
+      throw const AuthFailure("Sign in again to request a new code.");
+    }
+    await _sendEmailOtpCode(email);
+  }
+
+  /// Checks the emailed 6-digit code and only then opens the shop session.
+  Future<void> verifyEmailOtp(String code) async {
+    final trimmed = code.trim();
+    if (!RegExp(r"^\d{6}$").hasMatch(trimmed)) {
+      throw const AuthFailure("Enter the 6-digit code from your email.");
+    }
+    final user = _authOrNull?.currentUser;
+    final pendingUid = _pendingOtpUid ?? _prefs?.getString("otp_pending_uid");
+    if (user == null || pendingUid == null || pendingUid != user.uid) {
+      throw const AuthFailure("Sign in again to request a new code.");
+    }
+    try {
+      await apiClient.post("/auth/email-otp/verify", {"code": trimmed});
+    } on AuthFailure {
+      rethrow;
+    } catch (error) {
+      throw AuthFailure(apiErrorMessage(error));
+    }
+    await _clearPendingOtpMarker();
+    await _adoptUser(user);
+  }
+
+  /// Abandons the pending sign-in and returns to the email/password form.
+  Future<void> cancelEmailOtp() async {
+    await _clearPendingOtpMarker();
+    await _clearStored();
+    final auth = _authOrNull;
+    if (auth != null) {
+      try {
+        await auth.signOut();
+      } catch (error) {
+        debugPrint("Firebase sign-out failed: $error");
+      }
     }
   }
 
@@ -355,6 +471,7 @@ class AuthService {
       final response = await auth.signInWithCredential(credential);
       final user = response.user;
       if (user == null) throw const AuthFailure("Sign-in failed. Try again.");
+      await _clearPendingOtpMarker();
       await _adoptUser(user);
     } on AuthFailure {
       rethrow;
@@ -510,8 +627,12 @@ class AuthService {
         prefs.remove("role"),
         prefs.remove("photo_url"),
         prefs.remove("api_uid"),
+        prefs.remove("otp_pending_uid"),
+        prefs.remove("otp_pending_email"),
       ]);
     }
+    _pendingOtpUid = null;
+    _pendingOtpEmail = null;
     apiClient.setAccessToken(null);
     await localCache.clearPrivate();
     await chatStore.clearAll();

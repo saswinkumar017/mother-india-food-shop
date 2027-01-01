@@ -7,6 +7,7 @@ import "../../core/floating_nav_bar.dart";
 import "../../core/shop_chrome.dart";
 import "../../core/theme.dart";
 import "../chat/admin_chat_inbox_page.dart";
+import "admin_email_settings_page.dart";
 import "admin_notifications_page.dart";
 import "admin_pages.dart";
 import "admin_usage_page.dart";
@@ -239,13 +240,20 @@ class _AdminMore extends StatelessWidget {
         const _Label("Shop tools"),
         _ToolTile(icon: Icons.local_offer_outlined, title: "Offers", subtitle: "What the shop is promoting", onTap: () => onOpenTool("Offers", const AdminOffersPage())),
         _ToolTile(icon: Icons.people_outline_rounded, title: "Customers", subtitle: "Manage customer accounts", onTap: () => onOpenTool("Customers", const AdminCustomersPage())),
-        if (user?.isDeveloper == true)
+        if (user?.isDeveloper == true) ...[
           _ToolTile(
             icon: Icons.cloud_queue_rounded,
             title: "Cloudflare usage",
             subtitle: "Today's API requests and free-plan limits",
             onTap: () => onOpenTool("Cloudflare usage", const AdminCloudflareUsagePage()),
           ),
+          _ToolTile(
+            icon: Icons.outgoing_mail,
+            title: "Email delivery",
+            subtitle: "Gmail sender and App Password for login codes",
+            onTap: () => onOpenTool("Email delivery", const AdminEmailSettingsPage()),
+          ),
+        ],
         _ToolTile(
             icon: Icons.notifications_active_outlined,
             title: "Notifications",

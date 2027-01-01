@@ -34,6 +34,19 @@ export interface Env {
   LATEST_APP_VERSION_CODE?: string;
   LATEST_APP_APK_URL?: string;
   LATEST_APP_RELEASE_URL?: string;
+  /**
+   * Gmail SMTP for email login codes. SMTP_USER is the sending Gmail address
+   * and SMTP_PASS is a Gmail app password; both are Worker secrets. SMTP_FROM
+   * optionally overrides the From header, and SMTP_HOST/SMTP_PORT exist for
+   * non-Gmail deployments. Missing values make OTP requests return 503.
+   */
+  SMTP_USER?: string;
+  SMTP_PASS?: string;
+  SMTP_FROM?: string;
+  SMTP_HOST?: string;
+  SMTP_PORT?: string;
+  /** Optional dedicated key material for encrypting developer-saved SMTP passwords. */
+  SMTP_SETTINGS_KEY?: string;
 }
 
 export interface ShopSettings {

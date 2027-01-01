@@ -216,6 +216,34 @@ void main() {
     });
   });
 
+  group("categoryPayloadFor", () {
+    test("a new category gets a usable slug and the editor fields", () {
+      final payload = categoryPayloadFor(
+        name: " Festival Sweets ",
+        nameTa: " Tamil ",
+        sortOrder: 3,
+        isActive: false,
+      );
+      expect(payload["slug"], "festival-sweets");
+      expect(payload["name"], "Festival Sweets");
+      expect(payload["nameTa"], "Tamil");
+      expect(payload["sortOrder"], 3);
+      expect(payload["isActive"], false);
+    });
+
+    test("an existing category keeps its slug when renamed", () {
+      final payload = categoryPayloadFor(
+        existing: {"id": "cat-1", "slug": "old-slug"},
+        name: "New name",
+        nameTa: "",
+        sortOrder: 1,
+        isActive: true,
+      );
+      expect(payload["slug"], "old-slug");
+      expect(payload["name"], "New name");
+    });
+  });
+
   group("offerPayloadFor", () {
     final now = DateTime.utc(2026, 12, 10, 3, 30);
 
