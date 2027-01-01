@@ -6,8 +6,8 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 
 - **Email code verification** for password sign-ins: after the password step, a six-digit code is sent to the account email. The server now requires a verified email grant on every password-session API request, so a password token alone can no longer reach customer, admin or developer endpoints. Google sign-in is unchanged.
 
-- New **New Year 2027 Midnight** experience in the customer app: the shop opens with the cream-and-gold greeting, festive sweets spread, gold 2027 artwork, the day's fresh batch story with switching kitchen times, illustrated quick actions, Today's picks and a dark wine-and-gold footer navigation.
-- The Midnight look carries through the customer app, including Menu, Orders, Basket, Offers, Visit, Chat, Profile and Notifications, while keeping the regular light theme available and adding subtle wine-and-gold accents to admin and developer screens.
+- New **New Year 2027 Midnight & Gold** campaign in the customer app: an animated teal-and-gold cracker splash screen, a celebration pop-up that scatters stardust wherever you tap, and a dedicated Midnight & Gold Home screen with the warm greeting, Explore the counter card, fresh-through-the-day note, quick actions and Today's picks. The regular shop layout ships unchanged and returns the moment the campaign is unpublished.
+- The built-in New Year campaign is publish-only from Admin -> Campaigns: one Publish / Unpublish toggle switches the customer experience, with no editing needed.
 - Customer **Orders** now open a detailed bottom sheet with the order status, pickup time, progress timeline, kitchen note, itemised total and payment/help actions.
 - Opening **Notifications** from the Home bell is now reliable and keeps the unread badge in sync.
 

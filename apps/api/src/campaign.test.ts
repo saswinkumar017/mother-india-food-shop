@@ -772,6 +772,38 @@ describe("campaign outbox retry, dedupe and outage safety", () => {
   });
 });
 
+describe("built-in New Year campaign", () => {
+  const id = "camp-new-year-2027-midnight";
+
+  async function ensureBuiltIn() {
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO campaigns
+         (id, name, slug, status, starts_at, ends_at, theme, hero, sections, version, updated_at)
+       VALUES (?, 'New Year 2027 - Midnight at the Counter', 'new-year-2027-midnight', 'draft',
+         1735689600000, 4102444800000, '{}', '{}', '[]', 1, 1767225600000)`,
+    )
+      .bind(id)
+      .run();
+  }
+
+  it("allows publish/unpublish but rejects edits and reset", async () => {
+    await ensureBuiltIn();
+    const patched = await patchCampaign(id, "c-ny-patch", { name: "Renamed" });
+    expect(patched.status).toBe(409);
+    expect(patched.body.error).toBe("campaign_read_only");
+    const reset = await campaignAction(id, "reset", "c-ny-reset");
+    expect(reset.status).toBe(409);
+    expect(reset.body.error).toBe("campaign_read_only");
+
+    const published = await campaignAction(id, "publish", "c-ny-publish");
+    expect(published.status).toBe(200);
+    expect(published.body.campaign.status).toBe("published");
+    const unpublished = await campaignAction(id, "unpublish", "c-ny-unpublish");
+    expect(unpublished.status).toBe(200);
+    expect(unpublished.body.campaign.status).toBe("draft");
+  });
+});
+
 describe("live campaign lookup", () => {
   it("filters published half-open windows in SQL and picks the latest updated row", async () => {
     const base = 2_000_000_000_000;

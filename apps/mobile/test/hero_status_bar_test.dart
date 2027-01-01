@@ -7,7 +7,9 @@ import "package:flutter_test/flutter_test.dart";
 import "package:mother_india_mobile/core/api_client.dart";
 import "package:mother_india_mobile/core/auth_service.dart";
 import "package:mother_india_mobile/core/content_repository.dart";
+import "package:mother_india_mobile/core/images.dart";
 import "package:mother_india_mobile/core/local_cache.dart";
+import "package:mother_india_mobile/core/shop_chrome.dart";
 import "package:mother_india_mobile/core/theme.dart";
 import "package:mother_india_mobile/features/customer/offers_page.dart";
 import "package:mother_india_mobile/features/customer/visit_page.dart";
@@ -19,7 +21,8 @@ class _StubAdapter implements HttpClientAdapter {
   final Future<ResponseBody> Function(RequestOptions options) handler;
 
   @override
-  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) => handler(options);
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) =>
+      handler(options);
 
   @override
   void close({bool force = false}) {}
@@ -69,7 +72,7 @@ void main() {
     expectLightIconsOverTransparentBar(tester);
   });
 
-  testWidgets("Visit hero draws under the status bar with light icons", (tester) async {
+  testWidgets("Visit page uses the shared cream shop header", (tester) async {
     apiClient.dio.httpClientAdapter = _StubAdapter((options) async {
       if (options.path == "/content/shop") {
         return _json({
@@ -90,6 +93,22 @@ void main() {
     await tester.pumpWidget(MaterialApp(theme: appTheme, home: const VisitPage()));
     await tester.pumpAndSettle();
 
-    expectLightIconsOverTransparentBar(tester);
+    expect(find.byType(ShopTopBar), findsOneWidget);
+    expect(find.byType(SliverAppBar), findsNothing);
+    expect(find.text("Visit the shop"), findsOneWidget);
+    expect(find.text("MOTHER INDIA"), findsOneWidget);
+    expect(find.byType(CounterImage), findsNothing);
+    expect(
+      find.byWidgetPredicate((widget) {
+        if (widget is! Image) return false;
+        final provider = widget.image;
+        return provider is AssetImage &&
+            (provider.assetName.contains("hero-counter-sweets") ||
+                provider.assetName.contains("hero-jalebi") ||
+                provider.assetName.contains("shop-counter"));
+      }),
+      findsNothing,
+    );
+    expect(find.text("Sweets, savouries and hot bakery at the shop."), findsOneWidget);
   });
 }

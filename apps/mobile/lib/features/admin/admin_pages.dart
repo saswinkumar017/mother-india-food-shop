@@ -12,13 +12,15 @@ import "../../core/contact_actions.dart";
 import "../../core/content_repository.dart";
 import "../../core/floating_nav_bar.dart";
 import "../../core/images.dart";
+import "../../core/new_year_campaign.dart";
 import "../../core/theme.dart";
 import "../chat/chat_page.dart";
 import "admin_helpers.dart";
 import "campaign_editor.dart";
 import "stock_status_picker.dart";
 
-List<Map<String, dynamic>> rows(Map<String, dynamic> data, String key) => ((data[key] as List?) ?? const []).cast<Map<String, dynamic>>();
+List<Map<String, dynamic>> rows(Map<String, dynamic> data, String key) =>
+    ((data[key] as List?) ?? const []).cast<Map<String, dynamic>>();
 
 Future<bool> confirmAction(
   BuildContext context,
@@ -159,7 +161,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                             "TODAY AT THE COUNTER",
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: palette.accent, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.6),
+                            style: TextStyle(
+                                color: palette.accent, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.6),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -170,7 +173,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                       ],
                     ),
                     const SizedBox(height: 14),
-                    Text("Namaskaram, $name.", style: TextStyle(color: heroText, fontSize: 22, fontWeight: FontWeight.w600)),
+                    Text("Namaskaram, $name.",
+                        style: TextStyle(color: heroText, fontSize: 22, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 4),
                     Text(
                       DateFormat("EEEE, dd MMMM").format(DateTime.now()),
@@ -199,15 +203,22 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 onTap: widget.onOpenCustomers,
               ),
               const SizedBox(height: 22),
-              Text("Jump to", style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
+              Text("Jump to",
+                  style:
+                      Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
               const SizedBox(height: 10),
               Row(
                 children: [
-                  Expanded(child: _Shortcut(icon: Icons.receipt_long_rounded, label: "Orders", onTap: widget.onOpenOrders)),
+                  Expanded(
+                      child: _Shortcut(icon: Icons.receipt_long_rounded, label: "Orders", onTap: widget.onOpenOrders)),
                   const SizedBox(width: 8),
-                  Expanded(child: _Shortcut(icon: Icons.people_outline_rounded, label: "Customers", onTap: widget.onOpenCustomers)),
+                  Expanded(
+                      child: _Shortcut(
+                          icon: Icons.people_outline_rounded, label: "Customers", onTap: widget.onOpenCustomers)),
                   const SizedBox(width: 8),
-                  Expanded(child: _Shortcut(icon: Icons.inventory_2_rounded, label: "Catalogue", onTap: widget.onOpenProducts)),
+                  Expanded(
+                      child:
+                          _Shortcut(icon: Icons.inventory_2_rounded, label: "Catalogue", onTap: widget.onOpenProducts)),
                 ],
               ),
             ],
@@ -244,7 +255,8 @@ class _Metric extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       child: Container(
         padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
+        decoration:
+            BoxDecoration(color: paper, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
         child: Row(
           children: [
             Container(
@@ -291,7 +303,8 @@ class _Shortcut extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: line)),
+        decoration:
+            BoxDecoration(color: paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: line)),
         child: Column(
           children: [
             Icon(icon, color: Theme.of(context).colorScheme.primary, size: 21),
@@ -322,9 +335,13 @@ class _AdminEmpty extends StatelessWidget {
           children: [
             Icon(icon, size: 42, color: surfaceMuted(context)),
             const SizedBox(height: 12),
-            Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
+            Text(title,
+                style:
+                    Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
             const SizedBox(height: 6),
-            Text(body, textAlign: TextAlign.center, style: TextStyle(color: surfaceMuted(context), fontSize: 12.5, height: 1.5)),
+            Text(body,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: surfaceMuted(context), fontSize: 12.5, height: 1.5)),
             const SizedBox(height: 16),
             action,
           ],
@@ -547,9 +564,13 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
         children: [
           Icon(hasQuery ? Icons.search_off_rounded : Icons.inbox_outlined, size: 42, color: surfaceMuted(context)),
           const SizedBox(height: 12),
-          Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ink)),
+          Text(title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ink)),
           const SizedBox(height: 5),
-          Text(body, textAlign: TextAlign.center, style: TextStyle(color: surfaceMuted(context), fontSize: 12.5, height: 1.45)),
+          Text(body,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: surfaceMuted(context), fontSize: 12.5, height: 1.45)),
           const SizedBox(height: 14),
           OutlinedButton(
             onPressed: hasQuery ? _clearSearch : _showAllOrders,
@@ -691,7 +712,8 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
             icon: Icons.cloud_off_rounded,
             title: "Orders unavailable",
             body: apiErrorMessage(snapshot.error!),
-            action: OutlinedButton(onPressed: refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
+            action: OutlinedButton(
+                onPressed: refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
           );
         }
         final orders = rows(snapshot.data ?? {}, "orders");
@@ -844,7 +866,10 @@ class _OrderStat extends StatelessWidget {
         children: [
           Text("$value", style: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w700, height: 1.1)),
           const SizedBox(height: 1),
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: soft, fontSize: 9.5, fontWeight: FontWeight.w600)),
+          Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: soft, fontSize: 9.5, fontWeight: FontWeight.w600)),
         ],
       ),
     );
@@ -930,7 +955,8 @@ class _OrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final id = order["id"] as String? ?? "";
     final code = adminOrderShortCode(id);
-    final name = (order["customerName"] as String? ?? "").trim().isEmpty ? "Customer" : (order["customerName"] as String).trim();
+    final name =
+        (order["customerName"] as String? ?? "").trim().isEmpty ? "Customer" : (order["customerName"] as String).trim();
     final phone = (order["customerPhone"] as String? ?? "").trim();
     final note = (order["note"] as String? ?? "").trim();
     final items = adminOrderItems(order);
@@ -978,7 +1004,8 @@ class _OrderCard extends StatelessWidget {
                         ),
                         child: Text(
                           code,
-                          style: TextStyle(color: primary, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.4),
+                          style:
+                              TextStyle(color: primary, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.4),
                         ),
                       ),
                       if (note.isNotEmpty) ...[
@@ -1026,7 +1053,9 @@ class _OrderCard extends StatelessWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          const Text("TOTAL", style: TextStyle(color: muted, fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                          const Text("TOTAL",
+                              style: TextStyle(
+                                  color: muted, fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: 1)),
                           const SizedBox(height: 1),
                           Text(
                             formatPaise(totalPaise),
@@ -1054,7 +1083,8 @@ class _OrderCard extends StatelessWidget {
                             children: [
                               const Text(
                                 "PICKUP",
-                                style: TextStyle(color: muted, fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: 1),
+                                style: TextStyle(
+                                    color: muted, fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: 1),
                               ),
                               const SizedBox(height: 1),
                               Text(
@@ -1188,7 +1218,8 @@ class _OrderDetailSheet extends StatelessWidget {
     final id = order["id"] as String? ?? "";
     final status = order["status"] as String? ?? "placed";
     final code = adminOrderShortCode(id);
-    final name = (order["customerName"] as String? ?? "").trim().isEmpty ? "Customer" : (order["customerName"] as String).trim();
+    final name =
+        (order["customerName"] as String? ?? "").trim().isEmpty ? "Customer" : (order["customerName"] as String).trim();
     final phone = (order["customerPhone"] as String? ?? "").trim();
     final note = (order["note"] as String? ?? "").trim();
     final items = adminOrderItems(order);
@@ -1204,7 +1235,8 @@ class _OrderDetailSheet extends StatelessWidget {
       if (event is Map) history.add(event.map((key, value) => MapEntry(key.toString(), value)));
     }
     final created = DateTime.tryParse(order["createdAt"]?.toString() ?? "")?.toLocal();
-    final placedLine = created == null ? "Placed time not recorded" : "Placed ${DateFormat("d MMM, h:mm a").format(created)}";
+    final placedLine =
+        created == null ? "Placed time not recorded" : "Placed ${DateFormat("d MMM, h:mm a").format(created)}";
     final nextLabel = adminOrderActionLabel(nextStatus);
     final nextIcon = switch (nextStatus) {
       "confirmed" => Icons.verified_rounded,
@@ -1231,7 +1263,8 @@ class _OrderDetailSheet extends StatelessWidget {
                       children: [
                         const Text(
                           "ORDER DETAILS",
-                          style: TextStyle(color: muted, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.3),
+                          style:
+                              TextStyle(color: muted, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.3),
                         ),
                         const SizedBox(height: 4),
                         Wrap(
@@ -1241,7 +1274,10 @@ class _OrderDetailSheet extends StatelessWidget {
                           children: [
                             Text(
                               code,
-                              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: 22, fontWeight: FontWeight.w700),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .headlineSmall
+                                  ?.copyWith(fontSize: 22, fontWeight: FontWeight.w700),
                             ),
                             _OrderBadge(
                               label: statusText,
@@ -1277,7 +1313,10 @@ class _OrderDetailSheet extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ink)),
+                              Text(name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ink)),
                               const SizedBox(height: 2),
                               Text(
                                 phone.isEmpty ? "No phone on account" : phone,
@@ -1317,7 +1356,8 @@ class _OrderDetailSheet extends StatelessWidget {
                           if (overdue)
                             const _OrderBadge(label: "PAST DUE", color: brand, textColor: brand)
                           else if (pickupToday)
-                            _OrderBadge(label: "TODAY", color: statusColor("ready"), textColor: statusTextColor("ready")),
+                            _OrderBadge(
+                                label: "TODAY", color: statusColor("ready"), textColor: statusTextColor("ready")),
                         ],
                       ),
                     ),
@@ -1344,8 +1384,11 @@ class _OrderDetailSheet extends StatelessWidget {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                statusText == "Rejected" ? "This preorder was rejected." : "This preorder was cancelled.",
-                                style: TextStyle(color: statusTextColor(status), fontSize: 12.5, fontWeight: FontWeight.w600),
+                                statusText == "Rejected"
+                                    ? "This preorder was rejected."
+                                    : "This preorder was cancelled.",
+                                style: TextStyle(
+                                    color: statusTextColor(status), fontSize: 12.5, fontWeight: FontWeight.w600),
                               ),
                             ),
                           ],
@@ -1411,7 +1454,8 @@ class _OrderDetailSheet extends StatelessWidget {
                                       items[i]["name"] as String? ?? "Item",
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: ink, height: 1.35),
+                                      style: const TextStyle(
+                                          fontSize: 12.5, fontWeight: FontWeight.w600, color: ink, height: 1.35),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -1441,11 +1485,15 @@ class _OrderDetailSheet extends StatelessWidget {
                           const SizedBox(height: 10),
                           Row(
                             children: [
-                              const Text("Total", style: TextStyle(color: muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                              const Text("Total",
+                                  style: TextStyle(color: muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
                               const Spacer(),
                               Text(
                                 formatPaise(totalPaise),
-                                style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 17, fontWeight: FontWeight.w800),
+                                style: TextStyle(
+                                    color: Theme.of(context).colorScheme.primary,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800),
                               ),
                             ],
                           ),
@@ -1738,11 +1786,14 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
       child: _AdminNoticeCard(
         icon: Icons.inventory_2_outlined,
         title: "No products yet",
-        body: categories.isEmpty ? "Add a menu category first. Every product here needs one." : "Add the first item so it appears on the menu.",
+        body: categories.isEmpty
+            ? "Add a menu category first. Every product here needs one."
+            : "Add the first item so it appears on the menu.",
         action: FilledButton.icon(
           onPressed: categories.isEmpty ? _openCategories : () => _openEditor(null, categories),
           icon: Icon(categories.isEmpty ? Icons.category_outlined : Icons.add_rounded),
-          label: Text(categories.isEmpty ? "Add a category" : "Add the first product", maxLines: 1, overflow: TextOverflow.ellipsis),
+          label: Text(categories.isEmpty ? "Add a category" : "Add the first product",
+              maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
       ),
     );
@@ -1809,7 +1860,9 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(formatPaise(price), style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600, fontSize: 13)),
+                  Text(formatPaise(price),
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600, fontSize: 13)),
                   const Icon(Icons.chevron_right_rounded, color: muted, size: 20),
                 ],
               ),
@@ -1841,7 +1894,8 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
               icon: Icons.cloud_off_rounded,
               title: "Catalogue unavailable",
               body: apiErrorMessage(snapshot.error!),
-              action: OutlinedButton(onPressed: refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
+              action: OutlinedButton(
+                  onPressed: refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
             ),
           );
         }
@@ -1945,8 +1999,11 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    _query.isEmpty && _statusFilter == "all" ? "${products.length} products" : "${filtered.length} of ${products.length} products",
-                    style: TextStyle(color: surfaceMuted(context), fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1.2),
+                    _query.isEmpty && _statusFilter == "all"
+                        ? "${products.length} products"
+                        : "${filtered.length} of ${products.length} products",
+                    style: TextStyle(
+                        color: surfaceMuted(context), fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1.2),
                   ),
                   const SizedBox(height: 8),
                 ],
@@ -2004,7 +2061,8 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
     _price = TextEditingController(text: _isNew ? "" : _rupees(price));
     _image = TextEditingController(text: product["imageUrl"] as String? ?? "");
     _description = TextEditingController(text: product["description"] as String? ?? "");
-    _availability = product["availability"] as String? ?? ((product["isAvailable"] as bool? ?? true) ? "available" : "sold_out");
+    _availability =
+        product["availability"] as String? ?? ((product["isAvailable"] as bool? ?? true) ? "available" : "sold_out");
 
     final categoryIds = widget.categories.map((category) => category["id"]).toSet();
     _categoryId = product["categoryId"] as String?;
@@ -2082,7 +2140,8 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
         await apiClient.delete("/admin/products/$id");
       },
       success: "Product removed.",
-      body: "It disappears from the menu and catalogue immediately. Past orders keep their own copy. This cannot be undone.",
+      body:
+          "It disappears from the menu and catalogue immediately. Past orders keep their own copy. This cannot be undone.",
       confirmLabel: "Remove product",
       destructive: true,
     );
@@ -2107,9 +2166,12 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(_isNew ? "New product" : "Edit product", style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+                        Text(_isNew ? "New product" : "Edit product",
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
                         Text(
-                          _isNew ? "It appears on the menu as soon as you save." : "Changes reach the menu as soon as you save.",
+                          _isNew
+                              ? "It appears on the menu as soon as you save."
+                              : "Changes reach the menu as soon as you save.",
                           style: const TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w500),
                         ),
                       ],
@@ -2230,8 +2292,11 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                     const SizedBox(height: 14),
                     Container(
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(color: brand.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
-                      child: Text(_error!, style: const TextStyle(color: brand, fontSize: 12.5, fontWeight: FontWeight.w500, height: 1.45)),
+                      decoration:
+                          BoxDecoration(color: brand.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
+                      child: Text(_error!,
+                          style:
+                              const TextStyle(color: brand, fontSize: 12.5, fontWeight: FontWeight.w500, height: 1.45)),
                     ),
                   ],
                   if (!_isNew) ...[
@@ -2263,8 +2328,10 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                   key: const ValueKey("product-save"),
                   onPressed: (_saving || _imageUploading) ? null : _save,
                   child: _saving
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: paper))
-                      : Text(_imageUploading ? "Uploading photo..." : (_isNew ? "Add product" : "Save product"), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ? const SizedBox(
+                          width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: paper))
+                      : Text(_imageUploading ? "Uploading photo..." : (_isNew ? "Add product" : "Save product"),
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
               ),
             ),
@@ -2290,7 +2357,8 @@ class _ManageCategoriesCard extends StatelessWidget {
       button: true,
       label: "Manage menu categories",
       child: Container(
-        decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: line)),
+        decoration:
+            BoxDecoration(color: paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: line)),
         child: InkWell(
           key: const ValueKey("manage-categories"),
           borderRadius: BorderRadius.circular(16),
@@ -2321,7 +2389,8 @@ class _ManageCategoriesCard extends StatelessWidget {
                   count == 0 ? "Add" : "Manage",
                   maxLines: 1,
                   softWrap: false,
-                  style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700, fontSize: 12.5),
+                  style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700, fontSize: 12.5),
                 ),
                 Icon(Icons.chevron_right_rounded, color: Theme.of(context).colorScheme.primary, size: 20),
               ],
@@ -2482,10 +2551,14 @@ class _CategoriesSheetState extends State<_CategoriesSheet> {
                             Text(
                               apiErrorMessage(snapshot.error!),
                               textAlign: TextAlign.center,
-                              style: const TextStyle(color: muted, fontSize: 13, fontWeight: FontWeight.w500, height: 1.4),
+                              style:
+                                  const TextStyle(color: muted, fontSize: 13, fontWeight: FontWeight.w500, height: 1.4),
                             ),
                             const SizedBox(height: 10),
-                            OutlinedButton(onPressed: _reload, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
+                            OutlinedButton(
+                                onPressed: _reload,
+                                style: surfaceOutlinedButtonStyle(context),
+                                child: const Text("Try again")),
                           ],
                         ),
                       ),
@@ -2637,7 +2710,9 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
         title: const Text("Remove this category?"),
         content: const Text("Move or remove its products first. This cannot be undone."),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text("Cancel", maxLines: 1, overflow: TextOverflow.ellipsis)),
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text("Cancel", maxLines: 1, overflow: TextOverflow.ellipsis)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: brand),
             onPressed: () => Navigator.pop(dialogContext, true),
@@ -2682,105 +2757,113 @@ class _CategoryEditorSheetState extends State<_CategoryEditorSheet> {
           child: SingleChildScrollView(
             key: const ValueKey("category-editor"),
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(_isNew ? "New category" : "Edit category", style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 2),
-                        Text(
-                          _isNew ? "It appears as a menu section as soon as you save." : "Changes reach the menu as soon as you save.",
-                          style: const TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w500),
-                        ),
-                      ],
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_isNew ? "New category" : "Edit category",
+                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 2),
+                          Text(
+                            _isNew
+                                ? "It appears as a menu section as soon as you save."
+                                : "Changes reach the menu as soon as you save.",
+                            style: const TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w500),
+                          ),
+                        ],
+                      ),
                     ),
+                    IconButton(
+                      tooltip: "Close",
+                      onPressed: _saving ? null : () => Navigator.pop(context),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  key: const ValueKey("category-name"),
+                  controller: _name,
+                  enabled: !_saving,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(labelText: "Name"),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  key: const ValueKey("category-name-ta"),
+                  controller: _nameTa,
+                  enabled: !_saving,
+                  decoration: const InputDecoration(
+                    labelText: "Tamil name (optional)",
+                    helperText: "Used when the Tamil menu is on.",
                   ),
-                  IconButton(
-                    tooltip: "Close",
-                    onPressed: _saving ? null : () => Navigator.pop(context),
-                    icon: const Icon(Icons.close_rounded),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  key: const ValueKey("category-sort-order"),
+                  controller: _sortOrder,
+                  enabled: !_saving,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: "Order on menu",
+                    helperText: "Lower numbers appear first.",
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  key: const ValueKey("category-active"),
+                  contentPadding: EdgeInsets.zero,
+                  value: _isActive,
+                  onChanged: _saving ? null : (value) => setState(() => _isActive = value),
+                  title: const Text("Show on menu", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                  subtitle: const Text("Hidden categories stay off the customer menu.",
+                      style: TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w500)),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration:
+                        BoxDecoration(color: brand.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
+                    child: Text(_error!,
+                        style:
+                            const TextStyle(color: brand, fontSize: 12.5, fontWeight: FontWeight.w500, height: 1.45)),
                   ),
                 ],
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                key: const ValueKey("category-name"),
-                controller: _name,
-                enabled: !_saving,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: "Name"),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                key: const ValueKey("category-name-ta"),
-                controller: _nameTa,
-                enabled: !_saving,
-                decoration: const InputDecoration(
-                  labelText: "Tamil name (optional)",
-                  helperText: "Used when the Tamil menu is on.",
-                ),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                key: const ValueKey("category-sort-order"),
-                controller: _sortOrder,
-                enabled: !_saving,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: "Order on menu",
-                  helperText: "Lower numbers appear first.",
-                ),
-              ),
-              const SizedBox(height: 8),
-              SwitchListTile(
-                key: const ValueKey("category-active"),
-                contentPadding: EdgeInsets.zero,
-                value: _isActive,
-                onChanged: _saving ? null : (value) => setState(() => _isActive = value),
-                title: const Text("Show on menu", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                subtitle: const Text("Hidden categories stay off the customer menu.", style: TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w500)),
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: brand.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
-                  child: Text(_error!, style: const TextStyle(color: brand, fontSize: 12.5, fontWeight: FontWeight.w500, height: 1.45)),
-                ),
-              ],
-              if (!_isNew) ...[
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    key: const ValueKey("category-remove"),
-                    onPressed: _saving ? null : _remove,
-                    style: TextButton.styleFrom(
-                      foregroundColor: brand,
-                      padding: EdgeInsets.zero,
-                      alignment: Alignment.centerLeft,
-                      minimumSize: const Size(0, 44),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                if (!_isNew) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: const ValueKey("category-remove"),
+                      onPressed: _saving ? null : _remove,
+                      style: TextButton.styleFrom(
+                        foregroundColor: brand,
+                        padding: EdgeInsets.zero,
+                        alignment: Alignment.centerLeft,
+                        minimumSize: const Size(0, 44),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                      label: const Text("Remove category"),
                     ),
-                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                    label: const Text("Remove category"),
                   ),
+                ],
+                const SizedBox(height: 10),
+                FilledButton(
+                  key: const ValueKey("category-save"),
+                  onPressed: _saving ? null : _save,
+                  child: _saving
+                      ? const SizedBox(
+                          width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: paper))
+                      : Text(_isNew ? "Add category" : "Save category", maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
-              ],
-              const SizedBox(height: 10),
-              FilledButton(
-                key: const ValueKey("category-save"),
-                onPressed: _saving ? null : _save,
-                child: _saving
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: paper))
-                    : Text(_isNew ? "Add category" : "Save category", maxLines: 1, overflow: TextOverflow.ellipsis),
-              ),
               ],
             ),
           ),
@@ -2861,12 +2944,17 @@ class _AdminOffersPageState extends State<AdminOffersPage> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(_discountLabel(offer), style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700, fontSize: 15)),
+                  Text(_discountLabel(offer),
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700, fontSize: 15)),
                 ],
               ),
               if (description.isNotEmpty) ...[
                 const SizedBox(height: 4),
-                Text(description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: muted, fontSize: 12, height: 1.4)),
+                Text(description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: muted, fontSize: 12, height: 1.4)),
               ],
               const SizedBox(height: 10),
               Row(
@@ -2897,7 +2985,8 @@ class _AdminOffersPageState extends State<AdminOffersPage> {
               icon: Icons.cloud_off_rounded,
               title: "Offers unavailable",
               body: apiErrorMessage(snapshot.error!),
-              action: OutlinedButton(onPressed: refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
+              action: OutlinedButton(
+                  onPressed: refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
             ),
           );
         }
@@ -3079,7 +3168,8 @@ class _OfferEditorSheetState extends State<_OfferEditorSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(_isNew ? "New offer" : "Edit offer", style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+                        Text(_isNew ? "New offer" : "Edit offer",
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
                         Text(
                           _isNew ? "New offers are live unless you pause them." : "Changes apply immediately.",
                           style: const TextStyle(color: muted, fontSize: 11.5),
@@ -3139,7 +3229,8 @@ class _OfferEditorSheetState extends State<_OfferEditorSheet> {
                     contentPadding: EdgeInsets.zero,
                     value: _active,
                     onChanged: _saving ? null : (value) => setState(() => _active = value),
-                    title: Text("Live for customers", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: ink)),
+                    title: Text("Live for customers",
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: ink)),
                     subtitle: Text(
                       _active ? "Visible wherever the offer applies." : "Hidden until you switch it back on.",
                       style: const TextStyle(fontSize: 11.5, color: muted),
@@ -3149,8 +3240,11 @@ class _OfferEditorSheetState extends State<_OfferEditorSheet> {
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(color: brand.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
-                      child: Text(_error!, style: const TextStyle(color: brand, fontSize: 12.5, fontWeight: FontWeight.w500, height: 1.45)),
+                      decoration:
+                          BoxDecoration(color: brand.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
+                      child: Text(_error!,
+                          style:
+                              const TextStyle(color: brand, fontSize: 12.5, fontWeight: FontWeight.w500, height: 1.45)),
                     ),
                   ],
                   if (!_isNew) ...[
@@ -3175,7 +3269,8 @@ class _OfferEditorSheetState extends State<_OfferEditorSheet> {
                 child: FilledButton(
                   onPressed: _saving ? null : _save,
                   child: _saving
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: paper))
+                      ? const SizedBox(
+                          width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: paper))
                       : Text(_isNew ? "Publish offer" : "Save offer"),
                 ),
               ),
@@ -3249,7 +3344,9 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
     final name = (customer["name"] as String? ?? "").trim();
     await confirmAction(
       context,
-      active ? 'Reactivate ${name.isEmpty ? "this customer" : name}?' : 'Deactivate ${name.isEmpty ? "this customer" : name}?',
+      active
+          ? 'Reactivate ${name.isEmpty ? "this customer" : name}?'
+          : 'Deactivate ${name.isEmpty ? "this customer" : name}?',
       () async {
         setState(() => _moving.add(uid));
         try {
@@ -3286,7 +3383,8 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
         }
       },
       success: "Customer removed.",
-      body: "This permanently removes the account. Accounts with past preorders cannot be removed; deactivate them instead so their order history stays on record.",
+      body:
+          "This permanently removes the account. Accounts with past preorders cannot be removed; deactivate them instead so their order history stays on record.",
       confirmLabel: "Remove",
       destructive: true,
     );
@@ -3347,7 +3445,8 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
             icon: Icons.cloud_off_rounded,
             title: "Customers unavailable",
             body: apiErrorMessage(snapshot.error!),
-            action: OutlinedButton(onPressed: refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
+            action: OutlinedButton(
+                onPressed: refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
           );
         }
         final all = rows(snapshot.data ?? {}, "customers");
@@ -3519,7 +3618,8 @@ class _AdminCustomersPageState extends State<AdminCustomersPage> {
                 const SizedBox(
                   width: 132,
                   height: 44,
-                  child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
+                  child:
+                      Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
                 )
               else ...[
                 SizedBox(
@@ -3686,8 +3786,10 @@ class _NewCustomerSheetState extends State<_NewCustomerSheet> {
             ),
             Row(
               children: [
-                const Expanded(child: Text("New customer account", style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
-                IconButton(tooltip: "Close", onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+                const Expanded(
+                    child: Text("New customer account", style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
+                IconButton(
+                    tooltip: "Close", onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
               ],
             ),
             const Text(
@@ -3715,14 +3817,19 @@ class _NewCustomerSheetState extends State<_NewCustomerSheet> {
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: brand.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
-                child: Text(_error!, style: const TextStyle(color: brand, fontSize: 12.5, fontWeight: FontWeight.w500, height: 1.45)),
+                decoration:
+                    BoxDecoration(color: brand.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
+                child: Text(_error!,
+                    style: const TextStyle(color: brand, fontSize: 12.5, fontWeight: FontWeight.w500, height: 1.45)),
               ),
             ],
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _saving ? null : _create,
-              child: _saving ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: paper)) : const Text("Create account"),
+              child: _saving
+                  ? const SizedBox(
+                      width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: paper))
+                  : const Text("Create account"),
             ),
           ],
         ),
@@ -3761,7 +3868,8 @@ class _CustomerDetailSheetState extends State<_CustomerDetailSheet> {
           child: Row(
             children: [
               const Expanded(child: Text("Customer", style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
-              IconButton(tooltip: "Close", onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+              IconButton(
+                  tooltip: "Close", onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
             ],
           ),
         ),
@@ -3809,7 +3917,10 @@ class _CustomerDetailSheetState extends State<_CustomerDetailSheet> {
                         backgroundColor: Theme.of(context).colorScheme.primary,
                         child: Text(
                           initialsOf(name.isEmpty ? "Customer" : name),
-                          style: TextStyle(color: Theme.of(context).colorScheme.onPrimary, fontWeight: FontWeight.w800, fontSize: 14),
+                          style: TextStyle(
+                              color: Theme.of(context).colorScheme.onPrimary,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -3834,7 +3945,8 @@ class _CustomerDetailSheetState extends State<_CustomerDetailSheet> {
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
+                    decoration: BoxDecoration(
+                        color: paper, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -3881,7 +3993,8 @@ class _CustomerDetailSheetState extends State<_CustomerDetailSheet> {
                     children: [
                       const Text("Preorders", style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                       const Spacer(),
-                      Text("${orders.length} ${orders.length == 1 ? "order" : "orders"}", style: const TextStyle(color: muted, fontSize: 11)),
+                      Text("${orders.length} ${orders.length == 1 ? "order" : "orders"}",
+                          style: const TextStyle(color: muted, fontSize: 11)),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -3921,7 +4034,8 @@ class _CustomerOrderLine extends StatelessWidget {
               children: [
                 Text(
                   status.isEmpty ? "Order" : status[0].toUpperCase() + status.substring(1),
-                  style: TextStyle(color: statusTextColor(status), fontWeight: FontWeight.w700, fontSize: 11, letterSpacing: 0.5),
+                  style: TextStyle(
+                      color: statusTextColor(status), fontWeight: FontWeight.w700, fontSize: 11, letterSpacing: 0.5),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -4060,7 +4174,8 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
         }
       },
       success: "Campaign reset to draft with no discount.",
-      body: "The campaign becomes a draft and its discount is removed. If it is live now, customers go back to the shop's normal look and prices.",
+      body:
+          "The campaign becomes a draft and its discount is removed. If it is live now, customers go back to the shop's normal look and prices.",
       confirmLabel: "Reset",
       destructive: true,
     );
@@ -4078,7 +4193,10 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(saved == "published" ? "Campaign created and published." : "Draft created. Publish it when it is ready.")));
+      ..showSnackBar(SnackBar(
+          content: Text(saved == "published"
+              ? "Campaign created and published."
+              : "Draft created. Publish it when it is ready.")));
   }
 
   Future<void> _edit(Map<String, dynamic> campaign) async {
@@ -4114,7 +4232,8 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
             icon: Icons.cloud_off_rounded,
             title: "Campaigns unavailable",
             body: apiErrorMessage(snapshot.error!),
-            action: OutlinedButton(onPressed: refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
+            action: OutlinedButton(
+                onPressed: refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
           );
         }
         final campaigns = rows(snapshot.data ?? {}, "campaigns");
@@ -4138,7 +4257,8 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
                 _AdminNoticeCard(
                   icon: Icons.campaign_outlined,
                   title: "No campaigns yet",
-                  body: "A campaign gives the shop a festival look, a main banner and extra sections. Create a draft, check it, then publish when it is ready.",
+                  body:
+                      "A campaign gives the shop a festival look, a main banner and extra sections. Create a draft, check it, then publish when it is ready.",
                   action: FilledButton.icon(
                     onPressed: _create,
                     icon: const Icon(Icons.add_rounded, size: 20),
@@ -4153,12 +4273,18 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
                     children: [
                       Text(
                         "${campaigns.length} ${campaigns.length == 1 ? "campaign" : "campaigns"} · ${live == null ? "no live campaign" : "1 live"}",
-                        style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72), fontSize: 12),
+                        style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72), fontSize: 12),
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        live == null ? "Customers see the normal shop look until a campaign is published." : '"${live["name"]}" is live for every customer.',
-                        style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72), fontSize: 11.5, height: 1.4),
+                        live == null
+                            ? "Customers see the normal shop look until a campaign is published."
+                            : '"${live["name"]}" is live for every customer.',
+                        style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72),
+                            fontSize: 11.5,
+                            height: 1.4),
                       ),
                       const SizedBox(height: 10),
                       FilledButton.icon(
@@ -4185,11 +4311,15 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
     final published = campaign["status"] == "published";
     final busy = _moving.contains(id);
     final sections = campaignSectionsFor(campaign);
+    final builtIn = NewYearCampaign.isBuiltIn(
+      id: id,
+      slug: campaign["slug"] as String?,
+    );
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => _openDetail(campaign),
+        onTap: builtIn ? null : () => _openDetail(campaign),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
           child: Column(
@@ -4210,13 +4340,21 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
                 ],
               ),
               const SizedBox(height: 3),
-              Text(adminScheduleLabel(campaign), style: const TextStyle(color: muted, fontSize: 11.5)),
-              const SizedBox(height: 2),
-              Text(
-                "${sections.length} ${sections.length == 1 ? "section" : "sections"} · updated ${adminDateLabel(campaign["updatedAt"], pattern: "d MMM")}",
-                style: const TextStyle(color: muted, fontSize: 11),
-              ),
-              if (((campaign["discountPercent"] as num?)?.toInt() ?? 0) > 0) ...[
+              if (builtIn)
+                const Text(
+                  "Built-in New Year campaign · publish or unpublish only",
+                  style: TextStyle(color: muted, fontSize: 11.5),
+                )
+              else
+                Text(adminScheduleLabel(campaign), style: const TextStyle(color: muted, fontSize: 11.5)),
+              if (!builtIn) ...[
+                const SizedBox(height: 2),
+                Text(
+                  "${sections.length} ${sections.length == 1 ? "section" : "sections"} · updated ${adminDateLabel(campaign["updatedAt"], pattern: "d MMM")}",
+                  style: const TextStyle(color: muted, fontSize: 11),
+                ),
+              ],
+              if (!builtIn && ((campaign["discountPercent"] as num?)?.toInt() ?? 0) > 0) ...[
                 const SizedBox(height: 4),
                 Row(
                   children: [
@@ -4234,18 +4372,21 @@ class _AdminCampaignsPageState extends State<AdminCampaignsPage> {
               Row(
                 children: [
                   const Spacer(),
-                  TextButton.icon(
-                    style: _compactText,
-                    onPressed: () => _edit(campaign),
-                    icon: const Icon(Icons.edit_outlined, size: 16),
-                    label: const Text("Edit"),
-                  ),
-                  const SizedBox(width: 4),
+                  if (!builtIn) ...[
+                    TextButton.icon(
+                      style: _compactText,
+                      onPressed: () => _edit(campaign),
+                      icon: const Icon(Icons.edit_outlined, size: 16),
+                      label: const Text("Edit"),
+                    ),
+                    const SizedBox(width: 4),
+                  ],
                   if (busy)
                     const SizedBox(
                       width: 92,
                       height: 44,
-                      child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
+                      child: Center(
+                          child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
                     )
                   else if (published)
                     SizedBox(
@@ -4301,7 +4442,8 @@ String _campaignSectionDetail(Map<String, dynamic> section) {
     "offerGrid" => "${ids.length} ${ids.length == 1 ? "offer" : "offers"}",
     "textBlock" => (section["body"] as String? ?? "").trim().isEmpty ? "Text" : (section["body"] as String).trim(),
     "banner" => campaignDestinationLabel(section["href"] as String? ?? ""),
-    "splash" => (section["imageUrl"] as String? ?? "").trim().isEmpty ? "Built-in opening picture" : "Custom opening picture",
+    "splash" =>
+      (section["imageUrl"] as String? ?? "").trim().isEmpty ? "Built-in opening picture" : "Custom opening picture",
     "offerPopup" => "Shown as a popup on app entry",
     _ => "Section",
   };
@@ -4334,7 +4476,8 @@ class _CampaignDetailSheetState extends State<_CampaignDetailSheet> {
           child: Row(
             children: [
               const Expanded(child: Text("Campaign", style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
-              IconButton(tooltip: "Close", onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+              IconButton(
+                  tooltip: "Close", onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
             ],
           ),
         ),
@@ -4361,7 +4504,9 @@ class _CampaignDetailSheetState extends State<_CampaignDetailSheet> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      (hero["title"] as String? ?? "").trim().isEmpty ? (campaign["name"] as String? ?? "Campaign") : hero["title"] as String,
+                      (hero["title"] as String? ?? "").trim().isEmpty
+                          ? (campaign["name"] as String? ?? "Campaign")
+                          : hero["title"] as String,
                       style: TextStyle(color: onPrimary, fontSize: 24, fontWeight: FontWeight.w700, height: 1.15),
                     ),
                     if ((hero["subtitle"] as String? ?? "").trim().isNotEmpty) ...[
@@ -4404,17 +4549,21 @@ class _CampaignDetailSheetState extends State<_CampaignDetailSheet> {
               const SizedBox(height: 18),
               Container(
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: line)),
+                decoration: BoxDecoration(
+                    color: paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: line)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text("Schedule · ${adminScheduleLabel(campaign)}", style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
+                    Text("Schedule · ${adminScheduleLabel(campaign)}",
+                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
                     if (campaign["publishedAt"] != null) ...[
                       const SizedBox(height: 4),
-                      Text("Published ${adminDateLabel(campaign["publishedAt"], pattern: "d MMM yyyy · hh:mm a")}", style: const TextStyle(color: muted, fontSize: 11.5)),
+                      Text("Published ${adminDateLabel(campaign["publishedAt"], pattern: "d MMM yyyy · hh:mm a")}",
+                          style: const TextStyle(color: muted, fontSize: 11.5)),
                     ],
                     const SizedBox(height: 4),
-                    Text("Last updated ${adminDateLabel(campaign["updatedAt"])}", style: const TextStyle(color: muted, fontSize: 11.5)),
+                    Text("Last updated ${adminDateLabel(campaign["updatedAt"])}",
+                        style: const TextStyle(color: muted, fontSize: 11.5)),
                     const SizedBox(height: 10),
                     Row(
                       children: [
@@ -4494,7 +4643,9 @@ class _CampaignDetailSheetState extends State<_CampaignDetailSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title.isEmpty ? campaignSectionLabel(type) : title,
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
                 Text(
                   _campaignSectionDetail(section),
                   maxLines: 1,
@@ -4679,7 +4830,8 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text("What customers see", style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w700, height: 1.2)),
+                    const Text("What customers see",
+                        style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w700, height: 1.2)),
                     const SizedBox(height: 2),
                     Text("Live preview of the Visit page and preorder payment.",
                         style: const TextStyle(color: muted, fontSize: 11.5, height: 1.35)),
@@ -4693,14 +4845,17 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
             icon: Icons.storefront_rounded,
             label: "Shop name",
             value: name.isEmpty ? "Not set" : name,
-            note: name.isEmpty ? "Shown in the app header and UPI payee name." : "Used on the app header and as the UPI payee name.",
+            note: name.isEmpty
+                ? "Shown in the app header and UPI payee name."
+                : "Used on the app header and as the UPI payee name.",
             warning: name.isEmpty,
           ),
           _SettingsPreviewRow(
             icon: Icons.schedule_rounded,
             label: "Hours",
             value: hours.isEmpty ? "Not set" : hours,
-            note: openStatus?.label ?? "Add a daily range like Daily, 8:00 AM - 9:00 PM to show Open now or Closed now on Visit.",
+            note: openStatus?.label ??
+                "Add a daily range like Daily, 8:00 AM - 9:00 PM to show Open now or Closed now on Visit.",
             noteColor: openStatus == null ? muted : (openStatus.isOpen ? leaf : brand),
             warning: hours.isEmpty,
           ),
@@ -4717,9 +4872,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
             icon: Icons.chat_outlined,
             label: "WhatsApp",
             value: contactValue(whatsapp, whatsappReady),
-            note: whatsappReady
-                ? "Message on WhatsApp is shown on Visit."
-                : "The WhatsApp button is hidden on Visit.",
+            note: whatsappReady ? "Message on WhatsApp is shown on Visit." : "The WhatsApp button is hidden on Visit.",
             warning: !whatsappReady,
           ),
           _SettingsPreviewRow(
@@ -4735,9 +4888,7 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
             icon: Icons.qr_code_2_rounded,
             label: "UPI ID",
             value: upiId.isEmpty ? "Not set" : upiId,
-            note: upiReady
-                ? "UPI payment is offered on preorders."
-                : "The UPI payment option is hidden on preorders.",
+            note: upiReady ? "UPI payment is offered on preorders." : "The UPI payment option is hidden on preorders.",
             warning: upiId.isNotEmpty && !upiReady,
             last: true,
           ),
@@ -4787,10 +4938,14 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
         hintStyle: TextStyle(color: muted.withValues(alpha: 0.75), fontSize: 14),
         errorStyle: const TextStyle(color: brand, fontSize: 11.5, height: 1.35),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: line)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: line)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: brand, width: 1.4)),
-        errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: brand)),
-        focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: brand, width: 1.5)),
+        enabledBorder:
+            OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: line)),
+        focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: brand, width: 1.4)),
+        errorBorder:
+            OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: brand)),
+        focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: brand, width: 1.5)),
       ),
     );
   }
@@ -4816,7 +4971,8 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                 icon: Icons.cloud_off_rounded,
                 title: "Settings unavailable",
                 body: apiErrorMessage(snapshot.error!),
-                action: OutlinedButton(onPressed: _reload, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
+                action: OutlinedButton(
+                    onPressed: _reload, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
               );
             }
             final data = snapshot.data ?? const <String, dynamic>{};
@@ -4892,7 +5048,8 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                         controller: _hours,
                         label: "Opening hours",
                         hint: "Daily, 8:00 AM - 9:00 PM",
-                        helper: "Use a daily range like Daily, 8:00 AM - 9:00 PM to show Open now or Closed now on Visit.",
+                        helper:
+                            "Use a daily range like Daily, 8:00 AM - 9:00 PM to show Open now or Closed now on Visit.",
                         icon: Icons.schedule_outlined,
                         validator: (value) => _required(value, "Enter the opening hours."),
                       ),
@@ -4926,7 +5083,8 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
                   ],
                   if (_message != null) ...[
                     const SizedBox(height: 14),
-                    _SettingsNotice(message: _message!, color: surfaceSuccess(context), icon: Icons.check_circle_outline_rounded),
+                    _SettingsNotice(
+                        message: _message!, color: surfaceSuccess(context), icon: Icons.check_circle_outline_rounded),
                   ],
                   const SizedBox(height: 18),
                   FilledButton.icon(
@@ -4979,7 +5137,8 @@ class _SettingsSection extends StatelessWidget {
               Container(
                 width: 34,
                 height: 34,
-                decoration: BoxDecoration(color: primary.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(11)),
+                decoration:
+                    BoxDecoration(color: primary.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(11)),
                 child: Icon(icon, size: 18, color: primary),
               ),
               const SizedBox(width: 10),
@@ -4987,7 +5146,8 @@ class _SettingsSection extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: const TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w700, height: 1.2)),
+                    Text(title,
+                        style: const TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w700, height: 1.2)),
                     const SizedBox(height: 2),
                     Text(subtitle, style: const TextStyle(color: muted, fontSize: 11.5, height: 1.35)),
                   ],
@@ -5045,7 +5205,8 @@ class _SettingsPreviewRow extends StatelessWidget {
                   style: const TextStyle(color: muted, fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 1.1),
                 ),
                 const SizedBox(height: 2),
-                Text(value, style: const TextStyle(color: ink, fontSize: 13, fontWeight: FontWeight.w600, height: 1.35)),
+                Text(value,
+                    style: const TextStyle(color: ink, fontSize: 13, fontWeight: FontWeight.w600, height: 1.35)),
                 const SizedBox(height: 2),
                 Text(
                   note,
@@ -5089,7 +5250,8 @@ class _SettingsNotice extends StatelessWidget {
             Icon(icon, size: 18, color: color),
             const SizedBox(width: 9),
             Expanded(
-              child: Text(message, style: TextStyle(color: color, fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w600)),
+              child: Text(message,
+                  style: TextStyle(color: color, fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w600)),
             ),
           ],
         ),

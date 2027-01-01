@@ -1,4 +1,4 @@
-import "dart:io" show File;
+﻿import "dart:io" show File;
 import "dart:math" as math;
 
 import "package:flutter/material.dart";
@@ -21,6 +21,7 @@ class SplashDesign {
     required this.button,
     this.slugAliases = const [],
     this.snow = false,
+    this.crackers = false,
   });
 
   final String id;
@@ -35,6 +36,9 @@ class SplashDesign {
   /// festival is one registry entry: id, asset, palette, button style, aliases.
   final List<String> slugAliases;
   final bool snow;
+
+  /// Animated festive cracker/firework sparks over the artwork.
+  final bool crackers;
 }
 
 class SplashButtonStyle {
@@ -117,9 +121,33 @@ const christmasSplash = SplashDesign(
   ),
 );
 
+const newYearSplash = SplashDesign(
+  id: "new-year-midnight",
+  label: "New Year Midnight & Gold",
+  asset: "assets/campaigns/new-year-splash.webp",
+  background: Color(0xFF102C32),
+  tabletop: Color(0xFF071F25),
+  slugAliases: ["new-year", "midnight"],
+  crackers: true,
+  button: SplashButtonStyle(
+    right: 0.05,
+    bottom: 0.02,
+    widthFactor: 0.62,
+    maxWidth: double.infinity,
+    heightFactor: 0.068,
+    radius: BorderRadius.all(Radius.circular(50)),
+    border: Color(0xFFFFE0A1),
+    gradient: [Color(0xFFFFF0BF), Color(0xFFE9C47E), Color(0xFFD7A75E)],
+    labelColor: Color(0xFF142E30),
+    arrowBackground: Color(0xFF142E30),
+    arrowColor: Color(0xFFFFE7AF),
+  ),
+);
+
 const splashRegistry = {
   "default-heritage": defaultSplash,
   "christmas-winter": christmasSplash,
+  "new-year-midnight": newYearSplash,
 };
 
 /// Stable visual id for a campaign slug. Designs are matched by their
@@ -138,11 +166,9 @@ String splashVisualIdForSlug(String slug) {
 /// Stable visual id for the live campaign.
 String splashVisualIdFor(Campaign? campaign) => splashVisualIdForSlug(campaign?.slug ?? "");
 
-SplashDesign splashDesignFor(Campaign? campaign) =>
-    splashRegistry[splashVisualIdFor(campaign)] ?? defaultSplash;
+SplashDesign splashDesignFor(Campaign? campaign) => splashRegistry[splashVisualIdFor(campaign)] ?? defaultSplash;
 
-SplashDesign splashDesignForSlug(String slug) =>
-    splashRegistry[splashVisualIdForSlug(slug)] ?? defaultSplash;
+SplashDesign splashDesignForSlug(String slug) => splashRegistry[splashVisualIdForSlug(slug)] ?? defaultSplash;
 
 /// The single interactive entry screen. It waits for a tap; it never replays on
 /// resume because the root gate mounts it once per cold launch (and as the
@@ -204,6 +230,7 @@ class EntryScreen extends StatelessWidget {
         errorBuilder: (_, __, ___) => bundledArtwork,
       );
     }
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // The artwork is dark at the top edge; keep status icons light while the
       // splash is mounted, including when it launches a restored session.
@@ -231,10 +258,14 @@ class EntryScreen extends StatelessWidget {
                     builder: (context, _) => customArtworkImage(),
                   )
                 else
-                  bundledArtwork,
+                  RepaintBoundary(child: bundledArtwork),
                 if (design.snow)
                   const Positioned.fill(
                     child: SnowLayer(key: ValueKey("snow")),
+                  ),
+                if (design.crackers)
+                  const Positioned.fill(
+                    child: NewYearCrackerLayer(key: ValueKey("new-year-crackers")),
                   ),
                 Positioned(
                   right: width * design.button.right,
@@ -361,8 +392,8 @@ class SnowLayer extends StatefulWidget {
 }
 
 class _SnowLayerState extends State<SnowLayer> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller =
-      AnimationController(vsync: this, duration: const Duration(seconds: 12))..repeat();
+  late final AnimationController _controller = AnimationController(vsync: this, duration: const Duration(seconds: 12))
+    ..repeat();
 
   @override
   void dispose() {
@@ -410,4 +441,383 @@ class _SnowPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SnowPainter old) => old.progress != progress || old.flakes != flakes;
+}
+
+/// Festive gold sparkles, firework bursts and sparkler fountains for the New
+/// Year splash. Painted entirely in Flutter (no sweet imagery) above the
+/// artwork and below the entry button; reduced motion hides the layer.
+///
+/// Performance notes: this is a full-screen overlay, so every per-frame
+/// allocation shows up on budget phones. The painter below therefore uses
+/// precomputed particle tables, one reusable [Paint], no shaders and no Path
+/// allocations, and repaints at 30 fps instead of fighting the display's
+/// 60/90 Hz refresh rate for a gentle ambient effect.
+class NewYearCrackerLayer extends StatefulWidget {
+  const NewYearCrackerLayer({super.key});
+
+  @override
+  State<NewYearCrackerLayer> createState() => _NewYearCrackerLayerState();
+}
+
+class _NewYearCrackerLayerState extends State<NewYearCrackerLayer> with SingleTickerProviderStateMixin {
+  static const double _seconds = 9;
+  static const double _paintFps = 30;
+
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 9),
+  );
+  final ValueNotifier<double> _frame = ValueNotifier<double>(0);
+  int _bucket = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_sample);
+    _controller.repeat();
+  }
+
+  void _sample() {
+    final total = (_seconds * _paintFps).round();
+    final bucket = (_controller.value * total).floor() % total;
+    if (bucket == _bucket) return;
+    _bucket = bucket;
+    _frame.value = bucket / total;
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_sample);
+    _controller.dispose();
+    _frame.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.of(context).disableAnimations) {
+      return const SizedBox.shrink(key: ValueKey("crackers-off"));
+    }
+    return IgnorePointer(
+      key: const ValueKey("crackers-on"),
+      child: RepaintBoundary(
+        child: ValueListenableBuilder<double>(
+          valueListenable: _frame,
+          builder: (context, progress, _) => CustomPaint(
+            willChange: true,
+            painter: _NewYearCrackerPainter(progress: progress),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+const Color _crackerGold = Color(0xFFE9C47E);
+const Color _crackerLightGold = Color(0xFFFFF0BF);
+const Color _crackerCream = Color(0xFFFFF6DF);
+const Color _crackerMint = Color(0xFFC0DED2);
+const Color _crackerSpark = Color(0xFFFFD98F);
+
+const List<Color> _crackerStarColors = [_crackerGold, _crackerLightGold, _crackerMint];
+const List<Color> _crackerParticleColors = [_crackerGold, _crackerLightGold, _crackerMint, _crackerCream];
+
+class _StarSeed {
+  const _StarSeed(this.x, this.y, this.radius, this.phase, this.freq, this.color, this.star);
+
+  final double x;
+  final double y;
+  final double radius;
+  final double phase;
+  final int freq;
+  final int color;
+  final bool star;
+}
+
+List<_StarSeed> _buildStarSeeds() {
+  final random = math.Random(19);
+  return List.generate(30, (_) {
+    return _StarSeed(
+      random.nextDouble(),
+      random.nextDouble() * 0.94,
+      (0.6 + random.nextDouble() * 1.6),
+      random.nextDouble() * math.pi * 2,
+      1 + random.nextInt(3),
+      random.nextInt(3),
+      random.nextInt(3) == 0,
+    );
+  });
+}
+
+final List<_StarSeed> _crackerStarSeeds = _buildStarSeeds();
+
+class _ParticleSeed {
+  const _ParticleSeed(this.dirX, this.dirY, this.reach, this.bright, this.color, this.dot, this.dotRadius);
+
+  final double dirX;
+  final double dirY;
+  final double reach;
+  final double bright;
+  final int color;
+  final bool dot;
+  final double dotRadius;
+}
+
+class _CrackleSeed {
+  const _CrackleSeed(this.dx, this.dy, this.distance, this.radius);
+
+  final double dx;
+  final double dy;
+  final double distance;
+  final double radius;
+}
+
+class _CrackerBurst {
+  _CrackerBurst({
+    required this.x,
+    required this.y,
+    required this.delay,
+    required this.duration,
+    required this.radius,
+    required this.color,
+    required int seed,
+  }) {
+    final random = math.Random(seed);
+    const count = 16;
+    particles = List.generate(count, (i) {
+      final angle = (i / count) * math.pi * 2 + (random.nextDouble() - 0.5) * 0.24;
+      final colorIndex = i % 5 == 0
+          ? 3
+          : i % 7 == 0
+              ? 2
+              : -1;
+      return _ParticleSeed(
+        math.cos(angle),
+        math.sin(angle),
+        0.48 + random.nextDouble() * 0.52,
+        0.65 + random.nextDouble() * 0.35,
+        colorIndex,
+        i % 3 == 0,
+        0.9 + random.nextDouble() * 1.0,
+      );
+    });
+    crackles = List.generate(6, (_) {
+      final angle = random.nextDouble() * math.pi * 2;
+      return _CrackleSeed(
+        math.cos(angle),
+        math.sin(angle),
+        0.22 + random.nextDouble() * 0.25,
+        0.8 + random.nextDouble() * 0.9,
+      );
+    });
+  }
+
+  final double x;
+  final double y;
+  final double delay;
+  final double duration;
+  final double radius;
+  final Color color;
+  late final List<_ParticleSeed> particles;
+  late final List<_CrackleSeed> crackles;
+}
+
+final List<_CrackerBurst> _crackerBursts = [
+  _CrackerBurst(x: 0.14, y: 0.15, delay: 0.0, duration: 1.9, radius: 0.23, color: _crackerGold, seed: 3),
+  _CrackerBurst(x: 0.86, y: 0.18, delay: 0.14, duration: 1.7, radius: 0.21, color: _crackerLightGold, seed: 5),
+  _CrackerBurst(x: 0.10, y: 0.44, delay: 0.30, duration: 1.8, radius: 0.20, color: _crackerMint, seed: 7),
+  _CrackerBurst(x: 0.90, y: 0.46, delay: 0.43, duration: 1.7, radius: 0.19, color: _crackerGold, seed: 11),
+  _CrackerBurst(x: 0.18, y: 0.70, delay: 0.58, duration: 1.7, radius: 0.18, color: _crackerLightGold, seed: 13),
+  _CrackerBurst(x: 0.84, y: 0.70, delay: 0.72, duration: 1.8, radius: 0.19, color: _crackerGold, seed: 17),
+  _CrackerBurst(x: 0.50, y: 0.10, delay: 0.86, duration: 1.6, radius: 0.16, color: _crackerMint, seed: 19),
+];
+
+class _SparkSeed {
+  const _SparkSeed(this.angle, this.speed, this.phase, this.radius);
+
+  final double angle;
+  final double speed;
+  final double phase;
+  final double radius;
+}
+
+List<_SparkSeed> _buildSparkSeeds(int seed) {
+  final random = math.Random(seed);
+  return List.generate(16, (_) {
+    return _SparkSeed(
+      -math.pi / 2 + (random.nextDouble() - 0.5) * 1.55,
+      0.06 + random.nextDouble() * 0.13,
+      random.nextDouble(),
+      0.7 + random.nextDouble() * 1.0,
+    );
+  });
+}
+
+final List<_SparkSeed> _leftSparkSeeds = _buildSparkSeeds(23);
+final List<_SparkSeed> _rightSparkSeeds = _buildSparkSeeds(29);
+
+class _NewYearCrackerPainter extends CustomPainter {
+  _NewYearCrackerPainter({required this.progress});
+
+  final double progress;
+  final Paint _paint = Paint();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final u = size.width / 390.0;
+    _paint
+      ..style = PaintingStyle.fill
+      ..blendMode = BlendMode.srcOver;
+    _paintAmbientStars(canvas, size, u);
+    _paintShimmer(canvas, size, u);
+    for (final burst in _crackerBursts) {
+      final durationFraction = burst.duration / 9.0;
+      var local = (progress - burst.delay / 9.0) / durationFraction;
+      if (local < 0) local += 1.0 / durationFraction;
+      if (local <= 0 || local >= 1) continue;
+      _paintBurst(canvas, size, burst, local, u);
+    }
+    _paintSparkler(canvas, size, const Offset(0.07, 0.845), 0.06, _leftSparkSeeds, u);
+    _paintSparkler(canvas, size, const Offset(0.93, 0.865), 0.21, _rightSparkSeeds, u);
+  }
+
+  void _paintAmbientStars(Canvas canvas, Size size, double u) {
+    final phaseT = progress * math.pi * 2;
+    for (final star in _crackerStarSeeds) {
+      final twinkle = 0.5 + 0.5 * math.sin(phaseT * star.freq + star.phase);
+      final alpha = 0.08 + 0.58 * twinkle * twinkle * twinkle;
+      final cx = star.x * size.width + math.sin(phaseT + star.phase) * 3 * u;
+      final cy = star.y * size.height + math.cos(phaseT + star.phase) * 2 * u;
+      final radius = star.radius * u;
+      _paint.color = _crackerStarColors[star.color].withValues(alpha: alpha);
+      if (star.star) {
+        _paint
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.05 * u
+          ..strokeCap = StrokeCap.round;
+        final arm = radius * 2.3;
+        canvas.drawLine(Offset(cx - arm, cy), Offset(cx + arm, cy), _paint);
+        canvas.drawLine(Offset(cx, cy - arm), Offset(cx, cy + arm), _paint);
+        _paint.style = PaintingStyle.fill;
+        canvas.drawCircle(Offset(cx, cy), radius * 0.9, _paint);
+      } else {
+        canvas.drawCircle(Offset(cx, cy), radius, _paint);
+      }
+    }
+  }
+
+  void _paintShimmer(Canvas canvas, Size size, double u) {
+    final sweep = (progress * 2.0) % 1.0;
+    final fade = math.sin(sweep * math.pi);
+    if (fade <= 0.02) return;
+    canvas.save();
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.rotate(-0.42);
+    final centerX = (sweep - 0.5) * size.width * 1.7;
+    final height = size.height * 1.6;
+    _paint.color = _crackerCream.withValues(alpha: 0.035 * fade);
+    canvas.drawRect(
+      Rect.fromCenter(center: Offset(centerX, 0), width: 190 * u, height: height),
+      _paint,
+    );
+    _paint.color = _crackerLightGold.withValues(alpha: 0.055 * fade);
+    canvas.drawRect(
+      Rect.fromCenter(center: Offset(centerX, 0), width: 78 * u, height: height),
+      _paint,
+    );
+    canvas.restore();
+  }
+
+  void _paintBurst(Canvas canvas, Size size, _CrackerBurst burst, double t, double u) {
+    final center = Offset(size.width * burst.x, size.height * burst.y);
+    final maxRadius = size.width * burst.radius;
+    final fade = math.pow(1 - t, 1.5).toDouble();
+    final eased = 1 - math.pow(1 - t, 3).toDouble();
+    final color = burst.color;
+
+    // Layered translucent discs fake a soft radial glow without allocating a
+    // gradient shader on every frame.
+    _paint.color = color.withValues(alpha: 0.042 * fade);
+    for (var ring = 0; ring < 4; ring++) {
+      canvas.drawCircle(center, maxRadius * (0.58 - ring * 0.125), _paint);
+    }
+
+    if (t < 0.24) {
+      final flash = 1 - t / 0.24;
+      _paint.color = _crackerCream.withValues(alpha: 0.70 * flash);
+      canvas.drawCircle(center, (5 + 15 * flash) * u, _paint);
+    }
+
+    final gravity = maxRadius * 0.30 * t * t;
+    final previousT = math.max(0.0, t - 0.13);
+    final previousEased = 1 - math.pow(1 - previousT, 3).toDouble();
+    for (final particle in burst.particles) {
+      final head = Offset(
+        center.dx + particle.dirX * maxRadius * particle.reach * eased,
+        center.dy + particle.dirY * maxRadius * particle.reach * eased + gravity,
+      );
+      final tail = Offset(
+        center.dx + particle.dirX * maxRadius * particle.reach * previousEased,
+        center.dy + particle.dirY * maxRadius * particle.reach * previousEased + gravity * 0.82,
+      );
+      final particleColor = particle.color < 0 ? color : _crackerParticleColors[particle.color];
+      _paint
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 3.4 * u
+        ..color = particleColor.withValues(alpha: 0.16 * fade * particle.bright);
+      canvas.drawLine(tail, head, _paint);
+      _paint
+        ..strokeWidth = 1.25 * u
+        ..color = particleColor.withValues(alpha: 0.86 * fade * particle.bright);
+      canvas.drawLine(tail, head, _paint);
+      if (particle.dot) {
+        _paint.style = PaintingStyle.fill;
+        _paint.color = _crackerCream.withValues(alpha: 0.82 * fade);
+        canvas.drawCircle(head, particle.dotRadius * u, _paint);
+      }
+    }
+    _paint
+      ..style = PaintingStyle.fill
+      ..color = _crackerLightGold.withValues(alpha: 0.50 * fade);
+    for (final crackle in burst.crackles) {
+      final distance = maxRadius * crackle.distance * eased;
+      final spark = Offset(
+        center.dx + crackle.dx * distance,
+        center.dy + crackle.dy * distance + maxRadius * 0.12 * t * t,
+      );
+      canvas.drawCircle(spark, crackle.radius * u, _paint);
+    }
+  }
+
+  void _paintSparkler(Canvas canvas, Size size, Offset base, double delay, List<_SparkSeed> seeds, double u) {
+    final local = ((progress - delay) / 0.34) % 1.0;
+    if (local > 0.82) return;
+    final active = math.sin(math.pi * local / 0.82).clamp(0.0, 1.0).toDouble();
+    if (active <= 0.02) return;
+    final origin = Offset(base.dx * size.width, base.dy * size.height);
+    _paint
+      ..style = PaintingStyle.fill
+      ..color = _crackerLightGold.withValues(alpha: 0.035 * active);
+    for (var ring = 0; ring < 3; ring++) {
+      canvas.drawCircle(origin, (40 - ring * 9) * u, _paint);
+    }
+
+    for (var i = 0; i < seeds.length; i++) {
+      final seed = seeds[i];
+      final age = (progress * 7.0 + seed.phase) % 1.0;
+      final distance = seed.speed * size.height * age * (0.55 + active * 0.45);
+      final x = origin.dx + math.cos(seed.angle) * distance + math.sin(age * 9 + i) * 3 * u * age;
+      final y = origin.dy + math.sin(seed.angle) * distance + 0.035 * size.height * age * age;
+      _paint.color = (i % 4 == 0 ? _crackerCream : _crackerSpark).withValues(alpha: (1 - age) * 0.82 * active);
+      canvas.drawCircle(Offset(x, y), seed.radius * u, _paint);
+    }
+    _paint.color = _crackerCream.withValues(alpha: 0.85 * active);
+    canvas.drawCircle(origin, 2.2 * u, _paint);
+  }
+
+  @override
+  bool shouldRepaint(_NewYearCrackerPainter oldDelegate) => oldDelegate.progress != progress;
 }

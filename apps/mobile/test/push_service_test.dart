@@ -379,7 +379,7 @@ void main() {
 
     await _waitFor(() => openedLink != null);
     expect(openedLink?.campaignId, "camp-christmas");
-    await _waitFor(() => campaignRequests == 1 && priceRequests == 1);
+    await _waitFor(() => campaignRequests == 1 && priceRequests == 1 && publicContentRevision.value == 1);
     expect(publicContentRevision.value, 1);
   });
 

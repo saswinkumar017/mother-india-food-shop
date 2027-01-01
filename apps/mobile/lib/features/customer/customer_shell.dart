@@ -6,6 +6,7 @@ import "package:flutter/services.dart";
 import "../../core/campaign_scope.dart";
 import "../../core/content_repository.dart";
 import "../../core/floating_nav_bar.dart";
+import "../../core/new_year_campaign.dart";
 import "../../core/notification_navigation.dart";
 import "../../core/theme.dart";
 import "campaign_popup.dart";
@@ -205,6 +206,22 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       statusBarColor: cream,
       systemStatusBarContrastEnforced: false,
     );
+    final midnight = isNewYearCampaign(CampaignScope.maybeOf(context)?.campaign);
+    final navBar = FloatingNavBar(
+      selectedIndex: _selectedDestination,
+      onDestinationSelected: _onDestinationSelected,
+      destinations: const [
+        FloatingNavDestination(label: "Home", icon: Icons.storefront_outlined, selectedIcon: Icons.storefront_rounded),
+        FloatingNavDestination(label: "Menu", icon: Icons.grid_view_outlined, selectedIcon: Icons.grid_view_rounded),
+        // Chat sits in the thumb-friendly centre slot: it is the quickest
+        // route to help when an order or pickup question comes up.
+        FloatingNavDestination(label: "Chat", icon: Icons.forum_outlined, selectedIcon: Icons.forum_rounded),
+        FloatingNavDestination(
+            label: "Orders", icon: Icons.receipt_long_outlined, selectedIcon: Icons.receipt_long_rounded),
+        FloatingNavDestination(
+            label: "Profile", icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded),
+      ],
+    );
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // Home's hero runs under the status bar, so its icons float over the
       // campaign art. The other tabs are flat surfaces: give the bar their
@@ -219,23 +236,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         child: Scaffold(
           extendBody: true,
           body: IndexedStack(index: _index, children: pages),
-          bottomNavigationBar: FloatingNavBar(
-            selectedIndex: _selectedDestination,
-            onDestinationSelected: _onDestinationSelected,
-            destinations: const [
-              FloatingNavDestination(
-                  label: "Home", icon: Icons.storefront_outlined, selectedIcon: Icons.storefront_rounded),
-              FloatingNavDestination(
-                  label: "Menu", icon: Icons.grid_view_outlined, selectedIcon: Icons.grid_view_rounded),
-              // Chat sits in the thumb-friendly centre slot: it is the quickest
-              // route to help when an order or pickup question comes up.
-              FloatingNavDestination(label: "Chat", icon: Icons.forum_outlined, selectedIcon: Icons.forum_rounded),
-              FloatingNavDestination(
-                  label: "Orders", icon: Icons.receipt_long_outlined, selectedIcon: Icons.receipt_long_rounded),
-              FloatingNavDestination(
-                  label: "Profile", icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded),
-            ],
-          ),
+          bottomNavigationBar: midnight && _index == 0 ? Theme(data: newYearTheme, child: navBar) : navBar,
         ),
       ),
     );

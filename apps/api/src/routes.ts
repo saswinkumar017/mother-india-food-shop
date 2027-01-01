@@ -1976,6 +1976,13 @@ async function handleCampaignCreate(
   return c.json(response, 201);
 }
 
+const BUILT_IN_NEW_YEAR_IDS = new Set(["camp-new-year-2027-midnight", "new-year-2027-midnight"]);
+const BUILT_IN_NEW_YEAR_SLUGS = new Set(["new-year-2027-midnight"]);
+
+function isBuiltInNewYearCampaign(id: string, slug?: string | null): boolean {
+  return BUILT_IN_NEW_YEAR_IDS.has(id) || (!!slug && BUILT_IN_NEW_YEAR_SLUGS.has(slug));
+}
+
 async function handleCampaignPatch(
   c: AppContext,
   session: Session,
@@ -1983,6 +1990,13 @@ async function handleCampaignPatch(
   id: string,
 ): Promise<Response> {
   const db = c.env.DB;
+  if (isBuiltInNewYearCampaign(id)) {
+    throw new ApiError(
+      409,
+      "campaign_read_only",
+      "The built-in New Year campaign can only be published or unpublished.",
+    );
+  }
   const rawBody = await parseBody(c, z.record(z.string(), z.unknown()));
   const editableKeys = [
     "name",
@@ -2016,6 +2030,13 @@ async function handleCampaignPatch(
 
   const before = await getCampaign(db, id);
   if (!before) throw new ApiError(404, "not_found", "Resource not found");
+  if (isBuiltInNewYearCampaign(before.id, before.slug)) {
+    throw new ApiError(
+      409,
+      "campaign_read_only",
+      "The built-in New Year campaign can only be published or unpublished.",
+    );
+  }
   const at = nowMs();
   let after: CampaignRow = { ...before };
   if (patch.name !== undefined) after.name = patch.name;
@@ -2129,6 +2150,13 @@ async function handleCampaignAction(
 
   const campaign = await getCampaign(db, id);
   if (!campaign) throw new ApiError(404, "campaign_not_found", "Campaign not found");
+  if (action === "reset" && isBuiltInNewYearCampaign(campaign.id, campaign.slug)) {
+    throw new ApiError(
+      409,
+      "campaign_read_only",
+      "The built-in New Year campaign can only be published or unpublished.",
+    );
+  }
   const at = nowMs();
   const statements: D1PreparedStatement[] = [];
   let next = campaign;

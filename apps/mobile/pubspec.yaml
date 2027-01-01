@@ -30,8 +30,23 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: NewYearDisplay
+      fonts:
+        - asset: assets/new_year/fonts/PlayfairDisplay-Regular.ttf
+        - asset: assets/new_year/fonts/PlayfairDisplay-Italic.ttf
+          style: italic
+    - family: NewYearBody
+      fonts:
+        - asset: assets/new_year/fonts/DMSans-Regular.ttf
+        - asset: assets/new_year/fonts/DMSans-Bold.ttf
+          weight: 700
   assets:
     - assets/logo.png
     - assets/campaigns/
     - assets/seed/
     - assets/images/
+    - assets/new_year/
+    - assets/new_year/art/
+    - assets/new_year/picks/
+    - assets/new_year/icons/

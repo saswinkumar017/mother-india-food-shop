@@ -1,4 +1,4 @@
-import "package:flutter/material.dart";
+﻿import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 
 import "../../core/auth_service.dart";
@@ -6,12 +6,14 @@ import "../../core/campaign_scope.dart";
 import "../../core/content_repository.dart";
 import "../../core/floating_nav_bar.dart";
 import "../../core/models.dart";
+import "../../core/new_year_campaign.dart";
 import "../../core/notifications.dart";
 import "../../core/preferences.dart";
 import "../../core/shop_chrome.dart";
 import "../../core/theme.dart";
 import "../../core/images.dart";
 import "campaign_view.dart";
+import "midnight_home.dart";
 import "notifications_page.dart";
 
 class HomePage extends StatefulWidget {
@@ -112,6 +114,24 @@ class _HomePageState extends State<HomePage> {
     ]);
   }
 
+  /// Isolated New Year 2027 Midnight Home. Only rendered while the built-in
+  /// campaign is live; the default Home below stays untouched otherwise.
+  Widget _buildMidnight(BuildContext context, AsyncSnapshot<_HomeData> snapshot) {
+    final data = snapshot.data;
+    return MidnightHome(
+      user: authService.current.value,
+      loading: snapshot.connectionState == ConnectionState.waiting && data == null,
+      failed: data == null && snapshot.connectionState != ConnectionState.waiting,
+      menu: data?.menu,
+      prices: data?.prices ?? const {},
+      onRefresh: _refresh,
+      onOpenMenu: widget.onOpenMenu,
+      onOpenBasket: widget.onOpenBasket,
+      onOpenVisit: widget.onOpenVisit,
+      onOpenNotifications: widget.onOpenNotifications,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scope = CampaignScope.maybeOf(context);
@@ -121,6 +141,7 @@ class _HomePageState extends State<HomePage> {
       future: _data,
       builder: (context, snapshot) {
         final data = snapshot.data;
+        if (isNewYearCampaign(campaign)) return _buildMidnight(context, snapshot);
         // The hero is dark, so status icons stay light; once the list scrolls
         // its photography under the status bar, this scrim keeps them legible.
         return AnnotatedRegion<SystemUiOverlayStyle>(
