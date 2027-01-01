@@ -17,6 +17,13 @@ const line = Color(0xFFE7D8C3);
 
 const displayFamily = "serif";
 
+/// Light status icons over a transparent bar for dark hero pages, so the hero
+/// paints behind the system bar and Android does not lay a cream scrim on it.
+final heroSystemOverlayStyle = SystemUiOverlayStyle.light.copyWith(
+  statusBarColor: Colors.transparent,
+  systemStatusBarContrastEnforced: false,
+);
+
 final appTheme = ThemeData(
   useMaterial3: true,
   colorScheme: ColorScheme.fromSeed(
@@ -29,10 +36,14 @@ final appTheme = ThemeData(
   scaffoldBackgroundColor: cream,
   splashFactory: InkSparkle.splashFactory,
   textTheme: const TextTheme(
-    displayLarge: TextStyle(fontFamily: displayFamily, fontSize: 40, height: 1.05, fontWeight: FontWeight.w700, color: ink),
-    displayMedium: TextStyle(fontFamily: displayFamily, fontSize: 32, height: 1.1, fontWeight: FontWeight.w700, color: ink),
-    headlineMedium: TextStyle(fontFamily: displayFamily, fontSize: 26, height: 1.15, fontWeight: FontWeight.w700, color: ink),
-    headlineSmall: TextStyle(fontFamily: displayFamily, fontSize: 22, height: 1.2, fontWeight: FontWeight.w600, color: ink),
+    displayLarge:
+        TextStyle(fontFamily: displayFamily, fontSize: 40, height: 1.05, fontWeight: FontWeight.w700, color: ink),
+    displayMedium:
+        TextStyle(fontFamily: displayFamily, fontSize: 32, height: 1.1, fontWeight: FontWeight.w700, color: ink),
+    headlineMedium:
+        TextStyle(fontFamily: displayFamily, fontSize: 26, height: 1.15, fontWeight: FontWeight.w700, color: ink),
+    headlineSmall:
+        TextStyle(fontFamily: displayFamily, fontSize: 22, height: 1.2, fontWeight: FontWeight.w600, color: ink),
     titleLarge: TextStyle(fontFamily: displayFamily, fontSize: 20, fontWeight: FontWeight.w600, color: ink),
     titleMedium: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: ink),
     bodyLarge: TextStyle(fontSize: 15, height: 1.45, color: ink),
@@ -83,8 +94,10 @@ final appTheme = ThemeData(
     hintStyle: const TextStyle(color: muted),
     labelStyle: const TextStyle(color: muted),
     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: line)),
-    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: line)),
-    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: brand, width: 1.4)),
+    enabledBorder:
+        OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: line)),
+    focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: brand, width: 1.4)),
   ),
   cardTheme: CardThemeData(
     color: paper,

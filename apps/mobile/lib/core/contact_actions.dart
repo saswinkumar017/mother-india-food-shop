@@ -56,7 +56,8 @@ class _CopySheet extends StatelessWidget {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
+              decoration:
+                  BoxDecoration(color: paper, borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
               child: SelectableText(value, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
             ),
             const SizedBox(height: 14),
@@ -158,13 +159,14 @@ class UpiPayAction extends StatelessWidget {
       children: [
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
+          decoration:
+              BoxDecoration(color: paper, borderRadius: BorderRadius.circular(14), border: Border.all(color: line)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                "PAY AT THE COUNTER",
-                style: TextStyle(color: muted, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+                "Pay at the counter",
+                style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),
               Text(payeeName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),

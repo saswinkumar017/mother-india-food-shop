@@ -27,6 +27,8 @@ interface AuthState {
   ready: boolean;
   /** False until `/me` confirms the role, so admin pages do not flash the access gate. */
   roleReady: boolean;
+  /** True while a password session still needs its emailed six-digit code. */
+  pendingEmailOtp: boolean;
 }
 
 interface SessionValue extends AuthState {
@@ -35,6 +37,9 @@ interface SessionValue extends AuthState {
   signUp: (email: string, password: string, name: string) => Promise<void>;
   signOutUser: () => Promise<void>;
   logout: () => void;
+  verifyEmailOtp: (code: string) => Promise<void>;
+  resendEmailOtp: () => Promise<void>;
+  cancelEmailOtp: () => Promise<void>;
   api: (path: string, init?: RequestInit) => Promise<Response>;
 }
 
@@ -42,12 +47,48 @@ const SessionContext = createContext<SessionValue | null>(null);
 const listeners = new Set<() => void>();
 
 function signedOutState(): AuthState {
-  return { role: "guest", name: "Guest", uid: "guest", token: null, isFirebase: false, ready: true, roleReady: true };
+  return {
+    role: "guest",
+    name: "Guest",
+    uid: "guest",
+    token: null,
+    isFirebase: false,
+    ready: true,
+    roleReady: true,
+    pendingEmailOtp: false,
+  };
 }
 
 const RESOLVING_STATE: AuthState = { ...signedOutState(), ready: false };
 let current: AuthState = RESOLVING_STATE;
 let authVersion = 0;
+
+const EMAIL_OTP_TOKEN_KEY = "mifs_email_otp_token";
+const EMAIL_OTP_PENDING_KEY = "mifs_email_otp_pending";
+
+function readStoredEmailOtpToken(): string {
+  if (typeof window === "undefined") return "";
+  return window.localStorage.getItem(EMAIL_OTP_TOKEN_KEY) ?? "";
+}
+
+function clearStoredEmailOtp(): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(EMAIL_OTP_TOKEN_KEY);
+  window.localStorage.removeItem(EMAIL_OTP_PENDING_KEY);
+}
+
+async function sendEmailOtpRequest(token: string, email: string): Promise<Response> {
+  return fetch(`${API_BASE_URL}/api/v1/auth/email-otp/request`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": crypto.randomUUID(),
+    },
+    body: JSON.stringify({ email }),
+    cache: "no-store",
+  });
+}
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -130,6 +171,7 @@ async function applyFirebaseUser(user: User | null) {
     isFirebase: true,
     ready: true,
     roleReady: false,
+    pendingEmailOtp: false,
   });
 
   if (!token) {
@@ -140,12 +182,43 @@ async function applyFirebaseUser(user: User | null) {
   }
 
   try {
+    const meHeaders: Record<string, string> = { Authorization: `Bearer ${token}` };
+    const storedOtpToken = readStoredEmailOtpToken();
+    if (storedOtpToken) meHeaders["X-Email-Otp-Token"] = storedOtpToken;
     const response = await fetch(`${API_BASE_URL}/api/v1/me`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: meHeaders,
       cache: "no-store",
     });
     if (version !== authVersion) return;
     if (response.status === 401) {
+      let code = "";
+      try {
+        const body = (await response.json()) as { error?: unknown };
+        code = typeof body.error === "string" ? body.error : "";
+      } catch {
+        code = "";
+      }
+      if (version !== authVersion) return;
+      if (code === "email_otp_required" && user.email) {
+        window.localStorage.removeItem(EMAIL_OTP_TOKEN_KEY);
+        if (window.localStorage.getItem(EMAIL_OTP_PENDING_KEY) !== user.uid) {
+          window.localStorage.setItem(EMAIL_OTP_PENDING_KEY, user.uid);
+          await sendEmailOtpRequest(token, user.email).catch(() => undefined);
+          if (version !== authVersion) return;
+        }
+        publish({
+          role: "guest",
+          name: fallbackName,
+          uid: user.uid,
+          token,
+          isFirebase: true,
+          ready: true,
+          roleReady: true,
+          pendingEmailOtp: true,
+        });
+        return;
+      }
+      clearStoredEmailOtp();
       publish(signedOutState());
       return;
     }
@@ -158,7 +231,7 @@ async function applyFirebaseUser(user: User | null) {
       const name = data.customer?.name || data.session?.name || fallbackName;
       const uid = data.session?.uid || user.uid;
       if (version !== authVersion) return;
-      publish({ role, name, uid, token, isFirebase: true, ready: true, roleReady: true });
+      publish({ role, name, uid, token, isFirebase: true, ready: true, roleReady: true, pendingEmailOtp: false });
     } else {
       // Keep the provisional customer identity but stop waiting on the gate.
       if (version === authVersion) publish({ ...current, roleReady: true });
@@ -243,6 +316,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       if (auth) await firebaseSignOut(auth);
     } finally {
       authVersion += 1;
+      clearStoredEmailOtp();
       wipeLocalData();
       publish(signedOutState());
     }
@@ -250,9 +324,48 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(() => {
     authVersion += 1;
+    clearStoredEmailOtp();
     wipeLocalData();
     publish(signedOutState());
   }, []);
+
+  const verifyEmailOtp = useCallback(async (code: string) => {
+    const user = getFirebaseAuth()?.currentUser;
+    const token = await getIdToken();
+    if (!user || !token) throw new Error("otp_session_missing");
+    const response = await fetch(`${API_BASE_URL}/api/v1/auth/email-otp/verify`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+      body: JSON.stringify({ code: code.trim() }),
+      cache: "no-store",
+    });
+    const data = (await response.json().catch(() => ({}))) as { emailOtpToken?: unknown; error?: unknown };
+    if (!response.ok || typeof data.emailOtpToken !== "string" || !data.emailOtpToken) {
+      throw new Error(typeof data.error === "string" ? data.error : "otp_failed");
+    }
+    window.localStorage.setItem(EMAIL_OTP_TOKEN_KEY, data.emailOtpToken);
+    window.localStorage.removeItem(EMAIL_OTP_PENDING_KEY);
+    await applyFirebaseUser(user);
+  }, []);
+
+  const resendEmailOtp = useCallback(async () => {
+    const user = getFirebaseAuth()?.currentUser;
+    const token = await getIdToken();
+    if (!user || !token) throw new Error("otp_session_missing");
+    const response = await sendEmailOtpRequest(token, user.email ?? "");
+    if (!response.ok) {
+      const data = (await response.json().catch(() => ({}))) as { error?: unknown };
+      throw new Error(typeof data.error === "string" ? data.error : "otp_request_failed");
+    }
+  }, []);
+
+  const cancelEmailOtp = useCallback(async () => {
+    await signOutUser();
+  }, [signOutUser]);
 
   const api = useCallback(async (path: string, init: RequestInit = {}) => {
     const headers = new Headers(init.headers);
@@ -265,6 +378,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     const token = await getIdToken();
     if (token) {
       headers.set("Authorization", `Bearer ${token}`);
+    }
+    const emailOtpToken = readStoredEmailOtpToken();
+    if (emailOtpToken) {
+      headers.set("X-Email-Otp-Token", emailOtpToken);
     }
     const url = `${API_BASE_URL}/api/v1${path}`;
     const response = await fetch(url, { ...init, headers, cache: "no-store" });
@@ -281,8 +398,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(() => ({
     ...state,
-    signIn, signInWithGoogle, signUp, signOutUser, logout, api,
-  }), [state, signIn, signInWithGoogle, signUp, signOutUser, logout, api]);
+    signIn, signInWithGoogle, signUp, signOutUser, logout,
+    verifyEmailOtp, resendEmailOtp, cancelEmailOtp, api,
+  }), [state, signIn, signInWithGoogle, signUp, signOutUser, logout, verifyEmailOtp, resendEmailOtp, cancelEmailOtp, api]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

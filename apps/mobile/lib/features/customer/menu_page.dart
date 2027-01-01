@@ -155,7 +155,7 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                 backgroundColor: surfaceAccent(context),
                 foregroundColor: readableTextOn(surfaceAccent(context)),
                 icon: const Icon(Icons.shopping_basket_rounded),
-              label: Text("$cartCount · Basket"),
+                label: Text("$cartCount · Basket"),
               ),
             ),
       body: Column(
@@ -171,133 +171,144 @@ class _MenuPageState extends ConsumerState<MenuPage> {
             ),
           Expanded(
             child: _data == null
-          ? const SizedBox.shrink()
-          : FutureBuilder<List<Object>>(
-        future: _data,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
-            return Center(child: CircularProgressIndicator(color: surfaceAccent(context)));
-          }
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.wifi_off_rounded, size: 40, color: surfaceMuted(context)),
-                    const SizedBox(height: 12),
-                    Text("The counter is out of reach right now.", style: TextStyle(color: surfaceMuted(context))),
-                    const SizedBox(height: 16),
-                    OutlinedButton(onPressed: _refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
-                  ],
-                ),
-              ),
-            );
-          }
-          final menu = snapshot.data![0] as MenuContent;
-          final prices = snapshot.data![1] as Map<String, int>;
-          final visible = menu.products.where((product) {
-            final matchesCategory = _category == "all" || product.categoryId == _category;
-            final haystack = "${product.name} ${product.nameTa} ${product.tags.join(" ")}".toLowerCase();
-            final matchesQuery = _query.isEmpty || haystack.contains(_query.toLowerCase());
-            return matchesCategory && matchesQuery;
-          }).toList();
-
-          return RefreshIndicator(
-            color: surfaceAccent(context),
-            onRefresh: _refresh,
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-                    child: ValueListenableBuilder<bool>(
-                      valueListenable: tamilEnabled,
-                      builder: (context, tamil, _) => Text(
-                        tamil ? "இனிப்பு, ஹல்வா, முறுக்கு, பேக்கரி" : "Sweets, halwa, savouries and hot bakery",
-                        style: TextStyle(color: surfaceMuted(context), fontSize: 13),
-                      ),
-                    ),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                    child: TextField(
-                      controller: _search,
-                      onChanged: (value) => setState(() => _query = value),
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText: "Search the counter",
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffixIcon: _query.isEmpty
-                            ? null
-                            : IconButton(
-                                onPressed: () {
-                                  _search.clear();
-                                  setState(() => _query = "");
-                                },
-                                icon: const Icon(Icons.close_rounded),
-                              ),
-                      ),
-                    ),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 52,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      children: [
-                        _CategoryChip(label: "All", selected: _category == "all", onTap: () => setState(() => _category = "all")),
-                        for (final category in menu.categories)
-                          _CategoryChip(
-                            label: category.name,
-                            selected: _category == category.id,
-                            onTap: () => setState(() => _category = category.id),
+                ? const SizedBox.shrink()
+                : FutureBuilder<List<Object>>(
+                    future: _data,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+                        return Center(child: CircularProgressIndicator(color: surfaceAccent(context)));
+                      }
+                      if (snapshot.hasError) {
+                        return Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(28),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.wifi_off_rounded, size: 40, color: surfaceMuted(context)),
+                                const SizedBox(height: 12),
+                                Text("The counter is out of reach right now.",
+                                    style: TextStyle(color: surfaceMuted(context))),
+                                const SizedBox(height: 16),
+                                OutlinedButton(
+                                    onPressed: _refresh,
+                                    style: surfaceOutlinedButtonStyle(context),
+                                    child: const Text("Try again")),
+                              ],
+                            ),
                           ),
-                      ],
-                    ),
+                        );
+                      }
+                      final menu = snapshot.data![0] as MenuContent;
+                      final prices = snapshot.data![1] as Map<String, int>;
+                      final visible = menu.products.where((product) {
+                        final matchesCategory = _category == "all" || product.categoryId == _category;
+                        final haystack = "${product.name} ${product.nameTa} ${product.tags.join(" ")}".toLowerCase();
+                        final matchesQuery = _query.isEmpty || haystack.contains(_query.toLowerCase());
+                        return matchesCategory && matchesQuery;
+                      }).toList();
+
+                      return RefreshIndicator(
+                        color: surfaceAccent(context),
+                        onRefresh: _refresh,
+                        child: CustomScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          slivers: [
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                                child: ValueListenableBuilder<bool>(
+                                  valueListenable: tamilEnabled,
+                                  builder: (context, tamil, _) => Text(
+                                    tamil
+                                        ? "இனிப்பு, ஹல்வா, முறுக்கு, பேக்கரி"
+                                        : "Sweets, halwa, savouries and hot bakery",
+                                    style: TextStyle(color: surfaceMuted(context), fontSize: 13),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                                child: TextField(
+                                  controller: _search,
+                                  onChanged: (value) => setState(() => _query = value),
+                                  textInputAction: TextInputAction.search,
+                                  decoration: InputDecoration(
+                                    hintText: "Search the counter",
+                                    prefixIcon: const Icon(Icons.search_rounded),
+                                    suffixIcon: _query.isEmpty
+                                        ? null
+                                        : IconButton(
+                                            onPressed: () {
+                                              _search.clear();
+                                              setState(() => _query = "");
+                                            },
+                                            icon: const Icon(Icons.close_rounded),
+                                          ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SliverToBoxAdapter(
+                              child: SizedBox(
+                                height: 52,
+                                child: ListView(
+                                  scrollDirection: Axis.horizontal,
+                                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                                  children: [
+                                    _CategoryChip(
+                                        label: "All",
+                                        selected: _category == "all",
+                                        onTap: () => setState(() => _category = "all")),
+                                    for (final category in menu.categories)
+                                      _CategoryChip(
+                                        label: category.name,
+                                        selected: _category == category.id,
+                                        onTap: () => setState(() => _category = category.id),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            if (visible.isEmpty)
+                              SliverFillRemaining(
+                                hasScrollBody: false,
+                                child: Center(
+                                    child: Text("Nothing matches that search.",
+                                        style: TextStyle(color: surfaceMuted(context)))),
+                              )
+                            else
+                              SliverPadding(
+                                padding: EdgeInsets.fromLTRB(20, 8, 20, floatingNavClearance(context)),
+                                sliver: SliverGrid(
+                                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 2,
+                                    mainAxisSpacing: 14,
+                                    crossAxisSpacing: 14,
+                                    childAspectRatio: 0.70,
+                                  ),
+                                  delegate: SliverChildBuilderDelegate(
+                                    (context, index) {
+                                      final product = visible[index];
+                                      final price = prices[product.id] ?? product.pricePaise;
+                                      return _ProductCard(
+                                        product: product,
+                                        price: price,
+                                        onTap: product.isAvailable ? () => _openProduct(product, price) : null,
+                                        onQuickAdd: product.isAvailable ? () => _quickAdd(product, price) : null,
+                                      );
+                                    },
+                                    childCount: visible.length,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
-                ),
-                if (visible.isEmpty)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(child: Text("Nothing matches that search.", style: TextStyle(color: surfaceMuted(context)))),
-                  )
-                else
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(20, 8, 20, floatingNavClearance(context)),
-                    sliver: SliverGrid(
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 14,
-                        crossAxisSpacing: 14,
-                        childAspectRatio: 0.70,
-                      ),
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final product = visible[index];
-                          final price = prices[product.id] ?? product.pricePaise;
-                          return _ProductCard(
-                            product: product,
-                            price: price,
-                            onTap: product.isAvailable ? () => _openProduct(product, price) : null,
-                            onQuickAdd: product.isAvailable ? () => _quickAdd(product, price) : null,
-                          );
-                        },
-                        childCount: visible.length,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          );
-        },
-      ),
           ),
         ],
       ),
@@ -414,7 +425,8 @@ class _CategoryChip extends StatelessWidget {
         selected: selected,
         onSelected: (_) => onTap(),
         showCheckmark: false,
-        labelStyle: TextStyle(color: selected ? Theme.of(context).colorScheme.onPrimary : ink, fontSize: 13, fontWeight: FontWeight.w600),
+        labelStyle: TextStyle(
+            color: selected ? Theme.of(context).colorScheme.onPrimary : ink, fontSize: 13, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -437,7 +449,8 @@ class _ProductCard extends StatelessWidget {
         final label = product.label(tamil);
         return Semantics(
           button: available,
-          label: "${product.label(tamilEnabled.value)}, ${formatPaise(price)}${available ? "" : ", ${product.availabilityLabel.toLowerCase()}"}",
+          label:
+              "${product.label(tamilEnabled.value)}, ${formatPaise(price)}${available ? "" : ", ${product.availabilityLabel.toLowerCase()}"}",
           child: GestureDetector(
             onTap: onTap,
             child: Column(
@@ -461,33 +474,47 @@ class _ProductCard extends StatelessWidget {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                             decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(999)),
-                            child: const Text("SOLD OUT", style: TextStyle(color: brand, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                            child: const Text("SOLD OUT",
+                                style: TextStyle(
+                                    color: brand, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1)),
                           ),
                         ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: available ? Theme.of(context).colorScheme.onSurface : surfaceMuted(context, alpha: 0.6)),
-                ),
-                if (tamil && product.nameTa.isNotEmpty)
-                  Text(
-                    product.name,
+                ExcludeSemantics(
+                  child: Text(
+                    label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: surfaceMuted(context), fontSize: 11.5),
+                    style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13.5,
+                        color: available ? Theme.of(context).colorScheme.onSurface : surfaceMuted(context, alpha: 0.6)),
+                  ),
+                ),
+                if (tamil && product.nameTa.isNotEmpty)
+                  ExcludeSemantics(
+                    child: Text(
+                      product.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: surfaceMuted(context), fontSize: 11.5),
+                    ),
                   ),
                 const SizedBox(height: 2),
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        formatPaise(price),
-                        style: TextStyle(color: available ? surfaceAccent(context) : surfaceMuted(context, alpha: 0.6), fontWeight: FontWeight.w700, fontSize: 13),
+                      child: ExcludeSemantics(
+                        child: Text(
+                          formatPaise(price),
+                          style: TextStyle(
+                              color: available ? surfaceAccent(context) : surfaceMuted(context, alpha: 0.6),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13),
+                        ),
                       ),
                     ),
                     if (available && onQuickAdd != null)
@@ -591,14 +618,19 @@ class _ProductSheetState extends ConsumerState<_ProductSheet> {
                 children: [
                   if (!product.isAvailable) ...[
                     const SizedBox(height: 8),
-                    Text(product.availabilityNote, style: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                    Text(product.availabilityNote,
+                        style: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 12.5)),
                   ],
                   const SizedBox(height: 12),
                   Text(product.description, style: const TextStyle(color: muted, fontSize: 13.5, height: 1.5)),
                   const SizedBox(height: 18),
                   Row(
                     children: [
-                      Text(formatPaise(widget.price), style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
+                      Text(formatPaise(widget.price),
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(color: Theme.of(context).colorScheme.primary)),
                       const Spacer(),
                       _Stepper(
                         qty: _qty,
@@ -631,13 +663,16 @@ class _ProductSheetState extends ConsumerState<_ProductSheet> {
                                 ];
                               }
                               return state
-                                  .map((line) => line.productId == product.id ? line.copyWith(qty: line.qty + _qty) : line)
+                                  .map((line) =>
+                                      line.productId == product.id ? line.copyWith(qty: line.qty + _qty) : line)
                                   .toList();
                             });
                             Navigator.pop(context, true);
                           }
                         : null,
-                    child: Text(product.isAvailable ? "Add $_qty · ${formatPaise(widget.price * _qty)}" : product.availabilityLabel),
+                    child: Text(product.isAvailable
+                        ? "Add $_qty · ${formatPaise(widget.price * _qty)}"
+                        : product.availabilityLabel),
                   ),
                   FutureBuilder<Shop>(
                     future: _shop,

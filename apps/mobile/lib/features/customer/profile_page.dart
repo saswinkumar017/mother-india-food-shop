@@ -83,70 +83,126 @@ class _ProfilePageState extends State<ProfilePage> {
                 // Keep the sign-out action clear of the bottom navigation bar.
                 padding: EdgeInsets.fromLTRB(20, 4, 20, floatingNavClearance(context)),
                 children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 32,
-                        backgroundColor: badge,
-                        child: Text(
-                          initialsOf(user.name),
-                          style: TextStyle(color: readableTextOn(badge), fontSize: 20, fontWeight: FontWeight.w700),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: paper,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: line),
+                      boxShadow: [
+                        BoxShadow(color: ink.withValues(alpha: 0.04), blurRadius: 14, offset: const Offset(0, 5)),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 28,
+                          backgroundColor: badge,
+                          child: Text(
+                            initialsOf(user.name),
+                            style: TextStyle(color: readableTextOn(badge), fontSize: 18, fontWeight: FontWeight.w700),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(user.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
-                            const SizedBox(height: 2),
-                            Text(user.email, style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72), fontSize: 12.5)),
-                            const SizedBox(height: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: badge.withValues(alpha: 0.16),
-                                borderRadius: BorderRadius.circular(999),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                user.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleLarge
+                                    ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
                               ),
-                              child: Text(
-                                user.isDeveloper ? "DEVELOPER" : user.isAdmin ? "ADMINISTRATOR" : "CUSTOMER",
+                              const SizedBox(height: 2),
+                              Text(
+                                user.email,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: badge,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1,
+                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72),
+                                  fontSize: 12.5,
                                 ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.10),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  user.isDeveloper
+                                      ? "Developer"
+                                      : user.isAdmin
+                                          ? "Administrator"
+                                          : "Customer",
+                                  style: TextStyle(
+                                    color: Theme.of(context).colorScheme.primary,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.1,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 26),
                   _SectionLabel("Your account"),
-                  _Tile(icon: Icons.receipt_long_rounded, title: "My orders", subtitle: "Preorders and pickup slots", onTap: widget.onOpenOrders),
-                  _Tile(icon: Icons.local_offer_rounded, title: "Offers", subtitle: "What the counter is running", onTap: widget.onOpenOffers),
+                  _Tile(
+                      icon: Icons.receipt_long_rounded,
+                      title: "My orders",
+                      subtitle: "Preorders and pickup slots",
+                      onTap: widget.onOpenOrders),
+                  _Tile(
+                      icon: Icons.local_offer_rounded,
+                      title: "Offers",
+                      subtitle: "What the counter is running",
+                      onTap: widget.onOpenOffers),
                   const SizedBox(height: 18),
                   _SectionLabel("Preferences"),
                   ValueListenableBuilder<bool>(
                     valueListenable: tamilEnabled,
-                    builder: (context, tamil, _) => SwitchListTile(
-                      value: tamil,
-                      onChanged: setTamil,
-                      activeThumbColor: readableTextOn(badge),
-                      activeTrackColor: badge,
-                      inactiveThumbColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.9),
-                      inactiveTrackColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.28),
-                      contentPadding: EdgeInsets.zero,
-                      secondary: Icon(Icons.translate_rounded, color: badge),
-                      title: Text(
-                        "Tamil product names",
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Theme.of(context).colorScheme.onSurface),
-                      ),
-                      subtitle: Text(
-                        "Show தமிழ் names on the counter",
-                        style: TextStyle(fontSize: 12, color: surfaceMuted(context)),
+                    builder: (context, tamil, _) => Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      decoration: _tileCardDecoration(),
+                      clipBehavior: Clip.antiAlias,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: SwitchListTile(
+                          value: tamil,
+                          onChanged: setTamil,
+                          activeThumbColor: readableTextOn(badge),
+                          activeTrackColor: badge,
+                          inactiveThumbColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.9),
+                          inactiveTrackColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.28),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                          secondary: Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(Icons.translate_rounded, color: badge, size: 19),
+                          ),
+                          title: const Text(
+                            "Tamil product names",
+                            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: ink),
+                          ),
+                          subtitle: const Text(
+                            "Show தமிழ் names on the counter",
+                            style: TextStyle(fontSize: 12, color: muted),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -162,7 +218,11 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                   const SizedBox(height: 18),
                   _SectionLabel("The shop"),
-                  _Tile(icon: Icons.store_mall_directory_rounded, title: "Visit the shop", subtitle: "Address, hours and directions", onTap: widget.onOpenVisit),
+                  _Tile(
+                      icon: Icons.store_mall_directory_rounded,
+                      title: "Visit the shop",
+                      subtitle: "Address, hours and directions",
+                      onTap: widget.onOpenVisit),
                   if (widget.onAdminView != null) ...[
                     const SizedBox(height: 18),
                     _SectionLabel("Administration"),
@@ -184,7 +244,8 @@ class _ProfilePageState extends State<ProfilePage> {
                   Text(
                     "Mother India Food Shop · made for the counter",
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6), fontSize: 11),
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6), fontSize: 11),
                   ),
                 ],
               ),
@@ -225,14 +286,24 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8, left: 2),
+      padding: const EdgeInsets.fromLTRB(2, 4, 2, 10),
       child: Text(
-        text.toUpperCase(),
-        style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.68), fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 1.4),
+        text,
+        style: Theme.of(context)
+            .textTheme
+            .titleLarge
+            ?.copyWith(fontSize: 17, color: Theme.of(context).colorScheme.onSurface),
       ),
     );
   }
 }
+
+BoxDecoration _tileCardDecoration() => BoxDecoration(
+      color: paper,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: line),
+      boxShadow: [BoxShadow(color: ink.withValues(alpha: 0.035), blurRadius: 12, offset: const Offset(0, 4))],
+    );
 
 class _Tile extends StatelessWidget {
   const _Tile({required this.icon, required this.title, required this.subtitle, required this.onTap});
@@ -244,20 +315,31 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(16), border: Border.all(color: line)),
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: _tileCardDecoration(),
+      clipBehavior: Clip.antiAlias,
       child: Material(
-        type: MaterialType.transparency,
+        color: Colors.transparent,
         child: ListTile(
           onTap: onTap,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          leading: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 22),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+          leading: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: scheme.secondary.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: scheme.primary, size: 19),
+          ),
           // ListTile defaults to colorScheme.onSurface, which is light ink on
           // a dark campaign; this tile is paper, so pin the dark card inks.
           title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: ink)),
           subtitle: Text(subtitle, style: const TextStyle(fontSize: 12, color: muted)),
-          trailing: const Icon(Icons.chevron_right_rounded, color: muted),
+          trailing: const Icon(Icons.chevron_right_rounded, color: muted, size: 21),
         ),
       ),
     );

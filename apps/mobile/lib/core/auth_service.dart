@@ -195,6 +195,7 @@ class AuthService {
   int _epoch = 0;
   String? _pendingOtpUid;
   String? _pendingOtpEmail;
+  String? _emailOtpToken;
 
   /// True after an email/password sign-in while the 6-digit email code is
   /// still waiting to be verified.
@@ -215,6 +216,18 @@ class AuthService {
       if (_prefs != null) _prefs!.setString("otp_pending_uid", uid),
       if (_prefs != null) _prefs!.setString("otp_pending_email", email),
     ]);
+  }
+
+  Future<void> _storeEmailOtpToken(String? token) async {
+    final value = token?.trim() ?? "";
+    _emailOtpToken = value.isEmpty ? null : value;
+    apiClient.setEmailOtpToken(_emailOtpToken);
+    if (_prefs == null) return;
+    if (_emailOtpToken == null) {
+      await _prefs!.remove("email_otp_token");
+    } else {
+      await _prefs!.setString("email_otp_token", _emailOtpToken!);
+    }
   }
 
   Future<void> _clearPendingOtpMarker() async {
@@ -243,6 +256,7 @@ class AuthService {
   // verified. Keep the Firebase user pending so the auth stream cannot adopt
   // it and open the shop early.
   Future<void> _startEmailOtp(User user, String email) async {
+    await _storeEmailOtpToken(null);
     await _setPendingOtp(user.uid, email);
     await _sendEmailOtpCode(email);
   }
@@ -256,6 +270,8 @@ class AuthService {
     try {
       _prefs = await SharedPreferences.getInstance();
       _loadPendingOtp();
+      _emailOtpToken = _prefs?.getString("email_otp_token");
+      apiClient.setEmailOtpToken(_emailOtpToken);
       apiClient.tokenProvider = () async {
         final user = _authOrNull?.currentUser;
         if (user == null) return null;
@@ -415,13 +431,19 @@ class AuthService {
     if (user == null || pendingUid == null || pendingUid != user.uid) {
       throw const AuthFailure("Sign in again to request a new code.");
     }
+    Map<String, dynamic> response;
     try {
-      await apiClient.post("/auth/email-otp/verify", {"code": trimmed});
+      response = await apiClient.post("/auth/email-otp/verify", {"code": trimmed});
     } on AuthFailure {
       rethrow;
     } catch (error) {
       throw AuthFailure(apiErrorMessage(error));
     }
+    final grant = (response["emailOtpToken"] as String?)?.trim() ?? "";
+    if (grant.isEmpty) {
+      throw const AuthFailure("Email verification could not be completed. Sign in again.");
+    }
+    await _storeEmailOtpToken(grant);
     await _clearPendingOtpMarker();
     await _adoptUser(user);
   }
@@ -545,6 +567,12 @@ class AuthService {
         if (role != null) return (role: role, apiUid: apiUid);
       } on DioException catch (error) {
         if (error.response?.statusCode == 401) {
+          final data = error.response?.data;
+          if (data is Map && data["error"] == "email_otp_required") {
+            // The stored grant is missing, expired or tied to another sign-in.
+            // Drop it so the next sign-in starts the email check cleanly.
+            await _storeEmailOtpToken(null);
+          }
           return (role: "pending", apiUid: null);
         }
         debugPrint("Session role lookup attempt ${attempt + 1}: $error");
@@ -629,11 +657,14 @@ class AuthService {
         prefs.remove("api_uid"),
         prefs.remove("otp_pending_uid"),
         prefs.remove("otp_pending_email"),
+        prefs.remove("email_otp_token"),
       ]);
     }
     _pendingOtpUid = null;
     _pendingOtpEmail = null;
+    _emailOtpToken = null;
     apiClient.setAccessToken(null);
+    apiClient.setEmailOtpToken(null);
     await localCache.clearPrivate();
     await chatStore.clearAll();
     contentRepository.reset();

@@ -11,6 +11,10 @@ export const OTP_MAX_ATTEMPTS = 5;
 /** Cap on emails per account per rolling hour. */
 export const OTP_HOURLY_LIMIT = 8;
 const OTP_HOURLY_WINDOW_MS = 60 * 60 * 1000;
+/** How long a verified email grant stays valid for the same sign-in. */
+export const OTP_GRANT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/** Header the apps send with a verified email OTP grant. */
+export const EMAIL_OTP_GRANT_HEADER = "x-email-otp-token";
 
 const INVALID_CODE_MESSAGE = "That code isn't right. Check the email and try again.";
 const EXPIRED_CODE_MESSAGE = "That code has expired. Request a new one.";
@@ -157,13 +161,70 @@ export interface VerifyOtpInput {
   uid: string;
   email: string;
   code: string;
+  /** Firebase auth_time of the signing-in token; the grant is bound to it. */
+  authTimeMs?: number | null;
   now?: number;
+}
+
+export interface VerifyOtpResult {
+  verified: true;
+  /** Opaque bearer-style grant sent back as X-Email-Otp-Token on API calls. */
+  emailOtpToken: string;
+  expiresAt: number;
+}
+
+export interface VerifyOtpGrantInput {
+  uid: string;
+  email: string;
+  token: string;
+  authTimeMs?: number | null;
+  now?: number;
+}
+
+function normalizeAuthTimeMs(value: number | null | undefined): number {
+  return typeof value === "number" && Number.isFinite(value) ? Math.trunc(value) : 0;
+}
+
+function generateGrantToken(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function hashEmailOtpGrantToken(token: string): Promise<string> {
+  const bytes = new TextEncoder().encode(`email-otp-grant:${token}`);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * True when the grant matches the signed-in account and its auth_time and has
+ * not expired or been revoked. Grants are opaque random tokens stored hashed.
+ */
+export async function verifyEmailOtpGrant(env: Env, input: VerifyOtpGrantInput): Promise<boolean> {
+  const uid = input.uid.trim();
+  const email = normalizeEmail(input.email);
+  const token = input.token.trim();
+  if (!uid || !email || !token) return false;
+  const tokenHash = await hashEmailOtpGrantToken(token);
+  const authTimeMs = normalizeAuthTimeMs(input.authTimeMs);
+  const now = input.now ?? Date.now();
+  const row = await env.DB.prepare(
+    `SELECT id
+       FROM email_otp_grants
+      WHERE token_hash = ? AND uid = ? AND email = ? AND auth_time_ms = ?
+        AND revoked_at IS NULL AND expires_at > ?
+      LIMIT 1`,
+  )
+    .bind(tokenHash, uid, email, authTimeMs, now)
+    .first<{ id: string }>();
+  return Boolean(row);
 }
 
 export async function verifyEmailOtp(
   env: Env,
   input: VerifyOtpInput,
-): Promise<{ verified: true }> {
+): Promise<VerifyOtpResult> {
   const uid = input.uid.trim();
   const email = normalizeEmail(input.email);
   const code = input.code.trim();
@@ -190,14 +251,41 @@ export async function verifyEmailOtp(
 
   const candidate = await hashOtpCode(row.salt, code, uid);
   if (!sameHash(candidate, row.code_hash)) {
-    await env.DB.prepare("UPDATE email_otps SET attempts = attempts + 1 WHERE id = ?").bind(row.id).run();
+    // A single conditional UPDATE keeps the attempt budget atomic: parallel
+    // guesses cannot both read the old count and slip past the cap.
+    const failed = await env.DB.prepare(
+      "UPDATE email_otps SET attempts = attempts + 1 WHERE id = ? AND consumed_at IS NULL AND attempts < ?",
+    )
+      .bind(row.id, OTP_MAX_ATTEMPTS)
+      .run();
+    if (!failed.meta.changes) {
+      throw new ApiError(429, "otp_too_many_attempts", TOO_MANY_ATTEMPTS_MESSAGE);
+    }
     throw new ApiError(400, "otp_invalid", INVALID_CODE_MESSAGE);
   }
 
-  await env.DB.prepare(
-    "UPDATE email_otps SET consumed_at = ? WHERE uid = ? AND email = ? AND consumed_at IS NULL",
+  const consumed = await env.DB.prepare(
+    "UPDATE email_otps SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL AND attempts < ?",
   )
-    .bind(now, uid, email)
+    .bind(now, row.id, OTP_MAX_ATTEMPTS)
     .run();
-  return { verified: true };
+  if (!consumed.meta.changes) {
+    throw new ApiError(400, "otp_expired", EXPIRED_CODE_MESSAGE);
+  }
+
+  const token = generateGrantToken();
+  const tokenHash = await hashEmailOtpGrantToken(token);
+  const expiresAt = now + OTP_GRANT_TTL_MS;
+  await env.DB.prepare(
+    "DELETE FROM email_otp_grants WHERE uid = ? AND (expires_at <= ? OR revoked_at IS NOT NULL)",
+  )
+    .bind(uid, now)
+    .run();
+  await env.DB.prepare(
+    `INSERT INTO email_otp_grants (id, uid, email, token_hash, auth_time_ms, expires_at, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(newId("otpg"), uid, email, tokenHash, normalizeAuthTimeMs(input.authTimeMs), expiresAt, now)
+    .run();
+  return { verified: true, emailOtpToken: token, expiresAt };
 }

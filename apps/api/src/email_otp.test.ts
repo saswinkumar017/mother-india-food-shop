@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Env } from "./db";
 import {
+  OTP_GRANT_TTL_MS,
   OTP_HOURLY_LIMIT,
   OTP_MAX_ATTEMPTS,
   OTP_RESEND_COOLDOWN_MS,
@@ -12,6 +13,7 @@ import {
   isValidOtpFormat,
   requestEmailOtp,
   verifyEmailOtp,
+  verifyEmailOtpGrant,
   type OtpMail,
 } from "./email_otp";
 import { ApiError } from "./errors";
@@ -52,6 +54,7 @@ function codeFrom(mail: OtpMail): string {
 
 beforeEach(async () => {
   await env.DB.prepare("DELETE FROM email_otps").run();
+  await env.DB.prepare("DELETE FROM email_otp_grants").run();
 });
 
 describe("OTP helpers", () => {
@@ -182,9 +185,25 @@ describe("verifying email codes", () => {
       400,
       "otp_expired",
     );
-    expect(await verifyEmailOtp(testEnv, { uid: UID, email: "Aswin@Example.com", code, now: now + 1000 })).toEqual({
-      verified: true,
-    });
+    const verified = await verifyEmailOtp(testEnv, {
+        uid: UID,
+        email: "Aswin@Example.com",
+        code,
+        authTimeMs: 1_800_000_000_000,
+        now: now + 1000,
+      });
+      expect(verified.verified).toBe(true);
+      expect(verified.emailOtpToken).toMatch(/^[0-9a-f]{64}$/);
+      expect(verified.expiresAt).toBe(now + 1000 + OTP_GRANT_TTL_MS);
+      expect(
+        await verifyEmailOtpGrant(testEnv, {
+          uid: UID,
+          email: EMAIL,
+          token: verified.emailOtpToken,
+          authTimeMs: 1_800_000_000_000,
+          now: now + 2000,
+        }),
+      ).toBe(true);
     await expectApiError(
       () => verifyEmailOtp(testEnv, { uid: UID, email: EMAIL, code, now: now + 2000 }),
       400,
@@ -233,6 +252,27 @@ describe("verifying email codes", () => {
       "otp_too_many_attempts",
     );
   });
+
+  it("binds the issued grant to the account, sign-in time and expiry", async () => {
+    const now = 1_800_000_000_000;
+    const authTimeMs = 1_799_999_000_000;
+    const code = await issueCode(now);
+    const verified = await verifyEmailOtp(testEnv, { uid: UID, email: EMAIL, code, authTimeMs, now: now + 500 });
+    const token = verified.emailOtpToken;
+
+    expect(await verifyEmailOtpGrant(testEnv, { uid: UID, email: EMAIL, token, authTimeMs, now: now + 1000 })).toBe(true);
+    expect(await verifyEmailOtpGrant(testEnv, { uid: UID, email: EMAIL, token, authTimeMs, now: now + 500 + OTP_GRANT_TTL_MS + 1 })).toBe(false);
+    expect(await verifyEmailOtpGrant(testEnv, { uid: UID, email: EMAIL, token: "0".repeat(64), authTimeMs, now: now + 1000 })).toBe(false);
+    expect(await verifyEmailOtpGrant(testEnv, { uid: UID, email: EMAIL, token, authTimeMs: authTimeMs + 1, now: now + 1000 })).toBe(false);
+    expect(await verifyEmailOtpGrant(testEnv, { uid: "someone-else", email: EMAIL, token, authTimeMs, now: now + 1000 })).toBe(false);
+    expect(await verifyEmailOtpGrant(testEnv, { uid: UID, email: "other@example.com", token, authTimeMs, now: now + 1000 })).toBe(false);
+
+    const stored = await env.DB.prepare("SELECT id, token_hash FROM email_otp_grants WHERE uid = ?").bind(UID).first<{ id: string; token_hash: string }>();
+    expect(stored?.token_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(stored?.token_hash).not.toBe(token);
+    await env.DB.prepare("UPDATE email_otp_grants SET revoked_at = ? WHERE id = ?").bind(now + 1100, stored!.id).run();
+    expect(await verifyEmailOtpGrant(testEnv, { uid: UID, email: EMAIL, token, authTimeMs, now: now + 1200 })).toBe(false);
+  });
 });
 
 describe("SMTP message helpers", () => {
@@ -252,4 +292,5 @@ describe("SMTP message helpers", () => {
     expect(mime).toContain("Content-Type: text/plain; charset=UTF-8");
     expect(mime).toContain(encodeBase64Utf8("Your code is 123456").slice(0, 12));
   });
+
 });

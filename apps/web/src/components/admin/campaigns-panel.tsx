@@ -9,6 +9,7 @@ import {
   campaignDiscountLabel,
   formFromCampaign,
   formatShopSchedule,
+  toShopInput,
   type CampaignFormState,
   type DiscountScope,
 } from "@/lib/campaign-admin";
@@ -58,6 +59,35 @@ export function CampaignsPanel() {
   function create() {
     setEditingId(null);
     setForm(blankCampaignForm());
+    setPreview(false);
+    setError(null);
+    setNotice(null);
+  }
+
+  /** Pre-fills the approved New Year 2027 skin, keeping the default layout and copy. */
+  function newYearPreset() {
+    setEditingId(null);
+    setForm({
+      ...blankCampaignForm(),
+      name: "New Year 2027",
+      slug: "new-year-2027",
+      startsLocal: toShopInput("2026-12-31T00:00:00+05:30"),
+      endsLocal: toShopInput("2027-01-02T23:59:00+05:30"),
+      theme: {
+        primary: "#7e1d2d",
+        accent: "#d99a1e",
+        surface: "#fbf3e3",
+        onSurface: "#2a1a13",
+      },
+      hero: {
+        title: "Vanakkam, Woraiyur!",
+        subtitle: "New Year 2027, sweet beginnings at Woraiyur. Festive boxes and a little extra on every order.",
+        imageUrl: "/images/banquet-clean.webp",
+        ctaLabel: "Explore menu",
+        ctaHref: "/menu",
+      },
+      discountPercent: "",
+    });
     setPreview(false);
     setError(null);
     setNotice(null);
@@ -163,9 +193,12 @@ export function CampaignsPanel() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="font-display text-2xl">Festival campaigns</h2>
-          <p className="mt-2 text-sm text-muted">Draft, schedule, publish and reset. A live campaign can lower menu prices by a custom percentage. Schedule times use shop time (Asia/Kolkata).</p>
+          <p className="mt-2 text-sm text-muted">Draft, schedule, publish and reset. A live campaign adds a slim notice bar, subtle theme colours and celebratory cracker accents to the shop homepage without changing its layout, and can lower menu prices by a custom percentage. Schedule times use shop time (Asia/Kolkata).</p>
         </div>
-        <button type="button" onClick={create} className="button-primary !min-h-11 !px-4 !text-xs">New campaign</button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={newYearPreset} className="button-secondary !min-h-11 !px-4 !text-xs">New Year 2027 preset</button>
+          <button type="button" onClick={create} className="button-primary !min-h-11 !px-4 !text-xs">New campaign</button>
+        </div>
       </div>
       {error && <p role="alert" className="mt-4 rounded-xl border border-brand/30 bg-card px-4 py-3 text-sm text-brand">{error}</p>}
       {notice && <p role="status" className="mt-4 rounded-xl border border-line bg-card px-4 py-3 text-sm text-leaf">{notice}</p>}

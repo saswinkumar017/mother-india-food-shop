@@ -25,7 +25,8 @@ class _StubAdapter implements HttpClientAdapter {
   final Future<ResponseBody> Function(RequestOptions options) handler;
 
   @override
-  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) => handler(options);
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) =>
+      handler(options);
 
   @override
   void close({bool force = false}) {}
@@ -164,6 +165,11 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
     expect(tester.widget<IndexedStack>(find.byType(IndexedStack).first).index, 0);
     expect(_inNav("Home", find.byIcon(Icons.storefront_rounded)), findsOneWidget);
+    final navBar = tester.widget<FloatingNavBar>(find.byType(FloatingNavBar));
+    expect(
+      navBar.destinations.map((destination) => destination.label).toList(),
+      ["Home", "Menu", "Chat", "Orders", "Profile"],
+    );
 
     await tester.tap(_navItem("Menu"));
     await _pumpFrames(tester);
@@ -197,7 +203,7 @@ void main() {
     await _pumpFrames(tester);
     expect(tester.widget<IndexedStack>(find.byType(IndexedStack).first).index, 3);
     expect(_inNav("Profile", find.byIcon(Icons.person_rounded)), findsOneWidget);
-    expect(find.text("YOUR ACCOUNT"), findsOneWidget);
+    expect(find.text("Your account"), findsOneWidget);
     expect(find.text("Chat with the shop"), findsNothing);
     expect(tester.takeException(), isNull);
   });

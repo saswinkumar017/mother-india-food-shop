@@ -13,11 +13,7 @@ bool _isLoopbackApiBase(String value) {
   final uri = Uri.tryParse(value);
   if (uri == null || !uri.hasScheme || uri.host.isEmpty) return true;
   final host = uri.host.toLowerCase();
-  return host == "localhost"
-      || host == "127.0.0.1"
-      || host == "::1"
-      || host == "0.0.0.0"
-      || host == "10.0.2.2";
+  return host == "localhost" || host == "127.0.0.1" || host == "::1" || host == "0.0.0.0" || host == "10.0.2.2";
 }
 
 const _configuredApiBaseUrl = String.fromEnvironment(
@@ -25,9 +21,7 @@ const _configuredApiBaseUrl = String.fromEnvironment(
   defaultValue: workerApiBaseUrl,
 );
 
-final String apiBaseUrl = _isLoopbackApiBase(_configuredApiBaseUrl)
-    ? workerApiBaseUrl
-    : _configuredApiBaseUrl;
+final String apiBaseUrl = _isLoopbackApiBase(_configuredApiBaseUrl) ? workerApiBaseUrl : _configuredApiBaseUrl;
 
 /// Remote media host. Empty by default: product photography is bundled in the
 /// APK and uploaded images arrive as absolute Cloudinary URLs in API payloads.
@@ -55,6 +49,7 @@ class ApiClient {
   ApiClient({Dio? dio}) : _dio = dio ?? Dio(BaseOptions(baseUrl: apiBaseUrl)) {
     _dio.interceptors.add(_AccessTokenInterceptor(
       token: () => _currentToken(),
+      emailOtpToken: () => _emailOtpToken,
       dio: _dio,
       refresh: () => refreshToken?.call() ?? Future.value(false),
     ));
@@ -78,7 +73,16 @@ class ApiClient {
   /// tooling). Cleared on sign-out so a guest request is never authorized.
   void setAccessToken(String? token) => _accessToken = token;
 
+  /// Opaque grant issued by /auth/email-otp/verify after
+  /// the customer enters their email code. Sent with every signed-in request
+  /// so the API can enforce the second factor server-side.
+  void setEmailOtpToken(String? token) {
+    final trimmed = token?.trim() ?? "";
+    _emailOtpToken = trimmed.isEmpty ? null : trimmed;
+  }
+
   String? _accessToken;
+  String? _emailOtpToken;
 
   @visibleForTesting
   Future<String?> currentTokenForTest() => _currentToken();
@@ -156,7 +160,8 @@ String apiErrorMessage(Object error) {
             ? message
             : "One of these items is sold out. Remove it and try again.",
         "product_not_found" => "An item is no longer on the counter. Refresh the menu and try again.",
-        "fresh_auth_required" => "Sign out and sign in again, then retry. The server only accepts this action within 15 minutes of sign-in.",
+        "fresh_auth_required" =>
+          "Sign out and sign in again, then retry. The server only accepts this action within 15 minutes of sign-in.",
         "forbidden_admin" => "This account no longer has admin access.",
         "forbidden_developer" => "Only the developer account can change this.",
         "invalid_email" => "Enter a valid Gmail address.",
@@ -175,6 +180,7 @@ String apiErrorMessage(Object error) {
         "unsupported_media" => "Choose a JPEG, PNG or WebP image.",
         "empty_media" => "Choose an image to upload.",
         "not_found" => "That record is no longer available.",
+        "email_otp_required" => "Verify your email to continue.",
         "otp_invalid" => "That code isn't right. Check the email and try again.",
         "otp_expired" => "That code has expired. Request a new one.",
         "otp_too_many_attempts" => "Too many incorrect attempts. Request a new code.",
@@ -222,11 +228,19 @@ String newIdempotencyKey() {
 const _publicRequestKey = "mifsPublicRequest";
 
 class _AccessTokenInterceptor extends Interceptor {
-  const _AccessTokenInterceptor({required this.token, required this.dio, required this.refresh});
+  const _AccessTokenInterceptor({
+    required this.token,
+    required this.emailOtpToken,
+    required this.dio,
+    required this.refresh,
+  });
 
   final Future<String?> Function() token;
+  final String? Function() emailOtpToken;
   final Dio dio;
   final Future<bool> Function() refresh;
+
+  static const _emailOtpHeader = "X-Email-Otp-Token";
 
   static const _retriedKey = "mifsRetriedAfterRefresh";
 
@@ -238,6 +252,7 @@ class _AccessTokenInterceptor extends Interceptor {
     // call and keep the request anonymous even when someone is signed in.
     if (_isPublic(options)) {
       options.headers.remove("Authorization");
+      options.headers.remove(_emailOtpHeader);
       handler.next(options);
       return;
     }
@@ -246,6 +261,12 @@ class _AccessTokenInterceptor extends Interceptor {
       options.headers.remove("Authorization");
     } else {
       options.headers["Authorization"] = "Bearer $value";
+    }
+    final grant = emailOtpToken();
+    if (grant == null || grant.isEmpty) {
+      options.headers.remove(_emailOtpHeader);
+    } else {
+      options.headers[_emailOtpHeader] = grant;
     }
     handler.next(options);
   }

@@ -4,6 +4,13 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 
 ## What's in this release
 
+- **Email code verification** for password sign-ins: after the password step, a six-digit code is sent to the account email. The server now requires a verified email grant on every password-session API request, so a password token alone can no longer reach customer, admin or developer endpoints. Google sign-in is unchanged.
+
+- New **New Year 2027 Midnight** experience in the customer app: the shop opens with the cream-and-gold greeting, festive sweets spread, gold 2027 artwork, the day's fresh batch story with switching kitchen times, illustrated quick actions, Today's picks and a dark wine-and-gold footer navigation.
+- The Midnight look carries through the customer app, including Menu, Orders, Basket, Offers, Visit, Chat, Profile and Notifications, while keeping the regular light theme available and adding subtle wine-and-gold accents to admin and developer screens.
+- Customer **Orders** now open a detailed bottom sheet with the order status, pickup time, progress timeline, kitchen note, itemised total and payment/help actions.
+- Opening **Notifications** from the Home bell is now reliable and keeps the unread badge in sync.
+
 - Changing the shop UPI ID or other **Shop settings** now reaches every customer screen immediately — Visit, Orders, order confirmation, and push-triggered refreshes. Saved details are persisted on the device so a cold launch shows the updated UPI ID too.
 - The website now loads shop details fresh for every request, without the previous revalidation delay or service-worker cache, so updated contact and UPI details appear for web visitors right away.
 - Admin accounts keep the admin role. Signing in no longer changes an account's role automatically.
@@ -11,7 +18,7 @@ A family counter for sweets, halwa, savouries and hot bakery — now in your poc
 - New **Developer** role for managing the shop from the Android app. Developer accounts can open the admin console, switch to the customer view and return to admin, and see a DEVELOPER badge on Profile and in the admin More tab. Accounts keep the role assigned to them; signing in never changes an account's role.
 - Developer **Customers** tools now show a distinct Developer label and protect admin, developer and your own account from deactivation, role changes or removal. Added **Remove account** for customers without preorder history; accounts with past preorders stay on record.
 - New developer **Cloudflare usage** screen: today's app-tracked API requests against the 100,000/day free allowance, remaining requests and progress, plus documented Worker CPU, D1 read/write and storage limits. A note clarifies that Cloudflare's dashboard remains authoritative for account-wide usage.
-- Customer **Orders** refreshed with an at-a-glance overview and clearer order cards showing pickup, items, total and pay-at-pickup guidance. Each order now has an **Open UPI** action prefilled with the shop UPI ID, order total and order reference, with copy fallback and WhatsApp support.
+- Customer **Orders** refreshed with an at-a-glance overview and clearer order cards showing pickup, items, total and pay-at-pickup guidance. The order detail sheet offers **Open UPI app** prefilled with the shop UPI ID, order total and order reference for active orders (placed, confirmed or ready), with copy fallback and WhatsApp support; completed, cancelled and rejected orders no longer show a payment action.
 - Order confirmation redesigned with a confirmed badge, pickup details, itemised total, counter reminder and direct UPI payment action when a UPI ID is configured.
 - Menu item tap now opens the product sheet with the product name clearly shown above the photo. Adding an item shows an inline confirmation above the menu with its full name, **View basket** and dismiss action instead of a bottom snackbar covering the grid.
 - Admin and developer chat push notifications now reach both roles; generic customer management validates role changes and protects privileged accounts on the API.

@@ -112,7 +112,7 @@ app.use(
   "/api/v1/*",
   cors({
     origin: (origin) => (isAllowedOrigin(origin) ? origin : ""),
-    allowHeaders: ["Authorization", "Content-Type", "Idempotency-Key", "x-dev-uid"],
+    allowHeaders: ["Authorization", "Content-Type", "Idempotency-Key", "x-dev-uid", "X-Email-Otp-Token"],
     allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     exposeHeaders: ["Content-Type"],
     maxAge: 600,
@@ -697,18 +697,18 @@ function emailOtpIdentity(session: Session): { uid: string; email: string } {
 }
 
 app.post("/api/v1/auth/email-otp/request", async (c) => {
-  const session = await requireAuth(c.req.raw, c.env);
+  const session = await requireAuth(c.req.raw, c.env, { allowUnverifiedEmailOtp: true });
   const identity = emailOtpIdentity(session);
   const result = await requestEmailOtp(c.env, identity);
   return c.json(result);
 });
 
 app.post("/api/v1/auth/email-otp/verify", async (c) => {
-  const session = await requireAuth(c.req.raw, c.env);
+  const session = await requireAuth(c.req.raw, c.env, { allowUnverifiedEmailOtp: true });
   const identity = emailOtpIdentity(session);
   const payload = (await c.req.json().catch(() => null)) as { code?: unknown } | null;
   const code = typeof payload?.code === "string" ? payload.code : "";
-  const result = await verifyEmailOtp(c.env, { ...identity, code });
+  const result = await verifyEmailOtp(c.env, { ...identity, code, authTimeMs: session.authTimeMs });
   return c.json(result);
 });
 

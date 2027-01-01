@@ -52,16 +52,31 @@ function friendlyAuthError(error: unknown) {
   if (code === "auth/network-request-failed" || /network/i.test(message)) {
     return "Could not reach the sign-in service.";
   }
+  const otpMessages: Record<string, string> = {
+    otp_invalid: "That code isn't right. Check the email and try again.",
+    otp_expired: "That code has expired. Request a new one.",
+    otp_too_many_attempts: "Too many incorrect attempts. Request a new code.",
+    otp_rate_limited: "Please wait a moment before requesting another code.",
+    email_unavailable: "Email verification is not available right now.",
+    otp_request_failed: "Email verification is not available right now.",
+    otp_session_missing: "Sign in again to request a new code.",
+    otp_failed: "That code couldn't be verified. Try again.",
+  };
+  if (message in otpMessages) return otpMessages[message];
   return "Could not sign in. Check your details and try again.";
 }
 
 export default function LoginPage() {
-  const { signIn, signInWithGoogle, signUp, isFirebase } = useSession();
+  const {
+    signIn, signInWithGoogle, signUp, isFirebase,
+    pendingEmailOtp, verifyEmailOtp, resendEmailOtp, cancelEmailOtp,
+  } = useSession();
   const router = useRouter();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -84,9 +99,47 @@ export default function LoginPage() {
     try {
       if (mode === "signup") await signUp(email, password, name);
       else await signIn(email, password);
+      // Password sessions finish on the verification step below.
+      setMessage("");
+    } catch (error) {
+      setMessage(friendlyAuthError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function verifyCode(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage("");
+    try {
+      await verifyEmailOtp(code);
       router.push("/account");
     } catch (error) {
       setMessage(friendlyAuthError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resendCode() {
+    setBusy(true);
+    setMessage("");
+    try {
+      await resendEmailOtp();
+      setMessage("A fresh code is on its way.");
+    } catch (error) {
+      setMessage(friendlyAuthError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function useAnotherAccount() {
+    setBusy(true);
+    setMessage("");
+    try {
+      await cancelEmailOtp();
     } finally {
       setBusy(false);
     }
@@ -106,6 +159,38 @@ export default function LoginPage() {
             </p>
           </div>
 
+          {pendingEmailOtp ? (
+            <form onSubmit={verifyCode} className="mt-7 space-y-4">
+              <p className="text-sm leading-relaxed text-muted">
+                We emailed a 6-digit code to finish signing in. Enter it below to continue.
+              </p>
+              <label className="block">
+                <span className="eyebrow text-muted">Verification code</span>
+                <input
+                  value={code}
+                  onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  placeholder="123456"
+                  className="mt-2 min-h-12 w-full rounded-xl border border-line bg-cream/50 px-4 text-center text-lg tracking-[0.35em] text-ink outline-none transition focus:border-brand"
+                />
+              </label>
+              {message && <p role={message === "A fresh code is on its way." ? "status" : "alert"} className="mi-auth-error">{message}</p>}
+              <button type="submit" disabled={busy || code.length !== 6} className="button-primary w-full disabled:opacity-60">
+                {busy ? "One moment…" : "Verify code"}
+                {!busy && <ArrowRight size={16} aria-hidden />}
+              </button>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] font-semibold text-muted">
+                <button type="button" onClick={resendCode} disabled={busy} className="underline underline-offset-2 disabled:opacity-60">
+                  Resend code
+                </button>
+                <button type="button" onClick={useAnotherAccount} disabled={busy} className="underline underline-offset-2 disabled:opacity-60">
+                  Use another account
+                </button>
+              </div>
+            </form>
+          ) : (
+            <>
           <div className="mt-7 grid grid-cols-2 gap-1 rounded-full border border-line bg-cream p-1" role="tablist" aria-label="Account access">
             {(["signin", "signup"] as const).map((option) => (
               <button
@@ -151,7 +236,9 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {isFirebase && <p className="mt-3 text-[11px] text-muted">Secured by Firebase. New accounts are ready to use as soon as you sign in.</p>}
+          {isFirebase && <p className="mt-3 text-[11px] text-muted">Secured by Firebase. We email a 6-digit code to confirm each password sign-in.</p>}
+            </>
+          )}
         </section>
 
         <aside className="mi-auth-hero relative hidden overflow-hidden rounded-[2rem] border border-maroon/20 p-9 lg:flex lg:flex-col lg:justify-between">

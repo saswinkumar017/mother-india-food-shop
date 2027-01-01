@@ -1,4 +1,5 @@
 import { auditStatement, getCustomer, newId, type CustomerRow, type Env } from "./db";
+import { EMAIL_OTP_GRANT_HEADER, verifyEmailOtpGrant } from "./email_otp";
 import { ApiError } from "./errors";
 
 export type Role = "guest" | "regular" | "admin" | "developer";
@@ -311,9 +312,36 @@ export async function authenticate(request: Request, env: Env): Promise<Session>
   };
 }
 
-export async function requireAuth(request: Request, env: Env): Promise<Session> {
+/**
+ * Password sign-in JWTs are only half a session: the email OTP second factor
+ * must have been verified for this Firebase auth_time. The OTP request and
+ * verify endpoints themselves opt out so the user can complete that step.
+ * Google sign-in, development identities and guest requests are unchanged.
+ */
+async function requireEmailOtp(request: Request, env: Env, session: Session): Promise<void> {
+  if (session.auth !== "jwt" || session.signInProvider === "google.com") return;
+  const token = request.headers.get(EMAIL_OTP_GRANT_HEADER)?.trim() ?? "";
+  const verified =
+    token.length > 0 &&
+    (await verifyEmailOtpGrant(env, {
+      uid: session.uid,
+      email: session.email ?? "",
+      token,
+      authTimeMs: session.authTimeMs,
+    }));
+  if (!verified) {
+    throw new ApiError(401, "email_otp_required", "Verify your email to continue");
+  }
+}
+
+export async function requireAuth(
+  request: Request,
+  env: Env,
+  options: { allowUnverifiedEmailOtp?: boolean } = {},
+): Promise<Session> {
   const session = await authenticate(request, env);
   if (session.role === "guest") throw new ApiError(401, "unauthorized", "Sign in to continue");
+  if (!options.allowUnverifiedEmailOtp) await requireEmailOtp(request, env, session);
   return session;
 }
 

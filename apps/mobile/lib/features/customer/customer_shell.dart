@@ -42,14 +42,20 @@ class CustomerShell extends StatefulWidget {
 }
 
 class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserver {
-  static const int _chatDestination = 3;
+  static const int _chatDestination = 2;
+  static const int _ordersDestination = 3;
   static const int _profileDestination = 4;
 
   int _index = 0;
   bool _campaignPopupScheduled = false;
 
-  // The shell keeps four embedded pages; the nav still shows five destinations.
-  int get _selectedDestination => _index == 3 ? _profileDestination : _index;
+  // The shell keeps four embedded pages; Chat opens as a route from the
+  // centre of the five-destination bar.
+  int get _selectedDestination => switch (_index) {
+        2 => _ordersDestination,
+        3 => _profileDestination,
+        _ => _index,
+      };
 
   @override
   void initState() {
@@ -134,6 +140,10 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       unawaited(_openChat());
       return;
     }
+    if (destination == _ordersDestination) {
+      _select(2);
+      return;
+    }
     _select(destination == _profileDestination ? 3 : destination);
   }
 
@@ -200,7 +210,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       // campaign art. The other tabs are flat surfaces: give the bar their
       // surface colour, otherwise the platform's contrast scrim paints a grey
       // band above the page.
-      value: _index == 0 ? SystemUiOverlayStyle.light : tabStyle,
+      value: _index == 0 ? heroSystemOverlayStyle : tabStyle,
       child: PopScope(
         canPop: _index == 0,
         onPopInvokedWithResult: (didPop, _) {
@@ -213,11 +223,17 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
             selectedIndex: _selectedDestination,
             onDestinationSelected: _onDestinationSelected,
             destinations: const [
-              FloatingNavDestination(label: "Home", icon: Icons.storefront_outlined, selectedIcon: Icons.storefront_rounded),
-              FloatingNavDestination(label: "Menu", icon: Icons.grid_view_outlined, selectedIcon: Icons.grid_view_rounded),
-              FloatingNavDestination(label: "Orders", icon: Icons.receipt_long_outlined, selectedIcon: Icons.receipt_long_rounded),
+              FloatingNavDestination(
+                  label: "Home", icon: Icons.storefront_outlined, selectedIcon: Icons.storefront_rounded),
+              FloatingNavDestination(
+                  label: "Menu", icon: Icons.grid_view_outlined, selectedIcon: Icons.grid_view_rounded),
+              // Chat sits in the thumb-friendly centre slot: it is the quickest
+              // route to help when an order or pickup question comes up.
               FloatingNavDestination(label: "Chat", icon: Icons.forum_outlined, selectedIcon: Icons.forum_rounded),
-              FloatingNavDestination(label: "Profile", icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded),
+              FloatingNavDestination(
+                  label: "Orders", icon: Icons.receipt_long_outlined, selectedIcon: Icons.receipt_long_rounded),
+              FloatingNavDestination(
+                  label: "Profile", icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded),
             ],
           ),
         ),

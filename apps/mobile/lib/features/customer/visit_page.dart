@@ -76,7 +76,8 @@ class _VisitPageState extends State<VisitPage> {
     final configured = webUri(shop.mapUrl);
     if (configured != null) return configured;
     if (address.isEmpty) return null;
-    return Uri.parse("https://www.google.com/maps/search/?api=1&query=${Uri.encodeQueryComponent("${shop.name}, $address")}");
+    return Uri.parse(
+        "https://www.google.com/maps/search/?api=1&query=${Uri.encodeQueryComponent("${shop.name}, $address")}");
   }
 
   @override
@@ -217,7 +218,10 @@ class _VisitPageState extends State<VisitPage> {
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: Text(
                         "At the counter",
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface),
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -228,13 +232,15 @@ class _VisitPageState extends State<VisitPage> {
                           const _Note(
                             icon: Icons.local_fire_department_outlined,
                             title: "Hot batches through the day",
-                            body: "Puffs, buns and halwa are refreshed morning and evening. Call ahead for a large order.",
+                            body:
+                                "Puffs, buns and halwa are refreshed morning and evening. Call ahead for a large order.",
                           ),
                           const SizedBox(height: 10),
                           const _Note(
                             icon: Icons.cake_outlined,
                             title: "Festival preorders",
-                            body: "Sweets and savouries are made to order during Deepavali, Pongal and family functions.",
+                            body:
+                                "Sweets and savouries are made to order during Deepavali, Pongal and family functions.",
                           ),
                           if (hasUpi) ...[
                             const SizedBox(height: 10),
@@ -338,7 +344,9 @@ class _Shopfront extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text("MOTHER INDIA", style: TextStyle(color: scheme.secondary, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 3)),
+              Text("MOTHER INDIA",
+                  style:
+                      TextStyle(color: scheme.secondary, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 3)),
               const SizedBox(height: 4),
               Text("Come to the counter.", style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: onHero)),
             ],
@@ -384,10 +392,11 @@ class _InfoRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label.toUpperCase(), style: const TextStyle(color: muted, fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+              Text(label, style: const TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w600, height: 1.2)),
               if (badge != null) ...[const SizedBox(height: 5), badge!],
               const SizedBox(height: 3),
-              Text(value, style: TextStyle(color: valueColor ?? ink, fontSize: 14, height: 1.4, fontWeight: FontWeight.w500)),
+              Text(value,
+                  style: TextStyle(color: valueColor ?? ink, fontSize: 14, height: 1.4, fontWeight: FontWeight.w500)),
             ],
           ),
         ),

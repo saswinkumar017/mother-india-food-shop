@@ -124,7 +124,7 @@ class _HomePageState extends State<HomePage> {
         // The hero is dark, so status icons stay light; once the list scrolls
         // its photography under the status bar, this scrim keeps them legible.
         return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle.light,
+          value: heroSystemOverlayStyle,
           child: Stack(
             children: [
               RefreshIndicator(
@@ -136,15 +136,15 @@ class _HomePageState extends State<HomePage> {
                     SliverToBoxAdapter(
                       child: _Hero(
                         user: authService.current.value,
-                        data: data,
-                        onOpenMenu: widget.onOpenMenu,
                         onOpenNotifications: widget.onOpenNotifications,
                         palette: palette,
                         campaignActive: campaign != null,
                       ),
                     ),
                     if (snapshot.connectionState == ConnectionState.waiting && data == null)
-                      SliverFillRemaining(hasScrollBody: false, child: Center(child: CircularProgressIndicator(color: surfaceAccent(context))))
+                      SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Center(child: CircularProgressIndicator(color: surfaceAccent(context))))
                     else if (data != null) ...[
                       if (campaign != null)
                         SliverToBoxAdapter(
@@ -159,21 +159,25 @@ class _HomePageState extends State<HomePage> {
                             onOpenVisit: widget.onOpenVisit,
                           ),
                         ),
+                      if (data.bannerOffer != null)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                            child: _OfferBanner(offer: data.bannerOffer, onTap: widget.onOpenOffers),
+                          ),
+                        ),
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-                          child: _OfferBanner(offer: data.bannerOffer, onTap: widget.onOpenOffers),
-                        ),
-                      ),
-                      const SliverToBoxAdapter(child: _BatchClock()),
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
                           child: Row(
                             children: [
                               _QuickAction(icon: Icons.grid_view_rounded, label: "Menu", onTap: widget.onOpenMenu),
-                              _QuickAction(icon: Icons.shopping_basket_rounded, label: "Basket", onTap: widget.onOpenBasket),
-                              _QuickAction(icon: Icons.store_mall_directory_rounded, label: "Visit", onTap: widget.onOpenVisit),
+                              const SizedBox(width: 10),
+                              _QuickAction(
+                                  icon: Icons.shopping_basket_rounded, label: "Basket", onTap: widget.onOpenBasket),
+                              const SizedBox(width: 10),
+                              _QuickAction(
+                                  icon: Icons.store_mall_directory_rounded, label: "Visit", onTap: widget.onOpenVisit),
                             ],
                           ),
                         ),
@@ -182,12 +186,14 @@ class _HomePageState extends State<HomePage> {
                       SliverToBoxAdapter(child: _Counter(menu: data.menu, onOpenMenu: widget.onOpenMenu)),
                       SliverToBoxAdapter(
                         child: Padding(
-                          padding: EdgeInsets.fromLTRB(20, 22, 20, floatingNavClearance(context)),
+                          padding: EdgeInsets.fromLTRB(20, 20, 20, floatingNavClearance(context) + 4),
                           child: Row(
                             children: [
                               Icon(Icons.schedule_rounded, size: 16, color: surfaceMuted(context)),
                               const SizedBox(width: 8),
-                              Expanded(child: Text(data.shop.hours, style: TextStyle(color: surfaceMuted(context), fontSize: 12))),
+                              Expanded(
+                                  child: Text(data.shop.hours,
+                                      style: TextStyle(color: surfaceMuted(context), fontSize: 12.5))),
                             ],
                           ),
                         ),
@@ -203,9 +209,13 @@ class _HomePageState extends State<HomePage> {
                               children: [
                                 Icon(Icons.wifi_off_rounded, size: 40, color: surfaceMuted(context)),
                                 const SizedBox(height: 12),
-                                Text("The counter is out of reach right now.", style: TextStyle(color: surfaceMuted(context))),
+                                Text("The counter is out of reach right now.",
+                                    style: TextStyle(color: surfaceMuted(context))),
                                 const SizedBox(height: 16),
-                                OutlinedButton(onPressed: _refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
+                                OutlinedButton(
+                                    onPressed: _refresh,
+                                    style: surfaceOutlinedButtonStyle(context),
+                                    child: const Text("Try again")),
                               ],
                             ),
                           ),
@@ -242,16 +252,12 @@ class _HomePageState extends State<HomePage> {
 class _Hero extends StatelessWidget {
   const _Hero({
     required this.user,
-    required this.data,
-    required this.onOpenMenu,
     required this.onOpenNotifications,
     required this.palette,
     required this.campaignActive,
   });
 
   final AuthUser? user;
-  final _HomeData? data;
-  final VoidCallback onOpenMenu;
   final VoidCallback onOpenNotifications;
   final CampaignPalette palette;
   final bool campaignActive;
@@ -267,7 +273,8 @@ class _Hero extends StatelessWidget {
     final name = user?.name.split(" ").first ?? "friend";
     final onHero = campaignActive ? readableTextOn(palette.primary, preferred: paper) : cream;
     final brandAccent = campaignActive ? readableTextOn(palette.primary, preferred: palette.accent) : marigold;
-    final colors = campaignActive ? [palette.primary, Color.lerp(palette.primary, palette.accent, 0.55)!] : const [maroon, brand];
+    final colors =
+        campaignActive ? [palette.primary, Color.lerp(palette.primary, palette.accent, 0.55)!] : const [maroon, brand];
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
@@ -276,7 +283,7 @@ class _Hero extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -301,27 +308,27 @@ class _Hero extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          "MOTHER INDIA",
+                          "Mother India",
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
+                            fontFamily: displayFamily,
                             color: onHero,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.8,
-                            height: 1.1,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w700,
+                            height: 1.05,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 1),
                         Text(
-                          "FOOD SHOP",
+                          "Food Shop",
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: brandAccent,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 2.2,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.2,
                             height: 1.1,
                           ),
                         ),
@@ -348,73 +355,22 @@ class _Hero extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 26),
-              Text("$greeting,", style: TextStyle(color: onHero.withValues(alpha: 0.80), fontSize: 14)),
-              const SizedBox(height: 2),
-              Text(name, style: Theme.of(context).textTheme.displayMedium?.copyWith(color: onHero)),
-              const SizedBox(height: 8),
+              const SizedBox(height: 28),
+              Text(
+                "$greeting,",
+                style: TextStyle(color: onHero.withValues(alpha: 0.82), fontSize: 14, fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                name,
+                style: Theme.of(context).textTheme.displayMedium?.copyWith(color: onHero, fontSize: 36, height: 1.04),
+              ),
+              const SizedBox(height: 10),
               Text(
                 "The counter is warm, the sweets are fresh. What are we carrying home today?",
-                style: TextStyle(color: onHero.withValues(alpha: 0.82), fontSize: 13, height: 1.45),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  _Pill(
-                    icon: Icons.local_fire_department_outlined,
-                    label: data == null ? "—" : "${data!.menu.products.length}",
-                    caption: "On the counter",
-                    onTap: onOpenMenu,
-                  ),
-                ],
+                style: TextStyle(color: onHero.withValues(alpha: 0.84), fontSize: 14, height: 1.45),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Pill extends StatelessWidget {
-  const _Pill({required this.icon, required this.label, required this.caption, this.onTap});
-
-  final IconData icon;
-  final String label;
-  final String caption;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Semantics(
-        button: onTap != null,
-        label: "$caption: $label",
-        child: GestureDetector(
-          onTap: onTap,
-          behavior: HitTestBehavior.opaque,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-            ),
-            child: Row(
-              children: [
-                Icon(icon, color: Theme.of(context).colorScheme.secondary, size: 18),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: cream, fontSize: 14, fontWeight: FontWeight.w600)),
-                      Text(caption, style: const TextStyle(color: Color(0xFFD8BFA9), fontSize: 10)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
@@ -430,159 +386,72 @@ class _OfferBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (offer == null) return const SizedBox.shrink();
+    final current = offer;
+    if (current == null) return const SizedBox.shrink();
     // The offer ribbon is the campaign accent card; Default reproduces the
     // marigold/maroon strip, a festival wears its own accent.
     final palette = CampaignScope.maybeOf(context)?.palette ?? CampaignPalette.base;
     final onAccent = readableTextOn(palette.accent, preferred: maroon);
-    final light = Color.lerp(palette.accent, paper, 0.22)!;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(18),
+    final light = Color.lerp(palette.accent, paper, 0.24)!;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
         decoration: BoxDecoration(
           gradient: LinearGradient(colors: [palette.accent, light]),
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(20),
         ),
-        child: Row(
-          children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(color: onAccent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
-              child: Icon(Icons.local_offer_rounded, color: onAccent),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(offer!.valueLabel.toUpperCase(), style: TextStyle(color: onAccent, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
-                  const SizedBox(height: 3),
-                  Text(offer!.title, style: TextStyle(color: onAccent, fontSize: 17, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 2),
-                  Text(offer!.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: onAccent.withValues(alpha: 0.75), fontSize: 12)),
-                ],
-              ),
-            ),
-            Icon(Icons.arrow_forward_rounded, color: onAccent),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A small, tappable "fresh through the day" dial. Mirrors the web hero's
-/// batch clock so the two surfaces tell the same story in their own idiom.
-class _BatchClock extends StatefulWidget {
-  const _BatchClock();
-
-  @override
-  State<_BatchClock> createState() => _BatchClockState();
-}
-
-class _BatchClockState extends State<_BatchClock> {
-  static const _batches = [
-    ("6 AM", "Halwa on the stove", "The first pot is stirred before the shutters open."),
-    ("9 AM", "First bread batch", "Sweet bread and buns come out warm."),
-    ("4 PM", "Murukku & mixture", "Crisp batches are packed for the evening rush."),
-    ("7 PM", "Festive sweets", "Laddu and mysore pak are finished by hand."),
-  ];
-  static const _batchMinutes = [6 * 60, 9 * 60, 16 * 60, 19 * 60];
-
-  /// Highlights the batch the shop is actually on, not a fixed 6 AM.
-  static int _currentBatch() {
-    final now = DateTime.now();
-    final minutes = now.hour * 60 + now.minute;
-    var index = 0;
-    for (var i = 0; i < _batchMinutes.length; i++) {
-      if (minutes >= _batchMinutes[i]) index = i;
-    }
-    return index;
-  }
-
-  int _active = _currentBatch();
-
-  @override
-  Widget build(BuildContext context) {
-    final batch = _batches[_active];
-    final scheme = Theme.of(context).colorScheme;
-    // The batch card is a deep campaign panel with accent highlights: maroon
-    // and marigold for Default, evergreen and gold for Christmas.
-    final card = scheme.primary;
-    final accent = scheme.secondary;
-    final onCard = readableTextOn(card, preferred: cream);
-    final onAccent = readableTextOn(accent, preferred: card);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: card,
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: [BoxShadow(color: card.withValues(alpha: 0.28), blurRadius: 20, offset: const Offset(0, 10))],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            child: Row(
               children: [
-                Icon(Icons.schedule_rounded, color: accent, size: 16),
-                const SizedBox(width: 8),
-                Text(
-                  "FRESH THROUGH THE DAY",
-                  style: TextStyle(color: accent, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.5),
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration:
+                      BoxDecoration(color: onAccent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                  child: Icon(Icons.local_offer_rounded, color: onAccent, size: 21),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        current.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: onAccent, fontSize: 16, fontWeight: FontWeight.w700, height: 1.2),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        current.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: onAccent.withValues(alpha: 0.80), fontSize: 12.5, height: 1.35),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      current.valueLabel,
+                      style: TextStyle(color: onAccent, fontSize: 12, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 2),
+                    Icon(Icons.chevron_right_rounded, color: onAccent, size: 20),
+                  ],
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Text(batch.$2, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: onCard, fontSize: 17)),
-            const SizedBox(height: 4),
-            Text(
-              batch.$3,
-              style: TextStyle(color: onCard.withValues(alpha: 0.7), fontSize: 12, height: 1.4),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                for (var i = 0; i < _batches.length; i++) ...[
-                  Expanded(
-                    child: Semantics(
-                      button: true,
-                      selected: _active == i,
-                      label: "${_batches[i].$1}, ${_batches[i].$2}",
-                      child: GestureDetector(
-                        onTap: () => setState(() => _active = i),
-                        behavior: HitTestBehavior.opaque,
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          decoration: BoxDecoration(
-                            color: _active == i ? accent : Colors.white.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: _active == i ? accent : Colors.white.withValues(alpha: 0.16),
-                            ),
-                          ),
-                          child: Text(
-                            _batches[i].$1,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: _active == i ? onAccent : onCard.withValues(alpha: 0.78),
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (i < _batches.length - 1) const SizedBox(width: 7),
-                ],
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -598,29 +467,45 @@ class _QuickAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
     return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: paper,
-                  borderRadius: BorderRadius.circular(17),
-                  border: Border.all(color: line),
-                ),
-                // The tile itself is cream paper, so the icon uses the campaign
-                // primary (maroon / evergreen), not the on-surface accent.
-                child: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 24),
+      child: Container(
+        height: 58,
+        decoration: BoxDecoration(
+          color: paper,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: line),
+          boxShadow: [
+            BoxShadow(
+              color: ink.withValues(alpha: 0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, color: primary, size: 21),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ink),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
-              Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface)),
-            ],
+            ),
           ),
         ),
       ),
@@ -636,49 +521,77 @@ class _Picks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final products = (data.menu.products.where((product) => product.isFeatured).toList()..addAll(data.menu.products)).take(8).toList();
+    final products = (data.menu.products.where((product) => product.isFeatured).toList()..addAll(data.menu.products))
+        .take(8)
+        .toList();
     if (products.isEmpty) return const SizedBox.shrink();
+    final accent = surfaceAccent(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 26, 20, 12),
+          padding: const EdgeInsets.fromLTRB(20, 28, 20, 12),
           child: Row(
             children: [
-              Text("Today's picks", style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
+              Text("Today's picks",
+                  style: Theme.of(context)
+                      .textTheme
+                      .headlineSmall
+                      ?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
               const Spacer(),
               TextButton(onPressed: onOpenMenu, style: surfaceTextButtonStyle(context), child: const Text("See all")),
             ],
           ),
         ),
         SizedBox(
-          height: 208,
+          height: 218,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 20),
             itemCount: products.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            separatorBuilder: (_, __) => const SizedBox(width: 14),
             itemBuilder: (context, index) {
               final product = products[index];
               final price = data.prices[product.id] ?? product.pricePaise;
               return SizedBox(
-                width: 156,
-                child: GestureDetector(
-                  onTap: onOpenMenu,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(height: 132, child: CounterImage(path: product.imageUrl, radius: 18)),
-                      const SizedBox(height: 8),
-                      Text(
-                        product.label(tamilEnabled.value),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Theme.of(context).colorScheme.onSurface),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(formatPaise(price), style: TextStyle(color: surfaceAccent(context), fontWeight: FontWeight.w700, fontSize: 13)),
-                    ],
+                width: 168,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: onOpenMenu,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          height: 146,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18),
+                            boxShadow: [
+                              BoxShadow(
+                                color: ink.withValues(alpha: 0.06),
+                                blurRadius: 12,
+                                offset: const Offset(0, 5),
+                              ),
+                            ],
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: CounterImage(path: product.imageUrl, radius: 18),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          product.label(tamilEnabled.value),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: ink),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          formatPaise(price),
+                          style: TextStyle(color: accent, fontWeight: FontWeight.w700, fontSize: 13.5),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -698,49 +611,86 @@ class _Counter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (menu.categories.isEmpty) return const SizedBox.shrink();
+    final primary = Theme.of(context).colorScheme.primary;
+    final accent = Theme.of(context).colorScheme.secondary;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 26, 20, 10),
-          child: Text("The counter", style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
+          padding: const EdgeInsets.fromLTRB(20, 28, 20, 10),
+          child: Text("The counter",
+              style:
+                  Theme.of(context).textTheme.headlineSmall?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
         ),
-        for (final category in menu.categories)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-            child: Material(
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Container(
+            decoration: BoxDecoration(
               color: paper,
-              borderRadius: BorderRadius.circular(16),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: onOpenMenu,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(12)),
-                        child: Icon(Icons.bakery_dining_rounded, color: Theme.of(context).colorScheme.primary, size: 20),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: line),
+              boxShadow: [
+                BoxShadow(
+                  color: ink.withValues(alpha: 0.04),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Material(
+              color: Colors.transparent,
+              child: Column(
+                children: [
+                  for (final (i, category) in menu.categories.indexed) ...[
+                    if (i > 0) const Divider(height: 1, indent: 66),
+                    InkWell(
+                      onTap: onOpenMenu,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                        child: Row(
                           children: [
-                            Text(category.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                            Text("${menu.inCategory(category.id).length} items", style: const TextStyle(color: muted, fontSize: 11)),
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: accent.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(Icons.bakery_dining_rounded, color: primary, size: 19),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    category.name,
+                                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5, color: ink),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    () {
+                                      final count = menu.inCategory(category.id).length;
+                                      return "$count ${count == 1 ? "item" : "items"}";
+                                    }(),
+                                    style: const TextStyle(color: muted, fontSize: 12),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right_rounded, color: muted, size: 21),
                           ],
                         ),
                       ),
-                      const Icon(Icons.chevron_right_rounded, color: muted),
-                    ],
-                  ),
-                ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
+        ),
       ],
     );
   }

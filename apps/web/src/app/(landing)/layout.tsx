@@ -2,12 +2,14 @@ import type { Metadata, Viewport } from "next";
 import "./landing.css";
 import { BrandHeader } from "@/components/brand-header";
 import { SessionProvider } from "@/components/session-provider";
+import { landingCampaignView } from "@/lib/campaign-landing";
+import { getCampaignContent } from "@/lib/public-content";
+import { getSiteUrl } from "@/lib/site-url";
 import { LandingFooter } from "./landing-footer";
 import { LandingSprite } from "./landing-sprite";
-import { getSiteUrl } from "@/lib/site-url";
 
 const siteUrl = getSiteUrl();
-const socialImage = siteUrl ? new URL("/images/banquet.webp", siteUrl).toString() : undefined;
+const socialImage = siteUrl ? new URL("/images/banquet-clean.webp", siteUrl).toString() : undefined;
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,
@@ -39,9 +41,25 @@ const LANGUAGE_SCRIPT = `try{if(localStorage.getItem("mi-language")==="ta"){docu
 // the reference fonts, CSS and sprite. Moving between `/` and a (site) route
 // therefore performs a full document reload and remounts SessionProvider. The
 // isolation is worth the reload until the two layouts can be merged safely.
-export default function LandingLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function LandingLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const campaign = landingCampaignView(await getCampaignContent());
+  const themeStyle = campaign
+    ? ({
+        "--campaign-primary": campaign.theme.primary,
+        "--campaign-accent": campaign.theme.accent,
+        "--campaign-surface": campaign.theme.surface,
+        "--campaign-on-surface": campaign.theme.onSurface,
+      } as React.CSSProperties)
+    : undefined;
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      data-campaign={campaign ? "active" : undefined}
+      data-celebration={campaign?.celebration}
+      style={themeStyle}
+    >
       <body>
         <script dangerouslySetInnerHTML={{ __html: LANGUAGE_SCRIPT }} />
         <LandingSprite />
@@ -50,6 +68,22 @@ export default function LandingLayout({ children }: Readonly<{ children: React.R
           <span className="lang-ta">உள்ளடக்கத்திற்குச் செல்க</span>
         </a>
         <SessionProvider>
+          {campaign && (
+            <div className="campaign-bar" role="region" aria-label={campaign.badge}>
+              <div className="wrap">
+                <p>
+                  <strong>{campaign.badge}</strong>
+                  {" - "}
+                  <span className="lang-en">{campaign.barText}</span>
+                  <span className="lang-ta">{campaign.barText}</span>
+                </p>
+                <a className="campaign-bar-link" href={campaign.barCtaHref}>
+                  <span className="lang-en">{campaign.barCtaLabel}</span>
+                  <span className="lang-ta">மெனு பார்க்க</span>
+                </a>
+              </div>
+            </div>
+          )}
           <BrandHeader variant="landing" />
           <main id="main" tabIndex={-1}>
             {children}

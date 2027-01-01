@@ -216,4 +216,52 @@ describe("Firebase session", () => {
     });
     await waitFor(() => expect(screen.getByTestId("role").textContent).toBe("guest"));
   });
+
+  it("holds a password sign-in for the emailed code and attaches the grant afterwards", async () => {
+    let grantIssued = false;
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      const target = String(url);
+      if (target.endsWith("/api/v1/me")) {
+        const headers = init?.headers as Record<string, string>;
+        if (!grantIssued || headers["X-Email-Otp-Token"] !== "grant-1") {
+          return jsonResponse(401, { error: "email_otp_required" });
+        }
+        return jsonResponse(200, {
+          session: { role: "admin", uid: "u-admin", name: "Owner" },
+          customer: { name: "Owner" },
+        });
+      }
+      if (target.endsWith("/auth/email-otp/request")) {
+        expect((init?.headers as Record<string, string>).Authorization).toBe("Bearer token-1");
+        return jsonResponse(200, { sent: true });
+      }
+      if (target.endsWith("/auth/email-otp/verify")) {
+        expect((init?.headers as Record<string, string>).Authorization).toBe("Bearer token-1");
+        grantIssued = true;
+        return jsonResponse(200, { verified: true, emailOtpToken: "grant-1" });
+      }
+      return jsonResponse(200, {});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<SessionProvider><Probe /></SessionProvider>);
+    await act(async () => {
+      mocks.authListeners.forEach((listener) => listener(mocks.user));
+    });
+    await waitFor(() => expect(sessionValue?.pendingEmailOtp).toBe(true));
+    expect(screen.getByTestId("role").textContent).toBe("guest");
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/auth/email-otp/request"))).toBe(true);
+
+    await act(async () => {
+      await sessionValue!.verifyEmailOtp("123456");
+    });
+    await waitFor(() => expect(screen.getByTestId("role").textContent).toBe("admin"));
+    expect(sessionValue?.pendingEmailOtp).toBe(false);
+    expect(window.localStorage.getItem("mifs_email_otp_token")).toBe("grant-1");
+
+    await sessionValue!.api("/orders");
+    const apiCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/api/v1/orders"));
+    const headers = apiCall?.[1]?.headers as Headers;
+    expect(headers.get("X-Email-Otp-Token")).toBe("grant-1");
+  });
 });

@@ -29,8 +29,8 @@ class _OffersPageState extends State<OffersPage> {
 
   Future<void> _refresh() async {
     setState(() {
-        _data = _load(refresh: true);
-      });
+      _data = _load(refresh: true);
+    });
     await _data;
   }
 
@@ -77,7 +77,10 @@ class _OffersPageState extends State<OffersPage> {
                       icon: Icons.wifi_off_rounded,
                       title: "The offer board is out of reach",
                       body: "Check your connection and pull down to try again.",
-                      action: OutlinedButton(onPressed: _refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again")),
+                      action: OutlinedButton(
+                          onPressed: _refresh,
+                          style: surfaceOutlinedButtonStyle(context),
+                          child: const Text("Try again")),
                     ),
                   );
                 }
@@ -89,23 +92,27 @@ class _OffersPageState extends State<OffersPage> {
                   return [source[index], ...source.sublist(0, index), ...source.sublist(index + 1)];
                 }
 
-                final offers = prioritize(snapshot.data ?? const []);                if (offers.isEmpty) {
-
+                final offers = prioritize(snapshot.data ?? const []);
+                if (offers.isEmpty) {
                   return SliverFillRemaining(
                     hasScrollBody: false,
                     child: _Empty(
                       icon: Icons.local_offer_outlined,
                       title: "No offers running",
-                      body: "The counter is between festivals. New offers appear here the moment the shop publishes them.",
-                      action: OutlinedButton(onPressed: _refresh, style: surfaceOutlinedButtonStyle(context), child: const Text("Check again")),
+                      body:
+                          "The counter is between festivals. New offers appear here the moment the shop publishes them.",
+                      action: OutlinedButton(
+                          onPressed: _refresh,
+                          style: surfaceOutlinedButtonStyle(context),
+                          child: const Text("Check again")),
                     ),
                   );
                 }
                 return SliverList(
                   delegate: SliverChildListDelegate([
-                    const _SectionHeading(title: "Running now", caption: "Open to everyone — just come to the counter."),
-                    for (final offer in offers)
-                      _OfferCard(offer: offer, highlighted: offer.id == widget.focusOfferId),
+                    const _SectionHeading(
+                        title: "Running now", caption: "Open to everyone — just come to the counter."),
+                    for (final offer in offers) _OfferCard(offer: offer, highlighted: offer.id == widget.focusOfferId),
                     const _FinePrint(),
                   ]),
                 );
@@ -218,9 +225,11 @@ class _SectionHeading extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
+          Text(title,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 2),
-          Text(caption, style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72), fontSize: 12)),
+          Text(caption,
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72), fontSize: 12)),
         ],
       ),
     );
@@ -274,12 +283,18 @@ class _OfferCard extends StatelessWidget {
                         color: scheme.secondary,
                         borderRadius: BorderRadius.circular(999),
                         boxShadow: [
-                          BoxShadow(color: scheme.primary.withValues(alpha: 0.18), blurRadius: 12, offset: const Offset(0, 4)),
+                          BoxShadow(
+                              color: scheme.primary.withValues(alpha: 0.18),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4)),
                         ],
                       ),
                       child: Text(
-                        offer.valueLabel.toUpperCase(),
-                        style: TextStyle(color: readableTextOn(scheme.secondary, preferred: ink), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1),
+                        offer.valueLabel,
+                        style: TextStyle(
+                            color: readableTextOn(scheme.secondary, preferred: ink),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800),
                       ),
                     ),
                   ),
@@ -366,13 +381,20 @@ class _Empty extends StatelessWidget {
             Container(
               width: 64,
               height: 64,
-              decoration: BoxDecoration(color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.16), shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.16), shape: BoxShape.circle),
               child: Icon(icon, color: surfaceAccent(context), size: 28),
             ),
             const SizedBox(height: 16),
-            Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
+            Text(title,
+                textAlign: TextAlign.center,
+                style:
+                    Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
             const SizedBox(height: 6),
-            Text(body, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72), fontSize: 13, height: 1.5)),
+            Text(body,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72), fontSize: 13, height: 1.5)),
             const SizedBox(height: 18),
             action,
           ],

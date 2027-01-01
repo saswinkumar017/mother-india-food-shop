@@ -4,6 +4,7 @@ import "package:flutter/material.dart";
 import "package:intl/intl.dart";
 
 import "../../core/auth_service.dart";
+import "../../core/contact.dart";
 import "../../core/contact_actions.dart";
 import "../../core/content_repository.dart";
 import "../../core/floating_nav_bar.dart";
@@ -11,8 +12,8 @@ import "../../core/models.dart";
 import "../../core/shop_chrome.dart";
 import "../../core/theme.dart";
 
-final _savedAtFormat = DateFormat("dd MMM · hh:mm a");
 final _pickupAtFormat = DateFormat("d MMM yyyy · hh:mm a");
+final _pickupShortFormat = DateFormat("d MMM · h:mm a");
 final _placedAtFormat = DateFormat("d MMM yyyy · hh:mm a");
 
 String _orderShortNumber(String id) {
@@ -35,6 +36,13 @@ String _orderItemsSummary(Map<String, dynamic> order) {
 String _orderPickupSummary(Map<String, dynamic> order) {
   final pickup = DateTime.tryParse(order["pickupAt"] as String? ?? "");
   return pickup == null ? "pickup time not set" : _pickupAtFormat.format(pickup.toLocal());
+}
+
+String _orderStatusLabel(String status) {
+  final trimmed = status.trim();
+  if (trimmed.isEmpty) return "Placed";
+  final words = trimmed.replaceAll("_", " ");
+  return words[0].toUpperCase() + words.substring(1);
 }
 
 /// Clear, human-readable details placed in the chat composer so the shop can
@@ -122,8 +130,8 @@ class _OrdersPageState extends State<OrdersPage> {
 
   Future<void> _reload() async {
     setState(() {
-        _data = _load(refresh: true);
-      });
+      _data = _load(refresh: true);
+    });
     await Future.wait<Object?>([_data, _refreshShop()]);
   }
 
@@ -162,7 +170,8 @@ class _OrdersPageState extends State<OrdersPage> {
                   Text(
                     "Orders unavailable",
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface),
+                    style: TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -171,15 +180,18 @@ class _OrdersPageState extends State<OrdersPage> {
                     style: TextStyle(color: surfaceMuted(context), fontSize: 13, height: 1.5),
                   ),
                   const SizedBox(height: 20),
-                  Center(child: OutlinedButton(onPressed: _reload, style: surfaceOutlinedButtonStyle(context), child: const Text("Try again"))),
+                  Center(
+                      child: OutlinedButton(
+                          onPressed: _reload,
+                          style: surfaceOutlinedButtonStyle(context),
+                          child: const Text("Try again"))),
                 ],
               ),
             );
           }
           final orders = [...account.orders];
-          final focusIndex = widget.focusOrderId == null
-              ? -1
-              : orders.indexWhere((order) => order["id"] == widget.focusOrderId);
+          final focusIndex =
+              widget.focusOrderId == null ? -1 : orders.indexWhere((order) => order["id"] == widget.focusOrderId);
           if (focusIndex > 0) orders.insert(0, orders.removeAt(focusIndex));
           return RefreshIndicator(
             color: surfaceAccent(context),
@@ -192,7 +204,12 @@ class _OrdersPageState extends State<OrdersPage> {
                       const SizedBox(height: 60),
                       Icon(Icons.receipt_long_outlined, size: 46, color: surfaceMuted(context)),
                       const SizedBox(height: 14),
-                      Text("No preorders yet", textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface)),
+                      Text("No preorders yet",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              color: Theme.of(context).colorScheme.onSurface)),
                       const SizedBox(height: 6),
                       Text(
                         "Pick something from the counter and it will appear here, with its pickup slot.",
@@ -200,55 +217,35 @@ class _OrdersPageState extends State<OrdersPage> {
                         style: TextStyle(color: surfaceMuted(context), fontSize: 13, height: 1.5),
                       ),
                       const SizedBox(height: 20),
-                      FilledButton(onPressed: widget.onOpenMenu, style: surfaceFilledButtonStyle(context), child: const Text("Browse the menu")),
+                      FilledButton(
+                          onPressed: widget.onOpenMenu,
+                          style: surfaceFilledButtonStyle(context),
+                          child: const Text("Browse the menu")),
                     ],
                   )
                 : ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(20, 8, 20, floatingNavClearance(context)),
+                    padding: EdgeInsets.fromLTRB(20, 8, 20, floatingNavClearance(context) + 8),
                     itemCount: orders.length + 1,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (context, index) => index == 0
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.07),
-                                  borderRadius: BorderRadius.circular(18),
-                                  border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.16)),
+                        ? Padding(
+                            padding: const EdgeInsets.fromLTRB(2, 0, 2, 4),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Text(
+                                  "${orders.length} ${orders.length == 1 ? "preorder" : "preorders"}",
+                                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 18, color: ink),
                                 ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Icon(Icons.receipt_long_rounded, size: 22, color: Theme.of(context).colorScheme.primary),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            "${orders.length} ${orders.length == 1 ? "preorder" : "preorders"} in your account",
-                                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            "Show your order number at the counter. Payment is confirmed by the staff when you collect.",
-                                            style: TextStyle(color: surfaceMuted(context), fontSize: 11.5, height: 1.4),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
+                                const Spacer(),
+                                Text(
+                                  "Tap for details",
+                                  style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w500),
                                 ),
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                "Saved ${_savedAtFormat.format(account.savedAt.toLocal())}",
-                                style: TextStyle(color: surfaceMuted(context, alpha: 0.7), fontSize: 11),
-                              ),
-                            ],
+                              ],
+                            ),
                           )
                         : _OrderCard(
                             order: orders[index - 1],
@@ -276,22 +273,27 @@ class _OrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final status = order["status"] as String? ?? "placed";
     final id = order["id"] as String? ?? "";
-    final items = ((order["items"] as List?) ?? const []).cast<Map<String, dynamic>>();
     final total = order["totalPaise"] as int? ?? 0;
     final pickup = DateTime.tryParse(order["pickupAt"] as String? ?? "");
-    final number = id.isEmpty ? "" : id.split("-").last.toUpperCase();
+    final number = _orderShortNumber(id);
+    final primary = Theme.of(context).colorScheme.primary;
+    final isOpen = status == "placed" || status == "confirmed" || status == "ready";
+    final pickupLabel =
+        pickup == null ? "Pickup time not set" : "Pickup ${_pickupShortFormat.format(pickup.toLocal())}";
     return Container(
       decoration: BoxDecoration(
-        color: paper,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: highlighted ? Theme.of(context).colorScheme.primary : line, width: highlighted ? 2 : 1),
-        boxShadow: [
-          BoxShadow(
-            color: ink.withValues(alpha: 0.035),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: isOpen ? paper : cream,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: highlighted ? primary : line, width: highlighted ? 2 : 1),
+        boxShadow: isOpen && !highlighted
+            ? [
+                BoxShadow(
+                  color: ink.withValues(alpha: 0.035),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : null,
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
@@ -300,151 +302,91 @@ class _OrderCard extends StatelessWidget {
           key: ValueKey("order-card-$id"),
           onTap: () => _openOrderDetails(context),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 14, 14, 12),
             child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.09),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(Icons.shopping_bag_outlined, color: Theme.of(context).colorScheme.primary, size: 21),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      "PREORDER",
-                      style: TextStyle(color: muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _orderItemsSummary(order),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style:
+                                const TextStyle(color: ink, fontSize: 14.5, fontWeight: FontWeight.w600, height: 1.25),
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              const Icon(Icons.schedule_rounded, size: 14, color: muted),
+                              const SizedBox(width: 5),
+                              Flexible(
+                                child: Text(
+                                  pickupLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: muted, fontSize: 12.5, fontWeight: FontWeight.w500),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      id.isEmpty ? "Preorder" : "#$number",
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                    const SizedBox(width: 12),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          formatPaise(total),
+                          style: TextStyle(color: primary, fontWeight: FontWeight.w800, fontSize: 15.5, height: 1.2),
+                        ),
+                        const SizedBox(height: 7),
+                        _OrderBadge(
+                          label: _orderStatusLabel(status),
+                          color: statusColor(status),
+                          textColor: statusTextColor(status),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: statusColor(status).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  status.toUpperCase(),
-                  style: TextStyle(color: statusTextColor(status), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.8),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-            decoration: BoxDecoration(
-              color: cream,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: line),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.schedule_rounded, size: 16, color: muted),
-                const SizedBox(width: 7),
-                const Text("Pickup", style: TextStyle(color: muted, fontSize: 11.5)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    pickup == null ? "Time not set" : _pickupAtFormat.format(pickup.toLocal()),
-                    textAlign: TextAlign.right,
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-                  ),
+                const SizedBox(height: 11),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        number.isEmpty ? "Preorder" : "Order #$number",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: muted.withValues(alpha: 0.85),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0.1,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          "View details",
+                          style: TextStyle(color: primary, fontSize: 11.5, fontWeight: FontWeight.w700),
+                        ),
+                        Icon(Icons.chevron_right_rounded, size: 16, color: primary),
+                      ],
+                    ),
+                  ],
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            "ITEMS",
-            style: TextStyle(color: muted, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.1),
-          ),
-          const SizedBox(height: 6),
-          for (final item in items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      item["name"] as String? ?? "",
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13.5),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 40,
-                    child: Text(
-                      "×${item["qty"] ?? 1}",
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: muted, fontSize: 12.5, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 82,
-                    child: Text(
-                      formatPaise((item["lineTotalPaise"] as int?) ?? ((item["pricePaise"] as int? ?? 0) * (item["qty"] as int? ?? 1))),
-                      textAlign: TextAlign.right,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: const TextStyle(fontSize: 12.5),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          const Divider(height: 22),
-          Row(
-            children: [
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text("Total", style: TextStyle(color: muted, fontSize: 11)),
-                  SizedBox(height: 1),
-                  Text("Pay at pickup", style: TextStyle(color: muted, fontSize: 10.5)),
-                ],
-              ),
-              const Spacer(),
-              Text(formatPaise(total), style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w800, fontSize: 19)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _OrderPaymentSection(order: order, shopFuture: shopFuture),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                "Tap for order details",
-                style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 11.5, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(width: 2),
-              Icon(Icons.expand_more_rounded, size: 18, color: Theme.of(context).colorScheme.primary),
-            ],
-          ),
-            ],
-          ),
           ),
         ),
       ),
@@ -452,7 +394,8 @@ class _OrderCard extends StatelessWidget {
   }
 }
 
-Future<void> _showOrderDetails(BuildContext context, {required Map<String, dynamic> order, required Future<Shop> shopFuture}) {
+Future<void> _showOrderDetails(BuildContext context,
+    {required Map<String, dynamic> order, required Future<Shop> shopFuture}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -478,7 +421,8 @@ class _OrderDetailSheet extends StatelessWidget {
     final total = order["totalPaise"] as int? ?? 0;
     final note = (order["note"] as String? ?? "").trim();
     final pickup = DateTime.tryParse(order["pickupAt"] as String? ?? "");
-    final placed = DateTime.tryParse(order["createdAt"] as String? ?? "") ?? DateTime.tryParse(order["updatedAt"] as String? ?? "");
+    final placed = DateTime.tryParse(order["createdAt"] as String? ?? "") ??
+        DateTime.tryParse(order["updatedAt"] as String? ?? "");
     final history = ((order["statusHistory"] as List?) ?? const [])
         .whereType<Map>()
         .map((entry) => Map<String, dynamic>.from(entry))
@@ -510,8 +454,8 @@ class _OrderDetailSheet extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          "ORDER DETAILS",
-                          style: TextStyle(color: muted, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.3),
+                          "Order details",
+                          style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 6),
                         Wrap(
@@ -521,10 +465,16 @@ class _OrderDetailSheet extends StatelessWidget {
                           children: [
                             Text(
                               id.isEmpty ? "Preorder" : "#$number",
-                              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, color: ink) ??
+                              style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall
+                                      ?.copyWith(fontWeight: FontWeight.w700, color: ink) ??
                                   const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: ink),
                             ),
-                            _OrderBadge(label: status.toUpperCase(), color: statusColor(status), textColor: statusTextColor(status)),
+                            _OrderBadge(
+                                label: _orderStatusLabel(status),
+                                color: statusColor(status),
+                                textColor: statusTextColor(status)),
                           ],
                         ),
                       ],
@@ -545,7 +495,7 @@ class _OrderDetailSheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _OrderSectionTitle("PICKUP"),
+                    const _OrderSectionTitle("Pickup"),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
@@ -569,7 +519,9 @@ class _OrderDetailSheet extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  placed == null ? "Placed time not recorded" : "Placed ${_placedAtFormat.format(placed.toLocal())}",
+                                  placed == null
+                                      ? "Placed time not recorded"
+                                      : "Placed ${_placedAtFormat.format(placed.toLocal())}",
                                   style: const TextStyle(fontSize: 11.5, color: muted, fontWeight: FontWeight.w500),
                                 ),
                               ],
@@ -579,7 +531,7 @@ class _OrderDetailSheet extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const _OrderSectionTitle("ORDER PROGRESS"),
+                    const _OrderSectionTitle("Order progress"),
                     if (showProgress)
                       _OrderProgress(status: status, history: history)
                     else
@@ -593,12 +545,14 @@ class _OrderDetailSheet extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            Icon(status == "rejected" ? Icons.block_rounded : Icons.cancel_outlined, size: 18, color: statusTextColor(status)),
+                            Icon(status == "rejected" ? Icons.block_rounded : Icons.cancel_outlined,
+                                size: 18, color: statusTextColor(status)),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 cancelCopy,
-                                style: TextStyle(color: statusTextColor(status), fontSize: 12.5, fontWeight: FontWeight.w600),
+                                style: TextStyle(
+                                    color: statusTextColor(status), fontSize: 12.5, fontWeight: FontWeight.w600),
                               ),
                             ),
                           ],
@@ -606,7 +560,7 @@ class _OrderDetailSheet extends StatelessWidget {
                       ),
                     if (note.isNotEmpty) ...[
                       const SizedBox(height: 18),
-                      const _OrderSectionTitle("NOTE FOR THE COUNTER"),
+                      const _OrderSectionTitle("Note for the counter"),
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(12),
@@ -631,7 +585,7 @@ class _OrderDetailSheet extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 18),
-                    _OrderSectionTitle("ITEMS ($totalQty)"),
+                    _OrderSectionTitle("Items ($totalQty)"),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
@@ -652,7 +606,8 @@ class _OrderDetailSheet extends StatelessWidget {
                                     items[i]["name"] as String? ?? "",
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: ink, height: 1.35),
+                                    style: const TextStyle(
+                                        fontSize: 13, fontWeight: FontWeight.w600, color: ink, height: 1.35),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -669,7 +624,8 @@ class _OrderDetailSheet extends StatelessWidget {
                                   child: Text(
                                     formatPaise(
                                       (items[i]["lineTotalPaise"] as num?)?.toInt() ??
-                                          (((items[i]["pricePaise"] as num?)?.toInt() ?? 0) * ((items[i]["qty"] as num?)?.toInt() ?? 1)),
+                                          (((items[i]["pricePaise"] as num?)?.toInt() ?? 0) *
+                                              ((items[i]["qty"] as num?)?.toInt() ?? 1)),
                                     ),
                                     textAlign: TextAlign.right,
                                     maxLines: 1,
@@ -683,16 +639,18 @@ class _OrderDetailSheet extends StatelessWidget {
                           const Divider(height: 22),
                           Row(
                             children: [
-                              const Text("Total", style: TextStyle(color: muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                              const Text("Total",
+                                  style: TextStyle(color: muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
                               const Spacer(),
-                              Text(formatPaise(total), style: TextStyle(color: primary, fontSize: 18, fontWeight: FontWeight.w800)),
+                              Text(formatPaise(total),
+                                  style: TextStyle(color: primary, fontSize: 18, fontWeight: FontWeight.w800)),
                             ],
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const _OrderSectionTitle("PAYMENT & HELP"),
+                    const _OrderSectionTitle("Payment & help"),
                     _OrderPaymentSection(order: order, shopFuture: shopFuture),
                   ],
                 ),
@@ -754,7 +712,7 @@ class _OrderSectionTitle extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         label,
-        style: const TextStyle(color: muted, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.2),
+        style: const TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -844,53 +802,76 @@ class _OrderPaymentSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
+    final id = order["id"] as String? ?? "";
+    final number = id.isEmpty ? "" : id.split("-").last.toUpperCase();
+    final total = order["totalPaise"] as int? ?? 0;
     return FutureBuilder<Shop>(
       future: shopFuture,
       builder: (context, snapshot) {
         final shop = snapshot.data;
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: primary.withValues(alpha: 0.05),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: primary.withValues(alpha: 0.12)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.payments_outlined, size: 17, color: primary),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: Text(
-                      "Pay at the counter when you collect this order.",
-                      style: const TextStyle(color: muted, fontSize: 11.5, fontWeight: FontWeight.w500, height: 1.4),
-                    ),
-                  ),
-                ],
+        final status = (order["status"] as String? ?? "").trim();
+        final isPayable = status.isEmpty || status == "placed" || status == "confirmed" || status == "ready";
+        final upiId = shop?.upiId.trim() ?? "";
+        final hasUpi = isPayable && isValidUpiId(upiId);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (hasUpi) ...[
+              UpiPayAction(
+                upiId: upiId,
+                payeeName: (shop?.name.trim().isNotEmpty ?? false) ? shop!.name.trim() : "Mother India Food Shop",
+                note: number.isEmpty ? "Preorder" : "Preorder #$number",
+                amountPaise: total,
+                reference: id,
               ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  WhatsAppAction(
-                    number: shop?.whatsappNumber ?? "",
-                    message: orderChatDraftFor(order, includeTotal: false),
-                    label: "WhatsApp about this order",
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: primary,
-                      side: BorderSide(color: primary.withValues(alpha: 0.35)),
-                      minimumSize: const Size(0, 44),
+            ] else if (isPayable)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: primary.withValues(alpha: 0.12)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.payments_outlined, size: 17, color: primary),
+                    const SizedBox(width: 7),
+                    const Expanded(
+                      child: Text(
+                        "Pay at the counter when you collect this order.",
+                        style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w500, height: 1.4),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  status == "completed"
+                      ? "This order is completed. Any payment was settled at the counter."
+                      : "This order is closed. No payment is due.",
+                  style: const TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w500, height: 1.4),
+                ),
               ),
-            ],
-          ),
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: WhatsAppAction(
+                number: shop?.whatsappNumber ?? "",
+                message: orderChatDraftFor(order, includeTotal: false),
+                label: "WhatsApp about this order",
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: primary,
+                  side: BorderSide(color: primary.withValues(alpha: 0.35)),
+                  minimumSize: const Size(0, 44),
+                ),
+              ),
+            ),
+          ],
         );
       },
     );

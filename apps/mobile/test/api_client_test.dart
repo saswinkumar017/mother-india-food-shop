@@ -199,4 +199,26 @@ void main() {
     expect(apiErrorMessage(failure({"error": "server_error", "message": "server_error"})), isNot(contains("_")));
     expect(apiErrorMessage(failure({"error": "validation_error", "message": "Name is required"})), "Name is required");
   });
+  test("email OTP grant header is attached only to authenticated requests", () async {
+    final seen = <Map<String, dynamic>>[];
+    final dio = Dio(BaseOptions(baseUrl: "https://counter.test"));
+    dio.httpClientAdapter = _StubAdapter((options) async {
+      seen.add(Map<String, dynamic>.from(options.headers));
+      return _json('{"ok":true}', 200);
+    });
+    final client = ApiClient(dio: dio);
+    client.setAccessToken("firebase-token");
+    client.setEmailOtpToken("grant-token");
+
+    await client.get("/me");
+    await client.get("/catalog", authenticated: false);
+    client.setEmailOtpToken(null);
+    await client.get("/me");
+
+    expect(seen[0]["Authorization"], "Bearer firebase-token");
+    expect(seen[0]["X-Email-Otp-Token"], "grant-token");
+    expect(seen[1]["Authorization"], isNull);
+    expect(seen[1]["X-Email-Otp-Token"], isNull);
+    expect(seen[2]["X-Email-Otp-Token"], isNull);
+  });
 }

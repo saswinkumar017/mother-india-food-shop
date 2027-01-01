@@ -102,8 +102,7 @@ class _PreorderPageState extends ConsumerState<PreorderPage> with WidgetsBinding
       if (product == null) {
         statuses[line.productId] = "removed";
       } else if (!product.isAvailable || product.availability != "available") {
-        statuses[line.productId] =
-            product.availability == "available" ? "sold_out" : product.availability;
+        statuses[line.productId] = product.availability == "available" ? "sold_out" : product.availability;
       }
     }
     return statuses;
@@ -155,7 +154,8 @@ class _PreorderPageState extends ConsumerState<PreorderPage> with WidgetsBinding
           content: Text("${line.name} removed"),
           action: SnackBarAction(
             label: "Undo",
-            textColor: readableTextOn(Theme.of(context).colorScheme.primary, preferred: Theme.of(context).colorScheme.secondary),
+            textColor: readableTextOn(Theme.of(context).colorScheme.primary,
+                preferred: Theme.of(context).colorScheme.secondary),
             onPressed: () {
               final next = [...ref.read(cartProvider)];
               next.insert(index.clamp(0, next.length), line);
@@ -304,12 +304,19 @@ class _PreorderPageState extends ConsumerState<PreorderPage> with WidgetsBinding
                   child: Icon(Icons.shopping_basket_outlined, color: surfaceAccent(context), size: 34),
                 ),
                 const SizedBox(height: 18),
-                Text("Your basket is empty", style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
+                Text("Your basket is empty",
+                    style: Theme.of(context)
+                        .textTheme
+                        .headlineSmall
+                        ?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
                 const SizedBox(height: 8),
                 Text(
                   "Pick a sweet or a hot bun from the counter and it will wait here for you.",
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72), fontSize: 13, height: 1.5),
+                  style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72),
+                      fontSize: 13,
+                      height: 1.5),
                 ),
                 const SizedBox(height: 22),
                 FilledButton(
@@ -344,7 +351,8 @@ class _PreorderPageState extends ConsumerState<PreorderPage> with WidgetsBinding
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: Center(
-              child: Text("$count ${count == 1 ? "item" : "items"}", style: TextStyle(color: surfaceMuted(context), fontSize: 12.5)),
+              child: Text("$count ${count == 1 ? "item" : "items"}",
+                  style: TextStyle(color: surfaceMuted(context), fontSize: 12.5)),
             ),
           ),
         ],
@@ -353,149 +361,163 @@ class _PreorderPageState extends ConsumerState<PreorderPage> with WidgetsBinding
         color: surfaceAccent(context),
         onRefresh: _checkAvailability,
         child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 6, 20, 30),
-        children: [
-          if (hasBlocked) ...[
-            _AvailabilityNotice(
-              message: _blockedMessage(blocked),
-              onRemove: _removeUnavailable,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 30),
+          children: [
+            if (hasBlocked) ...[
+              _AvailabilityNotice(
+                message: _blockedMessage(blocked),
+                onRemove: _removeUnavailable,
+              ),
+              const SizedBox(height: 12),
+            ],
+            for (final line in lines)
+              Dismissible(
+                key: ValueKey(line.productId),
+                direction: DismissDirection.endToStart,
+                background: Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(right: 22),
+                  alignment: Alignment.centerRight,
+                  decoration: BoxDecoration(color: brand, borderRadius: BorderRadius.circular(18)),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.delete_outline_rounded, color: paper),
+                      SizedBox(width: 6),
+                      Text("Remove", style: TextStyle(color: paper, fontWeight: FontWeight.w600, fontSize: 12)),
+                    ],
+                  ),
+                ),
+                onDismissed: (_) => _remove(line),
+                child: _BasketLine(
+                  item: line,
+                  issue: _lineStatus[line.productId],
+                  onMinus: () => _setQty(line, line.qty - 1),
+                  onPlus: () => _setQty(line, line.qty + 1),
+                  onRemove: () => _remove(line),
+                ),
+              ),
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: widget.onBrowse ?? () => Navigator.pop(context),
+                style: surfaceTextButtonStyle(context),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text("Add something else"),
+              ),
             ),
-            const SizedBox(height: 12),
-          ],
-          for (final line in lines)
-            Dismissible(
-              key: ValueKey(line.productId),
-              direction: DismissDirection.endToStart,
-              background: Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.only(right: 22),
-                alignment: Alignment.centerRight,
-                decoration: BoxDecoration(color: brand, borderRadius: BorderRadius.circular(18)),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
+            const SizedBox(height: 14),
+            Text("Pickup",
+                style:
+                    Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
+            const SizedBox(height: 8),
+            InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: _pickSlot,
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                    color: paper, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
+                child: Row(
                   children: [
-                    Icon(Icons.delete_outline_rounded, color: paper),
-                    SizedBox(width: 6),
-                    Text("Remove", style: TextStyle(color: paper, fontWeight: FontWeight.w600, fontSize: 12)),
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                          color: scheme.secondary.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(13)),
+                      child: Icon(Icons.schedule_rounded, color: scheme.primary, size: 21),
+                    ),
+                    const SizedBox(width: 13),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text("Ready for pickup",
+                              style: TextStyle(
+                                  color: muted, fontSize: 10.5, fontWeight: FontWeight.w600, letterSpacing: 0.8)),
+                          const SizedBox(height: 3),
+                          Text(DateFormat("EEE, dd MMM · hh:mm a").format(_pickup),
+                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.edit_calendar_rounded, color: scheme.primary, size: 20),
                   ],
                 ),
               ),
-              onDismissed: (_) => _remove(line),
-              child: _BasketLine(
-                item: line,
-                issue: _lineStatus[line.productId],
-                onMinus: () => _setQty(line, line.qty - 1),
-                onPlus: () => _setQty(line, line.qty + 1),
-                onRemove: () => _remove(line),
+            ),
+            const SizedBox(height: 20),
+            Text("A note for the counter",
+                style:
+                    Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _note,
+              maxLines: 2,
+              maxLength: 300,
+              textCapitalization: TextCapitalization.sentences,
+              onChanged: (_) => _submitKey = null,
+              decoration: const InputDecoration(
+                hintText: "Less sugar, extra packing, a name on the box…",
+                counterText: "",
               ),
             ),
-          const SizedBox(height: 4),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: widget.onBrowse ?? () => Navigator.pop(context),
-              style: surfaceTextButtonStyle(context),
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text("Add something else"),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text("Pickup", style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
-          const SizedBox(height: 8),
-          InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: _pickSlot,
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
-              child: Row(
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: scheme.primary,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Column(
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(color: scheme.secondary.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(13)),
-                    child: Icon(Icons.schedule_rounded, color: scheme.primary, size: 21),
+                  _SummaryRow(label: "Subtotal", value: formatPaise(total)),
+                  const SizedBox(height: 10),
+                  const _SummaryRow(label: "Payment", value: "At the counter", highlight: true),
+                  const SizedBox(height: 6),
+                  Text(
+                    "Pay at the counter when you collect your preorder. No payment is taken in the app.",
+                    style: TextStyle(color: scheme.onPrimary.withValues(alpha: 0.72), fontSize: 11, height: 1.5),
                   ),
-                  const SizedBox(width: 13),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text("Ready for pickup", style: TextStyle(color: muted, fontSize: 10.5, fontWeight: FontWeight.w600, letterSpacing: 0.8)),
-                        const SizedBox(height: 3),
-                        Text(DateFormat("EEE, dd MMM · hh:mm a").format(_pickup), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
-                      ],
+                  const SizedBox(height: 16),
+                  if (_error != null) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration:
+                          BoxDecoration(color: brand.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(12)),
+                      child: Text(_error!, style: const TextStyle(color: cream, fontSize: 12.5, height: 1.4)),
                     ),
+                    const SizedBox(height: 12),
+                  ],
+                  FilledButton(
+                    key: const Key("place-preorder"),
+                    onPressed: _sending || hasBlocked ? null : _place,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: scheme.secondary,
+                      foregroundColor: readableTextOn(scheme.secondary, preferred: scheme.primary),
+                      minimumSize: const Size.fromHeight(54),
+                    ),
+                    child: _sending
+                        ? SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: readableTextOn(scheme.secondary, preferred: scheme.primary)))
+                        : Text(
+                            hasBlocked
+                                ? "Remove unavailable items to continue"
+                                : "Place preorder · ${formatPaise(total)}",
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
                   ),
-                  Icon(Icons.edit_calendar_rounded, color: scheme.primary, size: 20),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 20),
-          Text("A note for the counter", style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface)),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _note,
-            maxLines: 2,
-            maxLength: 300,
-            textCapitalization: TextCapitalization.sentences,
-            onChanged: (_) => _submitKey = null,
-            decoration: const InputDecoration(
-              hintText: "Less sugar, extra packing, a name on the box…",
-              counterText: "",
-            ),
-          ),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: scheme.primary,
-              borderRadius: BorderRadius.circular(22),
-            ),
-            child: Column(
-              children: [
-                _SummaryRow(label: "Subtotal", value: formatPaise(total)),
-                const SizedBox(height: 10),
-                const _SummaryRow(label: "Payment", value: "At the counter", highlight: true),
-                const SizedBox(height: 6),
-                Text(
-                  "Pay at the counter when you collect your preorder. No payment is taken in the app.",
-                  style: TextStyle(color: scheme.onPrimary.withValues(alpha: 0.72), fontSize: 11, height: 1.5),
-                ),
-                const SizedBox(height: 16),
-                if (_error != null) ...[
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: brand.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(12)),
-                    child: Text(_error!, style: const TextStyle(color: cream, fontSize: 12.5, height: 1.4)),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                FilledButton(
-                  key: const Key("place-preorder"),
-                  onPressed: _sending || hasBlocked ? null : _place,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: scheme.secondary,
-                    foregroundColor: readableTextOn(scheme.secondary, preferred: scheme.primary),
-                    minimumSize: const Size.fromHeight(54),
-                  ),
-                  child: _sending
-                      ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: readableTextOn(scheme.secondary, preferred: scheme.primary)))
-                      : Text(
-                          hasBlocked
-                              ? "Remove unavailable items to continue"
-                              : "Place preorder · ${formatPaise(total)}",
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
@@ -608,8 +630,8 @@ class _BasketLine extends StatelessWidget {
                     key: ValueKey("basket-unavailable-${item.productId}"),
                     style: const TextStyle(color: brand, fontWeight: FontWeight.w700, fontSize: 12),
                   )
-                else
-                  Text(formatPaise(item.pricePaise), style: const TextStyle(color: muted, fontSize: 12)),
+                else if (item.qty > 1)
+                  Text("${formatPaise(item.pricePaise)} each", style: const TextStyle(color: muted, fontSize: 12)),
                 if (unavailable) ...[
                   const SizedBox(height: 2),
                   Text(formatPaise(item.pricePaise), style: const TextStyle(color: muted, fontSize: 11.5)),
@@ -629,7 +651,9 @@ class _BasketLine extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(formatPaise(item.pricePaise * item.qty), style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700, fontSize: 13)),
+                Text(formatPaise(item.pricePaise * item.qty),
+                    style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700, fontSize: 13)),
                 const SizedBox(height: 6),
                 _QtyStepper(qty: item.qty, onMinus: onMinus, onPlus: onPlus),
               ],
@@ -651,7 +675,8 @@ class _QtyStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 48,
-      decoration: BoxDecoration(color: cream, borderRadius: BorderRadius.circular(999), border: Border.all(color: line)),
+      decoration:
+          BoxDecoration(color: cream, borderRadius: BorderRadius.circular(999), border: Border.all(color: line)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -664,7 +689,8 @@ class _QtyStepper extends StatelessWidget {
               child: SizedBox(
                 width: 48,
                 height: 48,
-                child: Icon(qty == 1 ? Icons.delete_outline_rounded : Icons.remove_rounded, size: 17, color: Theme.of(context).colorScheme.primary),
+                child: Icon(qty == 1 ? Icons.delete_outline_rounded : Icons.remove_rounded,
+                    size: 17, color: Theme.of(context).colorScheme.primary),
               ),
             ),
           ),
@@ -675,7 +701,10 @@ class _QtyStepper extends StatelessWidget {
             child: InkWell(
               onTap: onPlus,
               borderRadius: const BorderRadius.horizontal(right: Radius.circular(999)),
-              child: SizedBox(width: 48, height: 48, child: Icon(Icons.add_rounded, size: 17, color: Theme.of(context).colorScheme.primary)),
+              child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Icon(Icons.add_rounded, size: 17, color: Theme.of(context).colorScheme.primary)),
             ),
           ),
         ],
@@ -702,7 +731,8 @@ class _SummaryRow extends StatelessWidget {
         const Spacer(),
         Text(
           value,
-          style: TextStyle(color: highlight ? accentOnCard : onCard, fontWeight: FontWeight.w700, fontSize: highlight ? 13 : 15),
+          style: TextStyle(
+              color: highlight ? accentOnCard : onCard, fontWeight: FontWeight.w700, fontSize: highlight ? 13 : 15),
         ),
       ],
     );
@@ -819,15 +849,16 @@ class _PickupSheetState extends State<_PickupSheet> {
                   selected: _hour == hour,
                   onSelected: (_) => setState(() => _hour = hour),
                   showCheckmark: false,
-                  labelStyle: TextStyle(color: _hour == hour ? Theme.of(context).colorScheme.onPrimary : ink, fontSize: 12, fontWeight: FontWeight.w600),
+                  labelStyle: TextStyle(
+                      color: _hour == hour ? Theme.of(context).colorScheme.onPrimary : ink,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600),
                 ),
             ],
           ),
           const SizedBox(height: 20),
           FilledButton(
-            onPressed: _valid
-                ? () => Navigator.pop(context, _date)
-                : null,
+            onPressed: _valid ? () => Navigator.pop(context, _date) : null,
             child: Text(_valid ? "Use ${DateFormat("EEE, dd MMM · hh:mm a").format(_date)}" : "Choose a later slot"),
           ),
           if (!_valid) ...[
@@ -892,10 +923,8 @@ class _PlacedState extends State<_Placed> {
     final orderId = order["id"] as String? ?? "";
     final number = orderId.split("-").last.toUpperCase();
     final totalPaise = (order["totalPaise"] as num?)?.toInt() ?? 0;
-    final items = ((order["items"] as List?) ?? const [])
-        .whereType<Map>()
-        .map((item) => item.cast<String, dynamic>())
-        .toList();
+    final items =
+        ((order["items"] as List?) ?? const []).whereType<Map>().map((item) => item.cast<String, dynamic>()).toList();
     final pickupLabel = DateFormat("EEE d MMM yyyy · hh:mm a").format(pickup);
     final accent = surfaceAccent(context);
     final primary = Theme.of(context).colorScheme.primary;
@@ -925,21 +954,23 @@ class _PlacedState extends State<_Placed> {
             ),
             const SizedBox(height: 18),
             Text(
-              "PREORDER CONFIRMED",
+              "Preorder confirmed",
               textAlign: TextAlign.center,
-              style: TextStyle(color: accent, fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 1.5),
+              style: TextStyle(color: accent, fontSize: 12, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Text(
               "With the counter.",
-              style: Theme.of(context).textTheme.displayMedium?.copyWith(color: Theme.of(context).colorScheme.onSurface),
+              style:
+                  Theme.of(context).textTheme.displayMedium?.copyWith(color: Theme.of(context).colorScheme.onSurface),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 10),
             Text(
               "Your preorder is placed. Pay at the counter when you collect it.",
               textAlign: TextAlign.center,
-              style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72), fontSize: 14, height: 1.55),
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72), fontSize: 14, height: 1.55),
             ),
             const SizedBox(height: 22),
             Container(
@@ -961,7 +992,8 @@ class _PlacedState extends State<_Placed> {
                       Container(
                         width: 36,
                         height: 36,
-                        decoration: BoxDecoration(color: primary.withValues(alpha: 0.09), borderRadius: BorderRadius.circular(11)),
+                        decoration: BoxDecoration(
+                            color: primary.withValues(alpha: 0.09), borderRadius: BorderRadius.circular(11)),
                         child: Icon(Icons.schedule_rounded, color: primary, size: 19),
                       ),
                       const SizedBox(width: 10),
@@ -969,7 +1001,8 @@ class _PlacedState extends State<_Placed> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text("PICKUP", style: TextStyle(color: muted, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+                            const Text("Pickup",
+                                style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 2),
                             Text(pickupLabel, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
                           ],
@@ -987,7 +1020,7 @@ class _PlacedState extends State<_Placed> {
                     const SizedBox(height: 6),
                     const Divider(height: 1),
                     const SizedBox(height: 10),
-                    const Text("ITEMS", style: TextStyle(color: muted, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+                    const Text("Items", style: TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 5),
                     for (final item in items)
                       Padding(
@@ -1018,7 +1051,8 @@ class _PlacedState extends State<_Placed> {
                         children: [
                           const Text("Total", style: TextStyle(color: muted, fontSize: 12.5)),
                           const Spacer(),
-                          Text(formatPaise(totalPaise), style: TextStyle(color: primary, fontWeight: FontWeight.w800, fontSize: 17)),
+                          Text(formatPaise(totalPaise),
+                              style: TextStyle(color: primary, fontWeight: FontWeight.w800, fontSize: 17)),
                         ],
                       ),
                     ),

@@ -226,7 +226,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 Text(
                   "No notifications yet",
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface),
+                  style: TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -265,7 +266,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
               onPressed: _controller.loadingMore ? null : () => unawaited(_controller.loadMore()),
               style: surfaceOutlinedButtonStyle(context),
               child: _controller.loadingMore
-                  ? SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: surfaceAccent(context)))
+                  ? SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: surfaceAccent(context)))
                   : const Text("Load more"),
             ),
           )
@@ -312,7 +316,8 @@ class _NotificationCard extends StatelessWidget {
                 Container(
                   width: 40,
                   height: 40,
-                  decoration: BoxDecoration(color: accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                  decoration:
+                      BoxDecoration(color: accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
                   child: Icon(_kindIcon(notification.kind), color: accent, size: 21),
                 ),
                 const SizedBox(width: 12),
@@ -324,8 +329,8 @@ class _NotificationCard extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              _kindLabel(notification.kind).toUpperCase(),
-                              style: TextStyle(color: accent, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+                              _kindLabel(notification.kind),
+                              style: TextStyle(color: accent, fontSize: 11.5, fontWeight: FontWeight.w700),
                             ),
                           ),
                           if (unread)
@@ -368,7 +373,8 @@ class _NotificationCard extends StatelessWidget {
                                       child: Text(
                                         _linkLabel(link),
                                         overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(color: scheme.primary, fontSize: 10.5, fontWeight: FontWeight.w600),
+                                        style: TextStyle(
+                                            color: scheme.primary, fontSize: 10.5, fontWeight: FontWeight.w600),
                                       ),
                                     ),
                                   ],

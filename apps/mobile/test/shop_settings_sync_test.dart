@@ -20,7 +20,8 @@ class _StubAdapter implements HttpClientAdapter {
   final Future<ResponseBody> Function(RequestOptions options) handler;
 
   @override
-  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) => handler(options);
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) =>
+      handler(options);
 
   @override
   void close({bool force = false}) {}
@@ -102,7 +103,7 @@ void main() {
     expect(find.textContaining("applied@okaxis"), findsOneWidget);
   });
 
-  testWidgets("Order cards and detail sheet stay focused on the preorder without UPI or chat actions", (tester) async {
+  testWidgets("Order cards stay compact and detail sheet restores UPI and WhatsApp actions", (tester) async {
     authService.current.value = _customer;
     apiClient.dio.httpClientAdapter = _StubAdapter((options) async {
       switch (options.path) {
@@ -145,27 +146,84 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.byType(UpiPayButton), findsNothing);
-    expect(find.text("Open UPI"), findsNothing);
+    expect(find.text("View details"), findsOneWidget);
+    expect(find.text("Coconut Bun ×1"), findsOneWidget);
+    expect(find.text("Open UPI app"), findsNothing);
+    expect(find.byType(UpiPayAction), findsNothing);
+    expect(find.text("WhatsApp about this order"), findsNothing);
     expect(find.text("Chat about this order"), findsNothing);
-    expect(find.text("Pay at the counter when you collect this order."), findsOneWidget);
-    expect(find.text("WhatsApp about this order"), findsOneWidget);
+    expect(find.text("Pay at the counter when you collect this order."), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey("order-card-ord-12345")));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey("order-detail-sheet")), findsOneWidget);
-    expect(find.text("Open UPI"), findsNothing);
-    expect(find.text("Chat about this order"), findsNothing);
-    expect(find.byType(UpiPayButton), findsNothing);
 
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey("order-detail-close")),
-      160,
+      find.text("Open UPI app"),
+      200,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text("Open UPI"), findsNothing);
+    expect(find.byType(UpiPayAction), findsOneWidget);
+    expect(find.text("Open UPI app"), findsOneWidget);
+    expect(find.text("fresh@okaxis"), findsOneWidget);
+    expect(find.text("₹65.00"), findsWidgets);
+    expect(find.text("WhatsApp about this order"), findsOneWidget);
     expect(find.text("Chat about this order"), findsNothing);
+
     await tester.tap(find.byKey(const ValueKey("order-detail-close")));
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey("order-detail-sheet")), findsNothing);
+  });
+
+  testWidgets("Closed orders never offer UPI payment in the detail sheet", (tester) async {
+    authService.current.value = _customer;
+    apiClient.dio.httpClientAdapter = _StubAdapter((options) async {
+      switch (options.path) {
+        case "/me":
+          return _json({
+            "customer": {"uid": _customer.uid, "name": _customer.name, "phone": ""},
+            "session": {"role": "regular", "isAdmin": false},
+            "orders": [
+              {
+                "id": "ord-55555",
+                "status": "completed",
+                "items": [
+                  {"name": "Coconut Bun", "qty": 1, "lineTotalPaise": 6500},
+                ],
+                "totalPaise": 6500,
+                "pickupAt": "2026-12-26T10:00:00.000Z",
+              },
+            ],
+          });
+        case "/content/shop":
+          return _json({
+            "payload": _shop("Mother India Food Shop", "fresh@okaxis"),
+          });
+        default:
+          return _json({});
+      }
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme,
+        home: OrdersPage(onOpenMenu: () {}, active: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey("order-card-ord-55555")));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey("order-detail-sheet")), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text("WhatsApp about this order"),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.byType(UpiPayAction), findsNothing);
+    expect(find.text("Open UPI app"), findsNothing);
+    expect(find.text("This order is completed. Any payment was settled at the counter."), findsOneWidget);
+    expect(find.text("WhatsApp about this order"), findsOneWidget);
   });
 }
